@@ -102,35 +102,6 @@ describe("期初建檔頁", () => {
     expect(within(list).getByText("檯面 店內櫃台 54")).toBeInTheDocument();
   });
 
-  it("預先帶入的已售可用 Shift 整段取消:點 046 取消、Shift 點 040 → 040–046 都變回未售", async () => {
-    const { user } = renderOpening({
-      scans: { "556-056601-047": scanOf("047") },
-    });
-    await scan(user, "556-056601-047");
-    await user.click(
-      await screen.findByRole("button", { name: "#046 已售(導入前已賣出)" }),
-    );
-    await user.keyboard("{Shift>}");
-    await user.click(
-      screen.getByRole("button", { name: "#040 已售(導入前已賣出)" }),
-    );
-    await user.keyboard("{/Shift}");
-    for (const no of ["040", "043", "046"]) {
-      expect(
-        screen.getByRole("button", { name: `#${no} 未售` }),
-      ).toHaveAttribute("aria-pressed", "false");
-    }
-    expect(
-      screen.getByRole("button", { name: "#039 已售(導入前已賣出)" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await user.click(screen.getByRole("button", { name: "下一步" }));
-    expect(
-      await screen.findByText(
-        "迄號 100:導入前已賣出 39 · 跳號 0 · 在手上 61(檯面 店內櫃台 61)",
-      ),
-    ).toBeInTheDocument();
-  });
-
   it("原封的本(刷 001):① 0 張 → ③ 預設庫存", async () => {
     const { user } = renderOpening({
       scans: { "556-056602-001": { ...scanOf("001"), bookNo: "0056602" } },
@@ -262,5 +233,34 @@ describe("期初建檔頁", () => {
       expect(opening.inputs.void).toEqual(["ob-1"]);
     });
     expect(await screen.findByText("還沒有建檔的本")).toBeInTheDocument();
+  });
+
+  it("預先帶入的已售可用 Shift 整段取消:點 046 取消、Shift 點 040 → 040–046 都變回未售", async () => {
+    const { user } = renderOpening({
+      scans: { "556-056601-047": scanOf("047") },
+    });
+    await scan(user, "556-056601-047");
+    await user.click(
+      await screen.findByRole("button", { name: "#046 已售(導入前已賣出)" }),
+    );
+    await user.keyboard("{Shift>}");
+    await user.click(
+      screen.getByRole("button", { name: "#040 已售(導入前已賣出)" }),
+    );
+    await user.keyboard("{/Shift}");
+    for (const no of ["040", "043", "046"]) {
+      expect(
+        screen.getByRole("button", { name: `#${no} 未售` }),
+      ).toHaveAttribute("aria-pressed", "false");
+    }
+    expect(
+      screen.getByRole("button", { name: "#039 已售(導入前已賣出)" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "下一步" }));
+    expect(
+      await screen.findByText(
+        "迄號 100:導入前已賣出 39 · 跳號 0 · 在手上 61(檯面 店內櫃台 61)",
+      ),
+    ).toBeInTheDocument();
   });
 });
