@@ -94,6 +94,31 @@ describe("TicketGrid(規格 7.5 張數格子)", () => {
     expect(cell(5)).toBeDisabled();
   });
 
+  it("Shift 連選:起點是取消的 → 起點到終點這一段全部取消", async () => {
+    const user = userEvent.setup();
+    render(<Harness />, { wrapper: Providers });
+    await user.click(cell(1));
+    await user.keyboard("{Shift>}");
+    await user.click(cell(10));
+    await user.keyboard("{/Shift}");
+    expect(selectedNos()).toEqual([
+      "001",
+      "002",
+      "003",
+      "004",
+      "006",
+      "007",
+      "008",
+      "009",
+      "010",
+    ]);
+    await user.click(cell(9));
+    await user.keyboard("{Shift>}");
+    await user.click(cell(6));
+    await user.keyboard("{/Shift}");
+    expect(selectedNos()).toEqual(["001", "002", "003", "004", "010"]);
+  });
+
   it("連號快選 + 區段文字「#012–016、#020(6 張)」", async () => {
     const user = userEvent.setup();
     render(<Harness />, { wrapper: Providers });

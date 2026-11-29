@@ -35,8 +35,9 @@ const addAll = (
 };
 
 /**
- * 點一格:沒按 Shift(或還沒有起點)→ 切換這一格;按著 Shift → 從起點到這一格之間能選的全部加入
- * (不能選的跳過)。
+ * 點一格:沒按 Shift(或還沒有起點)→ 切換這一格;按著 Shift → 跟著起點那一格現在的狀態:
+ * 起點已選 → 從起點到這一格之間能選的全部加入(不能選的跳過);起點已取消 → 這一段全部取消
+ * (例:期初建檔預先帶入 001–046 已售,點 046 取消、Shift 點 040 → 040–046 一起取消)。
  */
 export const clickTicket = (
   input: TicketSelectionInput,
@@ -54,7 +55,12 @@ export const clickTicket = (
       anchorIndex <= targetIndex
         ? [anchorIndex, targetIndex]
         : [targetIndex, anchorIndex];
-    return addAll(input, input.order.slice(start, end + 1));
+    const range = input.order.slice(start, end + 1);
+    if (anchor !== null && !input.selected.includes(anchor)) {
+      const removing = new Set(range);
+      return input.selected.filter((ticketNo) => !removing.has(ticketNo));
+    }
+    return addAll(input, range);
   }
   if (input.selected.includes(target)) {
     return input.selected.filter((ticketNo) => ticketNo !== target);
