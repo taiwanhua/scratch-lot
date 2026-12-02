@@ -293,7 +293,7 @@ export const PurchaseForm = ({
             value={{ ...header, accountId }}
             options={data}
             error={error}
-            isBranchLocked={hasLocked}
+            isReceivedLocked={hasLocked}
             onChange={(patch) => {
               setHeader((current) => ({ ...current, ...patch }));
             }}

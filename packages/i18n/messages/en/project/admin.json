@@ -3002,7 +3002,7 @@
       "edit": {
         "title": "Edit purchase",
         "titleWithNo": "Edit purchase {serialNo}",
-        "lockedHint": "Received books cannot be changed; after you submit, the purchase goes back to receiving and the branch receives the remaining books",
+        "lockedHint": "Received books cannot be changed, and neither can the branch, dealer, or purchase date; after you submit, the purchase goes back to receiving and the branch receives the remaining books",
         "loadFailed": "Could not load the receiving status of this purchase; reload the page",
         "keptLines": "{count} lines could not be read; they are not listed and are kept as they are"
       }
@@ -3590,6 +3590,7 @@
     "PURCHASE_GAME_DISCONTINUED": "Some games are discontinued; remove them before submitting",
     "PURCHASE_BOOK_DUPLICATE": "A book number is already on another purchase or in stock",
     "PURCHASE_RECEIVED_ROW_CHANGED": "Received books cannot be changed or removed",
+    "PURCHASE_RECEIVED_HEADER_CHANGED": "Books are already received; the dealer and purchase date cannot change",
     "PURCHASE_REQUISITION_INVALID": "The requisition must be a pending requisition of the same store",
     "PURCHASE_DEALER_INVALID": "The dealer must be an active class A dealer",
     "PURCHASE_TRUSTEE_INVALID": "When not purchased in person, pick an active trustee of the dealer",
