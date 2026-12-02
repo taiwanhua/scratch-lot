@@ -357,7 +357,9 @@ export const lotterySettingsWorld = (
     }),
   ];
 
-  // 設定頁 [結束這個盤點](盤點中登記解除 → 那家店不再擋)
+  // 設定頁 [結束這個盤點](盤點中登記解除 → 那家店不再擋)。
+  // 不放進 handlers:mock 假世界的盤點 world 已有同一個操作(每個操作只能有一個 handler),
+  // 只有設定頁的測試另外掛上。
   const endSession = api.mutation(
     "EndLotteryStocktakeSession",
     ({ variables }) => {
@@ -370,5 +372,5 @@ export const lotterySettingsWorld = (
       });
     },
   );
-  return { handlers: [...handlers, endSession], inputs, storeModes };
+  return { handlers, endSessionHandler: endSession, inputs, storeModes };
 };
