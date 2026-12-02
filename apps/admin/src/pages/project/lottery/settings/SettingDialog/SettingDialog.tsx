@@ -17,6 +17,7 @@ import { Typography } from "@repo/ui/typography";
 
 import { useSession } from "@/hooks/base/useSession";
 
+import { BusySessionList } from "../BusySessionList/BusySessionList";
 import {
   type LotterySettingItem,
   type LotterySettings,
@@ -164,6 +165,9 @@ export const SettingDialog = ({
             isChecking={isChecking}
             isStore={settings.isStore}
             option={option}
+            onRecheck={() => {
+              void check.refetch();
+            }}
           />
         )}
         {onHistory !== undefined && (
@@ -184,11 +188,14 @@ const CountModeCheck = ({
   isChecking,
   isStore,
   option,
+  onRecheck,
 }: {
   check: Check | undefined;
   isChecking: boolean;
   isStore: boolean;
   option: string;
+  /** 結束一筆盤點中登記之後重新檢查 */
+  onRecheck: () => void;
 }) => {
   const t = useTranslations("admin.lotterySettings.check");
   if (isChecking || check === undefined) {
@@ -218,6 +225,7 @@ const CountModeCheck = ({
             {busyText(busy.orgName)}
           </Alert>
         ))}
+        <BusySessionList busyStores={check.busyStores} onEnded={onRecheck} />
         {check.canSave && store?.to === "converting" && (
           <Alert severity="warning">
             {t("toConverting", { org: store.orgName })}
@@ -266,6 +274,7 @@ const CountModeCheck = ({
           })}
         </Alert>
       )}
+      <BusySessionList busyStores={check.busyStores} onEnded={onRecheck} />
       {check.canSave && converting.length > 0 && (
         <Alert severity="warning">
           {t("toConverting", {

@@ -14,11 +14,14 @@ import {
   canRenumber,
   displayBookNo,
   isRescanLive,
+  isSessionLive,
+  isWholeStoreSession,
   liveMovePausesOf,
   movePauseBlockOf,
   pendingSkipCountOf,
   renumberApprovalOf,
   renumberStoreDueAtOf,
+  sessionMinutesLeftOf,
   storeBusyOf,
 } from "@repo/domain/project/lottery";
 import {
@@ -112,10 +115,27 @@ export interface CountModePlanOutcome extends CountModeChangeOutcome {
   orgName: string;
 }
 
+/**
+ * 擋住改盤點制度的一筆盤點中登記(9.1;給刮刮樂設定寫出「誰、在哪裡、幾點開始、剩幾分鐘」,
+ * 有權限的人可以直接 [結束這個盤點])。
+ */
+export interface CountModeBusySession {
+  sessionId: string;
+  type: string;
+  wholeStore: boolean;
+  /** 單一收銀點的名稱;全店 = null */
+  cashPointName: string | null;
+  byName: string;
+  startedAt: Date;
+  minutesLeft: number;
+}
+
 /** 進行中工作的一家分店。 */
 export interface CountModeBusyStore extends StoreBusy {
   orgId: string;
   orgName: string;
+  /** 有效的盤點中登記(`stocktake` 為 true 時才有) */
+  sessions: CountModeBusySession[];
 }
 
 /**
@@ -938,6 +958,17 @@ export class StoreCountModeService {
       ...outcome,
       orgName: names.get(outcome.orgId) ?? "",
     }));
+    const sessionsByOrg = await this.busySessionsOf(
+      reader,
+      inputs.flatMap((input) =>
+        input.busy?.stocktake === true
+          ? [recordByOrg.get(input.orgId)].flatMap((record) =>
+              record === undefined ? [] : [record],
+            )
+          : [],
+      ),
+      now,
+    );
     const busyStores = inputs.flatMap((input) =>
       input.busy === null
         ? []
@@ -946,6 +977,7 @@ export class StoreCountModeService {
               orgId: input.orgId,
               orgName: names.get(input.orgId) ?? "",
               ...input.busy,
+              sessions: sessionsByOrg.get(input.orgId) ?? [],
             },
           ],
     );
@@ -956,6 +988,84 @@ export class StoreCountModeService {
       canSave: outcomes.every((outcome) => outcome.problems.length === 0),
       records: recordByOrg,
     };
+  }
+
+  /**
+   * 擋住改盤點制度的盤點中登記明細(9.1):各分店有效的登記,附登記人與收銀點名稱(以租戶邊界讀,
+   * 上層改預設時下層分店不一定在操作者的可見範圍)。開始時間早到晚。
+   */
+  private async busySessionsOf(
+    reader: OperatorContext,
+    records: readonly CountModeRecord[],
+    now: Date,
+  ): Promise<Map<string, CountModeBusySession[]>> {
+    const live = records.flatMap((record) =>
+      record.stocktakeSessions
+        .filter((item) =>
+          isSessionLive(
+            { lastActiveAt: item.lastActiveAt, endedAt: item.endedAt ?? null },
+            now,
+          ),
+        )
+        .map((item) => ({ orgId: String(record.orgId), item })),
+    );
+    if (live.length === 0) {
+      return new Map();
+    }
+    const userIds = [...new Set(live.map(({ item }) => String(item.by)))];
+    const pointIds = [
+      ...new Set(
+        live.flatMap(({ item }) =>
+          item.cashPointIds.flatMap((id) => (id === null ? [] : [String(id)])),
+        ),
+      ),
+    ];
+    const [users, points] = await Promise.all([
+      this.users.findMany(reader, {
+        _id: { $in: userIds.map((id) => new Types.ObjectId(id)) },
+      }),
+      pointIds.length === 0
+        ? Promise.resolve([])
+        : this.cashPoints.findMany(reader, {
+            _id: { $in: pointIds.map((id) => new Types.ObjectId(id)) },
+          }),
+    ]);
+    const nameOfUser = new Map(
+      users.map((user) => [String(user._id), user.name]),
+    );
+    const pointName = new Map(
+      points.map((point) => [String(point._id), point.name]),
+    );
+    const result = new Map<string, CountModeBusySession[]>();
+    for (const { orgId, item } of live.toSorted(
+      (left, right) =>
+        left.item.startedAt.getTime() - right.item.startedAt.getTime(),
+    )) {
+      const wholeStore = isWholeStoreSession({
+        cashPointIds: item.cashPointIds.map((id) =>
+          id === null ? null : String(id),
+        ),
+      });
+      const pointId = item.cashPointIds.at(0) ?? null;
+      const list = result.get(orgId) ?? [];
+      list.push({
+        sessionId: item.sessionId,
+        type: item.type,
+        wholeStore,
+        cashPointName:
+          wholeStore || pointId === null
+            ? null
+            : (pointName.get(String(pointId)) ?? ""),
+        byName: nameOfUser.get(String(item.by)) ?? "",
+        startedAt: item.startedAt,
+        minutesLeft: sessionMinutesLeftOf(
+          { lastActiveAt: item.lastActiveAt },
+          now,
+        ),
+      });
+      result.set(orgId, list);
+    }
+    return result;
   }
 
   /**
