@@ -100,13 +100,13 @@ query ScheduleAttendanceByStore($input: ScheduleAttendanceByStoreInput!) {
   }
 }
 
-# Excel 的資料(export):一家分店一個工作表
+# 匯出 Excel 的資料(export;工時報表):起迄日期、選的分店,一家分店一組(支援的分店在後)
 query ScheduleAttendanceExport($input: ScheduleAttendanceExportInput!) {
   scheduleAttendanceExport(input: $input) {
-    month
-    sheets {
+    orgs {
       orgId
       orgName
+      isSupport
       rows {
         ...ScheduleAttendanceRowFields
       }

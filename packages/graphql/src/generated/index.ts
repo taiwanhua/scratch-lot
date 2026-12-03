@@ -8833,22 +8833,23 @@ export type ScheduleAttendanceEntryOption = {
 
 export type ScheduleAttendanceExportInput = {
   from: Scalars['DateTime']['input'];
-  orgId?: InputMaybe<Scalars['ID']['input']>;
+  includeSupport?: InputMaybe<Scalars['Boolean']['input']>;
+  orgIds: Array<Scalars['ID']['input']>;
   to: Scalars['DateTime']['input'];
   userId?: InputMaybe<Scalars['ID']['input']>;
 };
 
-export type ScheduleAttendanceExportPayload = {
-  __typename?: 'ScheduleAttendanceExportPayload';
-  month: Scalars['String']['output'];
-  sheets: Array<ScheduleAttendanceExportSheet>;
-};
-
-export type ScheduleAttendanceExportSheet = {
-  __typename?: 'ScheduleAttendanceExportSheet';
+export type ScheduleAttendanceExportOrg = {
+  __typename?: 'ScheduleAttendanceExportOrg';
+  isSupport: Scalars['Boolean']['output'];
   orgId: Scalars['ID']['output'];
   orgName: Scalars['String']['output'];
   rows: Array<ScheduleAttendanceRow>;
+};
+
+export type ScheduleAttendanceExportPayload = {
+  __typename?: 'ScheduleAttendanceExportPayload';
+  orgs: Array<ScheduleAttendanceExportOrg>;
 };
 
 export type ScheduleAttendancePerson = {
@@ -13276,7 +13277,7 @@ export type ScheduleAttendanceExportQueryVariables = Exact<{
 }>;
 
 
-export type ScheduleAttendanceExportQuery = { __typename?: 'Query', scheduleAttendanceExport: { __typename?: 'ScheduleAttendanceExportPayload', month: string, sheets: Array<{ __typename?: 'ScheduleAttendanceExportSheet', orgId: string, orgName: string, rows: Array<{ __typename?: 'ScheduleAttendanceRow', entryId: string, userId: string, userName: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, clockIn?: string | null, clockOut?: string | null, status: string, lateMinutes: number, earlyLeaveMinutes: number, workedMinutes?: number | null, scheduledMinutes: number, missing: Array<string>, specialDayName?: string | null, specialDayCategory?: string | null, hasMakeup: boolean, punches: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean }> }> }> } };
+export type ScheduleAttendanceExportQuery = { __typename?: 'Query', scheduleAttendanceExport: { __typename?: 'ScheduleAttendanceExportPayload', orgs: Array<{ __typename?: 'ScheduleAttendanceExportOrg', orgId: string, orgName: string, isSupport: boolean, rows: Array<{ __typename?: 'ScheduleAttendanceRow', entryId: string, userId: string, userName: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, clockIn?: string | null, clockOut?: string | null, status: string, lateMinutes: number, earlyLeaveMinutes: number, workedMinutes?: number | null, scheduledMinutes: number, missing: Array<string>, specialDayName?: string | null, specialDayCategory?: string | null, hasMakeup: boolean, punches: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean }> }> }> } };
 
 export type ScheduleAttendancePunchEntryOptionsQueryVariables = Exact<{
   punchId: Scalars['ID']['input'];
@@ -29369,10 +29370,10 @@ useScheduleAttendanceByStoreQuery.fetcher = (client: GraphQLClient, variables: S
 export const ScheduleAttendanceExportDocument = `
     query ScheduleAttendanceExport($input: ScheduleAttendanceExportInput!) {
   scheduleAttendanceExport(input: $input) {
-    month
-    sheets {
+    orgs {
       orgId
       orgName
+      isSupport
       rows {
         ...ScheduleAttendanceRowFields
       }

@@ -26,7 +26,7 @@ import { useSession } from "@/hooks/base/useSession";
 import { useTenantToday } from "@/hooks/base/useTenantToday";
 import { useUrlState } from "@/hooks/base/useUrlState";
 import { LIST_PAGE_ASIDE_SX } from "@/lib/base/list-page-layout";
-import { monthRangeOf } from "@/lib/project/schedule-day-offs";
+import { monthDaysOf } from "@/lib/project/schedule-attendance";
 import { dayInstantOf, shiftDay } from "@/lib/project/schedule-roster";
 
 import { scheduleErrorOf } from "../schedule-error";
@@ -77,11 +77,14 @@ export const ByStoreTab = () => {
   );
   const day = parseLocalDate(dateParam) ?? parseLocalDate(today);
   const date = parseLocalDate(dateParam) === null ? today : dateParam;
-  // 送那天在租戶時區 00:00 的時點;匯出送那天所在月份的 `[月初 00:00, 下月初 00:00)`
+  // 送那天在租戶時區 00:00 的時點;匯出對話框預設那天所在的月份
   const dayAt = dayInstantOf(date, text.timezone) ?? "";
-  const monthRange = (day === null
+  const monthDays = (day === null
     ? null
-    : monthRangeOf(localMonthText(day), text.timezone)) ?? { from: "", to: "" };
+    : monthDaysOf(localMonthText(day))) ?? {
+    fromDate: date,
+    toDate: date,
+  };
   const [reassigning, setReassigning] = useState<readonly Punch[] | null>(null);
   const query = useScheduleAttendanceByStoreQuery(session.client, {
     input: {
@@ -200,7 +203,7 @@ export const ByStoreTab = () => {
       {data !== undefined && (
         <AttendanceActions
           canExport={data.abilities.canExport}
-          exportInput={{ ...monthRange, orgId: data.orgId }}
+          exportDefaults={{ ...monthDays, orgId: data.orgId }}
         />
       )}
     </Stack>
