@@ -3507,6 +3507,7 @@ export type LotterySetting = {
   __typename?: 'LotterySetting';
   effective: LotterySettingValue;
   key: Scalars['ID']['output'];
+  kind: Scalars['String']['output'];
   options: Array<Scalars['String']['output']>;
   parent?: Maybe<LotterySettingValue>;
 };
@@ -4304,6 +4305,7 @@ export type LotteryStoreOpenShiftForm = {
   __typename?: 'LotteryStoreOpenShiftForm';
   canTakeFloat: Scalars['Boolean']['output'];
   cashPoint: LotteryAccountsRef;
+  defaultFloat: Scalars['Int']['output'];
   entries: Array<LotteryStoreEntryOption>;
   handoverAmount: Scalars['Int']['output'];
   plan: Scalars['String']['output'];
@@ -12142,14 +12144,14 @@ export type LotteryInventoryStoresQuery = { __typename?: 'Query', lotteryInvento
 
 export type LotterySettingValueFieldsFragment = { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null };
 
-export type LotterySettingsFieldsFragment = { __typename?: 'LotterySettingsPayload', orgId: string, orgName: string, isTenantTop: boolean, isStore: boolean, canEdit: boolean, items: Array<{ __typename?: 'LotterySetting', key: string, options: Array<string>, effective: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null }, parent?: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null } | null }>, storeCountMode?: { __typename?: 'LotteryStoreCountMode', mode: string, since?: string | null, lastRenumberAt?: string | null, canCancelConversion: boolean } | null };
+export type LotterySettingsFieldsFragment = { __typename?: 'LotterySettingsPayload', orgId: string, orgName: string, isTenantTop: boolean, isStore: boolean, canEdit: boolean, items: Array<{ __typename?: 'LotterySetting', key: string, kind: string, options: Array<string>, effective: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null }, parent?: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null } | null }>, storeCountMode?: { __typename?: 'LotteryStoreCountMode', mode: string, since?: string | null, lastRenumberAt?: string | null, canCancelConversion: boolean } | null };
 
 export type LotterySettingsQueryVariables = Exact<{
   input?: InputMaybe<LotterySettingsInput>;
 }>;
 
 
-export type LotterySettingsQuery = { __typename?: 'Query', lotterySettings: { __typename?: 'LotterySettingsPayload', orgId: string, orgName: string, isTenantTop: boolean, isStore: boolean, canEdit: boolean, items: Array<{ __typename?: 'LotterySetting', key: string, options: Array<string>, effective: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null }, parent?: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null } | null }>, storeCountMode?: { __typename?: 'LotteryStoreCountMode', mode: string, since?: string | null, lastRenumberAt?: string | null, canCancelConversion: boolean } | null } };
+export type LotterySettingsQuery = { __typename?: 'Query', lotterySettings: { __typename?: 'LotterySettingsPayload', orgId: string, orgName: string, isTenantTop: boolean, isStore: boolean, canEdit: boolean, items: Array<{ __typename?: 'LotterySetting', key: string, kind: string, options: Array<string>, effective: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null }, parent?: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null } | null }>, storeCountMode?: { __typename?: 'LotteryStoreCountMode', mode: string, since?: string | null, lastRenumberAt?: string | null, canCancelConversion: boolean } | null } };
 
 export type LotteryCountModeChangeCheckQueryVariables = Exact<{
   input: LotteryCountModeChangeCheckInput;
@@ -12170,21 +12172,21 @@ export type CustomizeLotterySettingMutationVariables = Exact<{
 }>;
 
 
-export type CustomizeLotterySettingMutation = { __typename?: 'Mutation', customizeLotterySetting: { __typename?: 'LotterySettingMutationPayload', settings: { __typename?: 'LotterySettingsPayload', orgId: string, orgName: string, isTenantTop: boolean, isStore: boolean, canEdit: boolean, items: Array<{ __typename?: 'LotterySetting', key: string, options: Array<string>, effective: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null }, parent?: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null } | null }>, storeCountMode?: { __typename?: 'LotteryStoreCountMode', mode: string, since?: string | null, lastRenumberAt?: string | null, canCancelConversion: boolean } | null } } };
+export type CustomizeLotterySettingMutation = { __typename?: 'Mutation', customizeLotterySetting: { __typename?: 'LotterySettingMutationPayload', settings: { __typename?: 'LotterySettingsPayload', orgId: string, orgName: string, isTenantTop: boolean, isStore: boolean, canEdit: boolean, items: Array<{ __typename?: 'LotterySetting', key: string, kind: string, options: Array<string>, effective: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null }, parent?: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null } | null }>, storeCountMode?: { __typename?: 'LotteryStoreCountMode', mode: string, since?: string | null, lastRenumberAt?: string | null, canCancelConversion: boolean } | null } } };
 
 export type RestoreLotterySettingMutationVariables = Exact<{
   input: RestoreLotterySettingInput;
 }>;
 
 
-export type RestoreLotterySettingMutation = { __typename?: 'Mutation', restoreLotterySetting: { __typename?: 'LotterySettingMutationPayload', settings: { __typename?: 'LotterySettingsPayload', orgId: string, orgName: string, isTenantTop: boolean, isStore: boolean, canEdit: boolean, items: Array<{ __typename?: 'LotterySetting', key: string, options: Array<string>, effective: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null }, parent?: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null } | null }>, storeCountMode?: { __typename?: 'LotteryStoreCountMode', mode: string, since?: string | null, lastRenumberAt?: string | null, canCancelConversion: boolean } | null } } };
+export type RestoreLotterySettingMutation = { __typename?: 'Mutation', restoreLotterySetting: { __typename?: 'LotterySettingMutationPayload', settings: { __typename?: 'LotterySettingsPayload', orgId: string, orgName: string, isTenantTop: boolean, isStore: boolean, canEdit: boolean, items: Array<{ __typename?: 'LotterySetting', key: string, kind: string, options: Array<string>, effective: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null }, parent?: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null } | null }>, storeCountMode?: { __typename?: 'LotteryStoreCountMode', mode: string, since?: string | null, lastRenumberAt?: string | null, canCancelConversion: boolean } | null } } };
 
 export type CancelLotteryCountModeConversionMutationVariables = Exact<{
   input: CancelLotteryCountModeConversionInput;
 }>;
 
 
-export type CancelLotteryCountModeConversionMutation = { __typename?: 'Mutation', cancelLotteryCountModeConversion: { __typename?: 'LotterySettingMutationPayload', settings: { __typename?: 'LotterySettingsPayload', orgId: string, orgName: string, isTenantTop: boolean, isStore: boolean, canEdit: boolean, items: Array<{ __typename?: 'LotterySetting', key: string, options: Array<string>, effective: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null }, parent?: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null } | null }>, storeCountMode?: { __typename?: 'LotteryStoreCountMode', mode: string, since?: string | null, lastRenumberAt?: string | null, canCancelConversion: boolean } | null } } };
+export type CancelLotteryCountModeConversionMutation = { __typename?: 'Mutation', cancelLotteryCountModeConversion: { __typename?: 'LotterySettingMutationPayload', settings: { __typename?: 'LotterySettingsPayload', orgId: string, orgName: string, isTenantTop: boolean, isStore: boolean, canEdit: boolean, items: Array<{ __typename?: 'LotterySetting', key: string, kind: string, options: Array<string>, effective: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null }, parent?: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null } | null }>, storeCountMode?: { __typename?: 'LotteryStoreCountMode', mode: string, since?: string | null, lastRenumberAt?: string | null, canCancelConversion: boolean } | null } } };
 
 export type LotteryGameFieldsFragment = { __typename?: 'LotteryGame', id: string, gameCode: string, name: string, unitPrice: number, ticketsPerBook: number, bookPrice: number, defaultRate: number, color?: string | null, status: string, launchedAt?: string | null, discontinuedAt?: string | null, claimDeadline?: string | null, note?: string | null, inUse: boolean, createdAt: string, updatedAt: string, abilities: { __typename?: 'LotteryGameAbilities', canEdit: boolean, canDelete: boolean } };
 
@@ -12793,7 +12795,7 @@ export type LotteryStoreOpenShiftFormQueryVariables = Exact<{
 }>;
 
 
-export type LotteryStoreOpenShiftFormQuery = { __typename?: 'Query', lotteryStoreOpenShiftForm: { __typename?: 'LotteryStoreOpenShiftFormPayload', item: { __typename?: 'LotteryStoreOpenShiftForm', positionKey: string, plan: string, handoverAmount: number, previousClosedAt?: string | null, canTakeFloat: boolean, suggestedEntryId?: string | null, cashPoint: { __typename?: 'LotteryAccountsRef', id: string, name: string }, previousOpenedBy?: { __typename?: 'LotteryAccountsRef', id: string, name: string } | null, entries: Array<{ __typename?: 'LotteryStoreEntryOption', id: string, startAt: string, endAt: string, shortName?: string | null, hasStartPunch: boolean, tasks: Array<{ __typename?: 'LotteryStoreEntryTask', role: string, taskKey: string, positionKey: string }>, snapshot?: { __typename?: 'LotteryStoreEntryTask', role: string, taskKey: string, positionKey: string } | null }> } } };
+export type LotteryStoreOpenShiftFormQuery = { __typename?: 'Query', lotteryStoreOpenShiftForm: { __typename?: 'LotteryStoreOpenShiftFormPayload', item: { __typename?: 'LotteryStoreOpenShiftForm', positionKey: string, plan: string, handoverAmount: number, previousClosedAt?: string | null, canTakeFloat: boolean, defaultFloat: number, suggestedEntryId?: string | null, cashPoint: { __typename?: 'LotteryAccountsRef', id: string, name: string }, previousOpenedBy?: { __typename?: 'LotteryAccountsRef', id: string, name: string } | null, entries: Array<{ __typename?: 'LotteryStoreEntryOption', id: string, startAt: string, endAt: string, shortName?: string | null, hasStartPunch: boolean, tasks: Array<{ __typename?: 'LotteryStoreEntryTask', role: string, taskKey: string, positionKey: string }>, snapshot?: { __typename?: 'LotteryStoreEntryTask', role: string, taskKey: string, positionKey: string } | null }> } } };
 
 export type OpenLotteryShiftMutationVariables = Exact<{
   input: OpenLotteryShiftInput;
@@ -14663,6 +14665,7 @@ export const LotterySettingsFieldsFragmentDoc = `
   canEdit
   items {
     key
+    kind
     options
     effective {
       ...LotterySettingValueFields
@@ -27721,6 +27724,7 @@ export const LotteryStoreOpenShiftFormDocument = `
       }
       previousClosedAt
       canTakeFloat
+      defaultFloat
       suggestedEntryId
       entries {
         ...LotteryStoreEntryOptionFields

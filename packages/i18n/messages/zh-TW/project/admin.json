@@ -3751,6 +3751,7 @@
       "float": "期初零用金",
       "floatFromVault": "從小金庫領零用金",
       "floatFromVaultHint": "選填;按 [開班] 時同時記一筆出庫(開班零用金)",
+      "floatFromVaultDefaultHint": "已帶入開班預設零用金 {amount} 元,可改;按 [開班] 時同時記一筆出庫(開班零用金)",
       "floatFirstNoWithdraw": "第一班:沒有出庫權限,期初 0。",
       "handoverSource": "來源:上一班「留給下一班」({name} {time} 交班)。",
       "notPunched": "你還沒打上班卡",
@@ -5298,11 +5299,14 @@
     "cancelConversion": "取消轉換",
     "converting": "張數盤點 → 編號盤點(轉換中,等補點編號)",
     "parent": "上層:{value}",
+    "amount": "{amount} 元",
+    "amountZero": "不帶入(0 元)",
     "labels": {
       "count_mode": "盤點制度",
       "renumber_required": "張數店補點編號",
       "renumber_reminder": "補點編號提醒",
-      "transfer_grid_pick": "調貨單可點格子選張"
+      "transfer_grid_pick": "調貨單可點格子選張",
+      "opening_float": "開班預設零用金"
     },
     "options": {
       "count_mode": {
@@ -5346,7 +5350,8 @@
       "transfer_grid_pick": {
         "on": "編號店的調貨單可以點格子選張。張數店一律只能刷條碼或手輸張號。",
         "off": "調貨單只能刷條碼或手輸張號選張。"
-      }
+      },
+      "opening_float": "開班視窗第一班「從小金庫領零用金」帶入這個金額,開班的人可以改;0 = 不帶入。帶入值超過小金庫應有時照樣帶入,按 [開班] 時擋下。"
     },
     "source": {
       "own": "本店自訂",
@@ -5362,7 +5367,8 @@
       "cancel": "取消",
       "save": "儲存",
       "close": "關閉",
-      "renumberToRemind": "這個月關帳時改成只警告,報表標估算並註記「月底未補點編號」。這次變更會留紀錄。"
+      "renumberToRemind": "這個月關帳時改成只警告,報表標估算並註記「月底未補點編號」。這次變更會留紀錄。",
+      "amountInvalid": "請輸入 0 以上的整數金額"
     },
     "check": {
       "checking": "檢查中…",

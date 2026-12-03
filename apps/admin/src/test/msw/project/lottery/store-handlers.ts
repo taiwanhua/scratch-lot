@@ -24,6 +24,8 @@ import {
 
 export interface StoreWorldOptions {
   board?: StoreBoard;
+  /** 開班預設零用金(刮刮樂設定;第一班「從小金庫領零用金」的初值),預設 0 = 不帶入 */
+  defaultFloat?: number;
 }
 
 export interface StoreWorld {
@@ -48,6 +50,7 @@ const validation = (reason: string, fields: string[]) =>
  */
 export const storeWorld = ({
   board = sampleStoreBoard(),
+  defaultFloat = 0,
 }: StoreWorldOptions = {}): StoreWorld => {
   const state = structuredClone(board);
   const inputs: StoreWorld["inputs"] = {
@@ -104,7 +107,10 @@ export const storeWorld = ({
       return HttpResponse.json({
         data: {
           lotteryStoreOpenShiftForm: {
-            item: sampleOpenShiftForm(point.id, point.name, point.positionKey),
+            item: {
+              ...sampleOpenShiftForm(point.id, point.name, point.positionKey),
+              defaultFloat,
+            },
           },
         },
       });

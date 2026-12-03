@@ -3751,6 +3751,7 @@
       "float": "Opening float",
       "floatFromVault": "Take float from the vault",
       "floatFromVaultHint": "Optional; records a withdrawal (opening float) when you open the shift",
+      "floatFromVaultDefaultHint": "Prefilled with the default opening float ({amount}); you can change it. Opening the shift also records a withdrawal (opening float)",
       "floatFirstNoWithdraw": "First shift: no withdraw permission, opening float 0.",
       "handoverSource": "From the previous shift's \"left for next shift\" ({name}, checked out {time}).",
       "notPunched": "You have not clocked in yet",
@@ -5298,11 +5299,14 @@
     "cancelConversion": "Cancel conversion",
     "converting": "Quantity → Numbered (converting, awaiting renumbering)",
     "parent": "Upper level: {value}",
+    "amount": "{amount}",
+    "amountZero": "Not prefilled (0)",
     "labels": {
       "count_mode": "Counting method",
       "renumber_required": "Renumbering for quantity-count stores",
       "renumber_reminder": "Renumbering reminder",
-      "transfer_grid_pick": "Pick tickets on the grid in transfers"
+      "transfer_grid_pick": "Pick tickets on the grid in transfers",
+      "opening_float": "Default opening float"
     },
     "options": {
       "count_mode": {
@@ -5346,7 +5350,8 @@
       "transfer_grid_pick": {
         "on": "Numbered stores can pick tickets on the grid in transfers. Quantity-count stores always scan or type ticket numbers.",
         "off": "Transfers pick tickets only by scanning or typing ticket numbers."
-      }
+      },
+      "opening_float": "Prefills \"Take float from the vault\" on the first shift; the person opening can change it. 0 = not prefilled. If it exceeds the vault, it is still prefilled and [Open shift] is blocked."
     },
     "source": {
       "own": "Customized here",
@@ -5362,7 +5367,8 @@
       "cancel": "Cancel",
       "save": "Save",
       "close": "Close",
-      "renumberToRemind": "Period close for this month will only warn; reports are marked as estimates with a note that renumbering was not done at month end. This change is recorded."
+      "renumberToRemind": "Period close for this month will only warn; reports are marked as estimates with a note that renumbering was not done at month end. This change is recorded.",
+      "amountInvalid": "Enter a whole amount of 0 or more"
     },
     "check": {
       "checking": "Checking…",

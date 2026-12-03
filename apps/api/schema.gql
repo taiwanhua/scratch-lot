@@ -3216,6 +3216,7 @@ type LotteryRescanScanPayload {
 type LotterySetting {
   effective: LotterySettingValue!
   key: ID!
+  kind: String!
   options: [String!]!
   parent: LotterySettingValue
 }
@@ -3944,6 +3945,7 @@ type LotteryStoreMovePause {
 type LotteryStoreOpenShiftForm {
   canTakeFloat: Boolean!
   cashPoint: LotteryAccountsRef!
+  defaultFloat: Int!
   entries: [LotteryStoreEntryOption!]!
   handoverAmount: Int!
   plan: String!

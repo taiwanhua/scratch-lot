@@ -14,7 +14,7 @@ export const LOTTERY_SETTINGS_COLLECTION = "lottery_settings";
  * (`@repo/domain/project/lottery-settings` 的定義)。
  *
  * - 唯一 `(orgId, key)`(只算未刪除的,partial index);[還原] = 軟刪除
- * - `value` 一律 `{ option: string }`(這批設定都是「從幾個選項選一個」)
+ * - `value` 一律 `{ option: string }`(選項型存選項;金額型(開班預設零用金)存十進位數字字串,例 `"3000"`)
  * - `enabled` / `level` / `order` 照抄排班的形狀,這批設定固定 true / null / 0
  */
 @Schema({ collection: LOTTERY_SETTINGS_COLLECTION, timestamps: true })
@@ -31,7 +31,7 @@ export class LotterySetting {
   @Prop({ type: Boolean, default: true })
   enabled!: boolean;
 
-  /** 值:`{ option }`(選項見定義)。 */
+  /** 值:`{ option }`(選項見定義;金額型是數字字串)。 */
   @Prop({ type: MongooseSchema.Types.Mixed, default: {} })
   value!: Record<string, unknown>;
 

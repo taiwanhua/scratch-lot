@@ -12,6 +12,7 @@ import {
   type LotterySettingDefinition,
   type ResolvedLotterySetting,
   canCancelConversion,
+  isLotterySettingOption,
   lotterySettingDefinitionOf,
   lotterySettingValueOf,
   resolveLotterySettings,
@@ -193,7 +194,7 @@ export class LotterySettingsService {
     definition: LotterySettingDefinition,
     option: string,
   ): string {
-    if (!definition.options.includes(option)) {
+    if (!isLotterySettingOption(definition, option)) {
       throw validationError(`invalid option for ${definition.key}: ${option}`, [
         "option",
       ]);
@@ -386,6 +387,7 @@ export class LotterySettingsService {
       records.map((record) => toSettingRow(record)),
     ).map(({ definition, effective, parent }) => ({
       key: definition.key,
+      kind: definition.kind,
       options: [...definition.options],
       effective: valueOf(effective),
       parent: parent === null ? null : valueOf(parent),

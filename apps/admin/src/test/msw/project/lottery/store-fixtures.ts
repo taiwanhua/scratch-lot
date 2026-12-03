@@ -262,6 +262,7 @@ export const sampleOpenShiftForm = (
   previousOpenedBy: null,
   previousClosedAt: null,
   canTakeFloat: true,
+  defaultFloat: 0,
   suggestedEntryId: "entry-morning",
   entries: sampleEntryOptions().map((option) => ({
     ...option,

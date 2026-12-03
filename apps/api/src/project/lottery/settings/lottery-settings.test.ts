@@ -605,6 +605,7 @@ describe("刮刮樂設定(GraphQL 端點 + 真 MongoDB)", () => {
         ["renumber_required", "remind", "default"],
         ["renumber_reminder", "monthly", "default"],
         ["transfer_grid_pick", "on", "default"],
+        ["opening_float", "0", "default"],
       ]);
       const top = await settingsOf(hq, tenant);
       expect(top).toMatchObject({

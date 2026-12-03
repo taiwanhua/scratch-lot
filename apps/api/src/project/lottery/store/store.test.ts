@@ -29,6 +29,7 @@ import { LOTTERY_CASH_POINTS_COLLECTION } from "../../database/lottery-cash-poin
 import { LOTTERY_GAMES_COLLECTION } from "../../database/lottery-games/lottery-game.schema";
 import { LOTTERY_BOOKS_COLLECTION } from "../../database/lottery-inventory/lottery-book.schema";
 import { LOTTERY_TICKETS_COLLECTION } from "../../database/lottery-inventory/lottery-ticket.schema";
+import { LOTTERY_SETTINGS_COLLECTION } from "../../database/lottery-settings/lottery-setting.schema";
 import { LotteryShiftPersonLock } from "../../database/lottery-store/lottery-shift-person-lock.schema";
 import {
   LOTTERY_SHIFTS_COLLECTION,
@@ -93,6 +94,7 @@ const OPEN_FORM = /* GraphQL */ `
         plan
         handoverAmount
         canTakeFloat
+        defaultFloat
         suggestedEntryId
         entries {
           id
@@ -606,6 +608,7 @@ describe("店面(一):看板、收銀班次、投庫 / 出庫(GraphQL 端點 + �
         item: {
           plan: string;
           canTakeFloat: boolean;
+          defaultFloat: number;
           suggestedEntryId: string | null;
           entries: {
             id: string;
@@ -619,6 +622,8 @@ describe("店面(一):看板、收銀班次、投庫 / 出庫(GraphQL 端點 + �
     expect(form).toMatchObject({
       plan: "first",
       canTakeFloat: true,
+      // 沒設定開班預設零用金 = 0(不帶入)
+      defaultFloat: 0,
       suggestedEntryId: String(wangMorning),
     });
     expect(
@@ -633,9 +638,37 @@ describe("店面(一):看板、收銀班次、投庫 / 出庫(GraphQL 端點 + �
     ]);
     // 沒有出庫權限:不顯示「從小金庫領零用金」
     const linForm = await ok<{
-      lotteryStoreOpenShiftForm: { item: { canTakeFloat: boolean } };
+      lotteryStoreOpenShiftForm: {
+        item: { canTakeFloat: boolean; defaultFloat: number };
+      };
     }>(lin, OPEN_FORM, { cashPointId: String(stall) });
     expect(linForm.lotteryStoreOpenShiftForm.item.canTakeFloat).toBe(false);
+  });
+
+  it("開班視窗:第一班帶入開班預設零用金(最上層組織的設定,沿用到分店);沒有出庫權限 = 0(客戶回饋 2026-12)", async () => {
+    now("2026-11-05", "08:10");
+    await connection.collection(LOTTERY_SETTINGS_COLLECTION).insertOne({
+      orgId: tenant,
+      tenantId: tenant,
+      key: "opening_float",
+      enabled: true,
+      value: { option: "3000" },
+      level: null,
+      order: 0,
+      moduleKey: "lottery-settings",
+      ...base(),
+    });
+    const form = await ok<{
+      lotteryStoreOpenShiftForm: { item: { defaultFloat: number } };
+    }>(wang, OPEN_FORM, { cashPointId: String(counter) });
+    expect(form.lotteryStoreOpenShiftForm.item.defaultFloat).toBe(3000);
+    const linForm = await ok<{
+      lotteryStoreOpenShiftForm: { item: { defaultFloat: number } };
+    }>(lin, OPEN_FORM, { cashPointId: String(stall) });
+    expect(linForm.lotteryStoreOpenShiftForm.item.defaultFloat).toBe(0);
+    await connection
+      .collection(LOTTERY_SETTINGS_COLLECTION)
+      .deleteMany({ key: "opening_float" });
   });
 
   it("開班:對應排班必選;不是自己的排班 → ENTRY_NOT_AVAILABLE;沒有出庫權限領零用金 → 擋下", async () => {

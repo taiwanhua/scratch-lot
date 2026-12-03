@@ -10,25 +10,33 @@ export type LotterySettings = LotterySettingsFieldsFragment;
 export type LotterySettingItem = LotterySettings["items"][number];
 type SettingValue = LotterySettingItem["effective"];
 
-/** 一條設定某個選項的名稱(例「編號盤點」「每月」)。 */
+/** 一條設定某個選項的名稱(例「編號盤點」「每月」);金額型寫「3,000 元」、0 寫「不帶入(0 元)」。 */
 export const optionText = (
   t: SettingTranslate,
-  key: string,
+  item: Pick<LotterySettingItem, "key" | "kind">,
   option: string,
-): string => t(`options.${key}.${option}`);
+): string => {
+  if (item.kind !== "amount") {
+    return t(`options.${item.key}.${option}`);
+  }
+  const amount = Number(option);
+  return amount === 0
+    ? t("amountZero")
+    : t("amount", { amount: amount.toLocaleString("en-US") });
+};
 
 /**
  * 值那一欄的文字。盤點制度在分店是轉換中時寫「張數盤點 → 編號盤點(轉換中,等補點編號)」(規格第 4 節)。
  */
 export const settingValueText = (
   t: SettingTranslate,
-  item: Pick<LotterySettingItem, "key">,
+  item: Pick<LotterySettingItem, "key" | "kind">,
   setting: Pick<SettingValue, "option">,
   storeMode: string | null,
 ): string =>
   item.key === "count_mode" && storeMode === "converting"
     ? t("converting")
-    : optionText(t, item.key, setting.option);
+    : optionText(t, item, setting.option);
 
 /**
  * 來源那一欄的文字(照排班規則):本層自訂 →「本店自訂」(最上層組織「本層自訂」);
@@ -58,6 +66,6 @@ export const settingSourceText = (
 /** 自訂的列下方灰色小字:「上層:編號盤點」。 */
 export const settingParentText = (
   t: SettingTranslate,
-  item: Pick<LotterySettingItem, "key">,
+  item: Pick<LotterySettingItem, "key" | "kind">,
   parent: Pick<SettingValue, "option">,
-): string => t("parent", { value: optionText(t, item.key, parent.option) });
+): string => t("parent", { value: optionText(t, item, parent.option) });
