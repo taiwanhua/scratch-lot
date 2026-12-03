@@ -41,6 +41,14 @@ export const ABSENT_TICKET_STATUSES: readonly TicketStatus[] = [
   "not_purchased",
 ];
 
+/**
+ * 刷到的張「在這家店」:張記在這家店,而且不是未進貨(零散本還沒進的張實體不在本租戶,刷到一律當不是本店的張)。
+ * 店面銷售、收回 / 移櫃、全店重刷、撤銷售出申請判斷「不是本店」都用它。
+ */
+export function isHeldInStore(inStore: boolean, status: string): boolean {
+  return inStore && status !== "not_purchased";
+}
+
 /** 這張實體不在本租戶(跳號或未進貨;`ABSENT_TICKET_STATUSES`)。 */
 export function isAbsentTicketStatus(status: string): boolean {
   return status === "skipped" || status === "not_purchased";

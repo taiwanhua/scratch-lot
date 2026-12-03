@@ -9,6 +9,7 @@ import {
   TRANSFER_MODE,
   TRANSFER_MODULE_KEY,
   type TicketStatus,
+  isAbsentTicketStatus,
   isDocumentLock,
   transferLinesOf,
 } from "@repo/domain/project/lottery";
@@ -78,6 +79,10 @@ const CELL_SELECT =
 function cellStateOf(ticket: TicketFact, fromId: Types.ObjectId): string {
   if (ticket.status === TICKET_STATUS.skipped) {
     return "skipped";
+  }
+  // 零散本還沒進的張(實體不在本租戶)
+  if (ticket.status === TICKET_STATUS.notPurchased) {
+    return "not_purchased";
   }
   if (!ticket.orgId.equals(fromId)) {
     return "elsewhere";
@@ -203,11 +208,16 @@ export class TransferQueryService {
         const own = allTickets.filter(
           (ticket) =>
             ticket.bookId.equals(book._id) &&
-            ticket.status !== TICKET_STATUS.skipped,
+            !isAbsentTicketStatus(ticket.status),
         );
-        // 整本 = 從沒拆過(拆過一次就只能選張)、整本在出貨店庫存、沒被鎖
+        // 整本 = 從沒拆過(拆過一次就只能選張)、整本在出貨店庫存、沒被鎖、不是零散本(沒有未進貨的張)
         const isWhole =
           (book.firstOpenedAt ?? null) === null &&
+          !allTickets.some(
+            (ticket) =>
+              ticket.bookId.equals(book._id) &&
+              ticket.status === TICKET_STATUS.notPurchased,
+          ) &&
           own.every(
             (ticket) =>
               isAvailableIn(ticket, fromId) &&

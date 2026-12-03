@@ -640,7 +640,8 @@
       },
       "preExisting": "導入前既有",
       "openingEntry": "期初建檔",
-      "wholesaledHolding": "{customer}(已批售)"
+      "wholesaledHolding": "{customer}(已批售)",
+      "scatteredTag": "零散 {purchased} / {standard}"
     },
     "lookup": {
       "open": "查刮刮樂",
@@ -3171,7 +3172,8 @@
           "wholesaled": "#{ticketNo} 已批售,不能調",
           "inTransit": "#{ticketNo} 在調貨途中,不能調",
           "skipped": "#{ticketNo} 記為跳號,不能調",
-          "elsewhere": "#{ticketNo} 在別家店,不能調"
+          "elsewhere": "#{ticketNo} 在別家店,不能調",
+          "notPurchased": "#{ticketNo} 未進貨,不能調"
         },
         "cellStates": {
           "counter": "在檯面上",
@@ -3184,7 +3186,8 @@
           "wholesaled": "已批售",
           "inTransit": "在途",
           "skipped": "跳號",
-          "elsewhere": "在別家店"
+          "elsewhere": "在別家店",
+          "notPurchased": "未進貨"
         },
         "blockedHandling": {
           "counter": "請先收回到庫存,",
@@ -3197,7 +3200,8 @@
           "wholesaled": "",
           "inTransit": "",
           "skipped": "",
-          "elsewhere": ""
+          "elsewhere": "",
+          "notPurchased": ""
         },
         "blockedRow": "{game} · {bookNo}:{ranges} 現在是「{state}」,不能調。{handling}或從這一列移除後再送出。"
       },
@@ -3508,7 +3512,8 @@
           "transferring": "{bookNo} 調貨中({serialNo}),不能批售",
           "wholesaling": "{bookNo} 批售中({serialNo}),不能批售",
           "locked": "{bookNo} 被其他單據鎖住,不能批售",
-          "not_in_stock": "{bookNo} 不是整本在庫存未售,不能批售"
+          "not_in_stock": "{bookNo} 不是整本在庫存未售,不能批售",
+          "scattered": "{bookNo} 是零散本(還有未進貨的張),不能整本批售"
         },
         "columns": {
           "book": "遊戲 / 本號",

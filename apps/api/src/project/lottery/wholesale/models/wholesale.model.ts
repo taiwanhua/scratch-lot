@@ -95,7 +95,7 @@ export class LotteryWholesaleScanMatchModel {
 
   /**
    * `revoked` 已撤銷 / `wholesaled` 已批售 / `opened` 拆過了 / `elsewhere` 在別家店 / `transferring` 調貨中 /
-   * `wholesaling` 批售中 / `locked` 被其他來源鎖住 / `not_in_stock` 有張不是未售在庫存;null = 可以批售。
+   * `wholesaling` 批售中 / `locked` 被其他來源鎖住 / `scattered` 零散本(有未進貨的張)/ `not_in_stock` 有張不是未售在庫存;null = 可以批售。
    */
   @Field(() => String, { nullable: true })
   problem!: string | null;

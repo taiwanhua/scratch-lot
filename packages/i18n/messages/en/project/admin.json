@@ -640,7 +640,8 @@
         "opening": "Opening entry"
       },
       "preExisting": "Before adoption",
-      "openingEntry": "Opening entry"
+      "openingEntry": "Opening entry",
+      "scatteredTag": "Partial {purchased} / {standard}"
     },
     "lookup": {
       "open": "Find ticket",
@@ -3171,7 +3172,8 @@
           "wholesaled": "#{ticketNo} has been wholesaled; cannot transfer",
           "inTransit": "#{ticketNo} is in transit; cannot transfer",
           "skipped": "#{ticketNo} is recorded as skipped; cannot transfer",
-          "elsewhere": "#{ticketNo} is in another store; cannot transfer"
+          "elsewhere": "#{ticketNo} is in another store; cannot transfer",
+          "notPurchased": "#{ticketNo} has not been purchased and cannot be transferred"
         },
         "cellStates": {
           "counter": "on a counter",
@@ -3184,7 +3186,8 @@
           "wholesaled": "Wholesaled",
           "inTransit": "in transit",
           "skipped": "skipped",
-          "elsewhere": "in another store"
+          "elsewhere": "in another store",
+          "notPurchased": "Not purchased"
         },
         "blockedHandling": {
           "counter": "Recall them to stock, ",
@@ -3197,7 +3200,8 @@
           "wholesaled": "",
           "inTransit": "",
           "skipped": "",
-          "elsewhere": ""
+          "elsewhere": "",
+          "notPurchased": ""
         },
         "blockedRow": "{game} · {bookNo}: {ranges} are now {state} and cannot be transferred. {handling}or remove them from this line and submit again."
       },
@@ -3508,7 +3512,8 @@
           "transferring": "{bookNo} is being transferred ({serialNo}) and cannot be wholesaled",
           "wholesaling": "{bookNo} is being wholesaled ({serialNo})",
           "locked": "{bookNo} is locked by another document",
-          "not_in_stock": "{bookNo} is not whole and unsold in stock"
+          "not_in_stock": "{bookNo} is not whole and unsold in stock",
+          "scattered": "{bookNo} is a partial book (some tickets not purchased) and cannot be wholesaled"
         },
         "columns": {
           "book": "Game / book",

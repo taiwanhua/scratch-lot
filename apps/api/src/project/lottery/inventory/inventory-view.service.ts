@@ -14,6 +14,7 @@ import {
   bookDisplayStateOf,
   holdingsOf,
   holdingsWithoutPendingSkips,
+  isAbsentTicketStatus,
   isMatchingCountMode,
   isOpeningSold,
   normalizeBookNo,
@@ -285,7 +286,7 @@ export class InventoryViewService {
       throw notFoundError("本不存在");
     }
     const usable = sortedTickets.filter(
-      (ticket) => ticket.status !== TICKET_STATUS.skipped,
+      (ticket) => !isAbsentTicketStatus(ticket.status),
     );
     // 能不能操作某一張 = 它的所在分店在操作者的可見範圍內(別店的張只能看)
     const operable = (ticket: TicketRecord) =>
@@ -673,6 +674,7 @@ export class InventoryViewService {
           (lostUnmatched.get(String(record._id)) ?? 0),
         totalCount: totalOfCounts(counts, pendingSkipCount),
         pendingSkipCount,
+        notPurchasedCount: counts.notPurchased,
         requiredSkipCount: requiredSkipCountOf(
           lastTicketNo,
           record.standardTickets,

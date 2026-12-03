@@ -356,7 +356,7 @@
 
 - **收款方式** `payment_mode`:`collect_first` 收到錢再核准(預設)、`auto_bank` 從帳戶入帳。入帳帳戶 `account` 只在 `auto_bank` 顯示且必填。
 - **單頭 `customer` 的 label 是「店名 · 電話」**(下拉文字);列表、檢視頁、結算的對象、銀行摘要、庫存只寫**店名**:由 id 讀客戶(`WholesaleCustomerNames`、庫存的 `InventoryNames.wholesaleDocuments`),讀不到才退回 label。
-- **可批售的本**(`wholesaleBookProblemOf`,條件同調貨單「整本」的 `lineProblemOf`):本正常、從沒拆過、整本未售在出貨分店庫存、沒被任何來源鎖住。新增頁選項、刷條碼、送出前、核准前共用。
+- **可批售的本**(`wholesaleBookProblemOf`,條件同調貨單「整本」的 `lineProblemOf`):本正常、從沒拆過、不是零散本(沒有未進貨的張,`scattered`)、整本未售在出貨分店庫存、沒被任何來源鎖住。新增頁選項、刷條碼、送出前、核准前共用。
 - 明細的張數 = 遊戲的標準張數(待標註的跳號不算);整本的張都鎖、都改已批售,張數合計照共用函式扣(同整本調貨)。
 
 #### 建議流程設定

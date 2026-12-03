@@ -63,6 +63,7 @@ export const inventoryBook = (
   unmatchedCount: 0,
   totalCount: 100,
   pendingSkipCount: 0,
+  notPurchasedCount: 0,
   requiredSkipCount: 0,
   skippedTicketNos: [],
   state: "on_counter",

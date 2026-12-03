@@ -93,6 +93,13 @@ export class LotteryInventoryBookModel {
   @Field(() => Int)
   pendingSkipCount!: number;
 
+  /**
+   * 未進貨張數(零散本還沒進的張;不算總張數、剩餘)。> 0 = 零散本:狀態旁標「零散 總張數 / 標準張數」,
+   * 不能整本批售、整本調貨。
+   */
+  @Field(() => Int)
+  notPurchasedCount!: number;
+
   /** 更正跳號時改完要等於的張數 = 迄號 − 標準張數。 */
   @Field(() => Int)
   requiredSkipCount!: number;
@@ -160,7 +167,7 @@ export class LotteryInventoryTicketModel {
   @Field(() => String)
   ticketNo!: string;
 
-  /** `unsold` / `sold` / `skipped` / `scrapped` / `investigating` / `lost` / `wholesaled`。 */
+  /** `unsold` / `sold` / `skipped` / `scrapped` / `investigating` / `lost` / `wholesaled` / `not_purchased`。 */
   @Field(() => String)
   status!: string;
 

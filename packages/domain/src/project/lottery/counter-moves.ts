@@ -5,6 +5,7 @@ import {
   TICKET_STATUS,
   type TicketLocationKind,
   type TicketStatus,
+  isHeldInStore,
 } from "./ticket-events";
 
 /**
@@ -83,7 +84,7 @@ export function counterScanMatchPlacesOf(
 ): CountPlace[] | null {
   if (
     !isMatchingCountMode(context.countMode) ||
-    !ticket.inThisStore ||
+    !isHeldInStore(ticket.inThisStore, ticket.status) ||
     ticket.locked
   ) {
     return null;
@@ -118,7 +119,7 @@ const decision = (
 function plainProblemOf(
   ticket: CounterScanTicketFacts,
 ): CounterScanProblem | null {
-  if (!ticket.inThisStore) {
+  if (!isHeldInStore(ticket.inThisStore, ticket.status)) {
     return "not_this_store";
   }
   switch (ticket.status) {
@@ -179,7 +180,7 @@ export function counterScanDecisionOf(
       ? finish(ticket.cashPointId, false)
       : decision("not_on_source");
   }
-  if (!ticket.inThisStore) {
+  if (!isHeldInStore(ticket.inThisStore, ticket.status)) {
     return decision("not_this_store");
   }
   if (ticket.locked) {

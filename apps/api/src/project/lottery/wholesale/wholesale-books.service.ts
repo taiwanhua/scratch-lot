@@ -2,10 +2,12 @@ import { Injectable } from "@nestjs/common";
 import { type ClientSession, Types } from "mongoose";
 
 import {
+  ABSENT_TICKET_STATUSES,
   TICKET_LOCATION_KIND,
   TICKET_STATUS,
   type TicketLocationKind,
   type TicketStatus,
+  isAbsentTicketStatus,
   isDocumentLock,
   isUnopenedInStore,
 } from "@repo/domain/project/lottery";
@@ -66,12 +68,14 @@ export interface WholesaleGame {
 
 /**
  * 這本為什麼不能批售(規格 21.3「刷到不能批售的本,當下寫原因」;順序 = 判斷順序):
- * 已撤銷、已批售、拆過、在別家店、被調貨單 / 批售單(或其他來源)鎖住、張不是未售在庫存。
+ * 已撤銷、已批售、拆過、零散本(有未進貨的張,不是整本)、在別家店、被調貨單 / 批售單(或其他來源)鎖住、
+ * 張不是未售在庫存。
  */
 export type WholesaleBookProblem =
   | { kind: "revoked" }
   | { kind: "wholesaled" }
   | { kind: "opened" }
+  | { kind: "scattered" }
   | { kind: "elsewhere" }
   | {
       kind: "transferring" | "wholesaling" | "locked";
@@ -101,7 +105,7 @@ export function wholesaleBookProblemOf(
   fromId: Types.ObjectId,
 ): WholesaleBookProblem | null {
   const usable = tickets.filter(
-    (ticket) => ticket.status !== TICKET_STATUS.skipped,
+    (ticket) => !isAbsentTicketStatus(ticket.status),
   );
   if (book.status !== "normal") {
     return { kind: "revoked" };
@@ -111,6 +115,10 @@ export function wholesaleBookProblemOf(
   }
   if ((book.firstOpenedAt ?? null) !== null) {
     return { kind: "opened" };
+  }
+  // 零散本(還有未進貨的張)不是整本,不能整本批售
+  if (tickets.some((ticket) => ticket.status === TICKET_STATUS.notPurchased)) {
+    return { kind: "scattered" };
   }
   if (usable.some((ticket) => !ticket.orgId.equals(fromId))) {
     return { kind: "elsewhere" };
@@ -251,7 +259,7 @@ export class WholesaleBooks {
       {
         $match: {
           bookId: { $in: [...bookIds] },
-          status: { $ne: TICKET_STATUS.skipped },
+          status: { $nin: [...ABSENT_TICKET_STATUSES] },
         },
       },
       { $group: { _id: "$bookId", count: { $sum: 1 } } },

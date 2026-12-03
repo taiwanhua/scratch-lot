@@ -145,11 +145,30 @@ export const StockTab = () => {
         ? t("columns.remainingEstimated")
         : t("columns.remaining"),
       align: "right",
-      render: (row) =>
-        t(row.unmatchedCount > 0 ? "remainingEstimated" : "remaining", {
-          remaining: row.remainingCount,
-          total: row.totalCount,
-        }),
+      // 零散本(有未進貨的張):剩餘 / 總張數只算進貨的張,旁邊常駐「零散 已進 / 標準張數」(Figma IN-03-7)
+      render: (row) => {
+        const text = t(
+          row.unmatchedCount > 0 ? "remainingEstimated" : "remaining",
+          { remaining: row.remainingCount, total: row.totalCount },
+        );
+        return row.notPurchasedCount > 0 ? (
+          <Stack
+            direction="row"
+            sx={{ gap: 1, alignItems: "center", justifyContent: "flex-end" }}
+          >
+            {text}
+            <Tag
+              tone="primary"
+              label={t("scatteredTag", {
+                purchased: row.totalCount,
+                standard: row.standardTickets,
+              })}
+            />
+          </Stack>
+        ) : (
+          text
+        );
+      },
     },
     {
       key: "pendingSkip",

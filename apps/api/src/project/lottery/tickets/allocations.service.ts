@@ -5,6 +5,7 @@ import {
   ALLOCATION_IN_EVENT_TYPES,
   ALLOCATION_OUT_EVENT_TYPES,
   type AllocationBookNet,
+  TICKET_EVENT_TYPE,
   TICKET_STATUS,
   allocationGivenOf,
 } from "@repo/domain/project/lottery";
@@ -161,14 +162,34 @@ export class LotteryAllocationsService {
         $match: {
           orgId: { $in: [...orgIds] },
           ...gameFilter,
-          type: { $in: [...inTypes, ...outTypes] },
+          type: {
+            $in: [...inTypes, ...outTypes, TICKET_EVENT_TYPE.purchaseVoid],
+          },
         },
       },
       {
         $group: {
           _id: { orgId: "$orgId", gameId: "$gameId", bookId: "$bookId" },
+          // 零散進貨作廢(張改回未進貨)扣回那一批;整本作廢的本已撤銷,下面只讀正常的本
           net: {
-            $sum: { $cond: [{ $in: ["$type", inTypes] }, 1, -1] },
+            $sum: {
+              $cond: [
+                { $in: ["$type", inTypes] },
+                1,
+                {
+                  $cond: [
+                    {
+                      $or: [
+                        { $in: ["$type", outTypes] },
+                        { $eq: ["$to.status", TICKET_STATUS.notPurchased] },
+                      ],
+                    },
+                    -1,
+                    0,
+                  ],
+                },
+              ],
+            },
           },
         },
       },
@@ -189,7 +210,7 @@ export class LotteryAllocationsService {
             { _id: { $in: bookIds }, status: "normal" },
             { select: "standardTickets" },
           );
-    // 跳號的張實體不存在:這家店進貨時算進去的跳號要扣掉
+    // 跳號的張實體不存在:這家店進貨時算進去的跳號要扣掉(未進貨的張沒有進貨事件,本來就不算)
     const skipped =
       bookIds.length === 0
         ? []
@@ -199,6 +220,8 @@ export class LotteryAllocationsService {
                 bookId: { $in: bookIds },
                 orgId: { $in: [...orgIds] },
                 status: TICKET_STATUS.skipped,
+                // 從未進貨改成的跳號沒有進貨事件,不扣
+                skippedUnpurchased: { $ne: true },
               },
             },
             {

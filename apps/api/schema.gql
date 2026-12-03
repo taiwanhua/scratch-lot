@@ -2227,6 +2227,7 @@ type LotteryInventoryBook {
   holdings: [LotteryInventoryHolding!]!
   id: ID!
   lastTicketNo: String!
+  notPurchasedCount: Int!
   openedBy: LotteryInventoryRef
   openingAt: DateTime
   org: LotteryInventoryRef!

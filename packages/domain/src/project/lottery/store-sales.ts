@@ -6,6 +6,7 @@ import {
   type TicketEventType,
   type TicketLocationKind,
   type TicketStatus,
+  isHeldInStore,
 } from "./ticket-events";
 
 /**
@@ -143,7 +144,7 @@ export function storeScanMatchPlacesOf(
 ): CountPlace[] | null {
   if (
     !isMatchingCountMode(context.countMode) ||
-    !ticket.inThisStore ||
+    !isHeldInStore(ticket.inThisStore, ticket.status) ||
     ticket.locked
   ) {
     return null;
@@ -189,7 +190,7 @@ export function storeScanMatchPlacesOf(
 function blockReasonOf(
   ticket: StoreScanTicketFacts,
 ): StoreScanBlockReason | null {
-  if (!ticket.inThisStore) {
+  if (!isHeldInStore(ticket.inThisStore, ticket.status)) {
     return "not_this_store";
   }
   switch (ticket.status) {
@@ -239,7 +240,10 @@ export function storeScanDecisionOf(
   context: StoreScanContext,
   partner: StoreScanPartner | null = null,
 ): StoreScanDecision {
-  if (!isMatchingCountMode(context.countMode) || !ticket.inThisStore) {
+  if (
+    !isMatchingCountMode(context.countMode) ||
+    !isHeldInStore(ticket.inThisStore, ticket.status)
+  ) {
     return currentDecisionOf(ticket, context);
   }
   if (ticket.locked) {

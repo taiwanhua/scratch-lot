@@ -155,6 +155,16 @@ export const BookHeader = ({
             tone={stateToneOf(state, investigation != null)}
             label={t(`bookStates.${state}`)}
           />
+          {/* 零散本:狀態旁常駐「零散 已進 / 標準張數」,進齊後消失(Figma IN-03-7) */}
+          {book.notPurchasedCount > 0 ? (
+            <Tag
+              tone="primary"
+              label={t("stock.scatteredTag", {
+                purchased: book.totalCount,
+                standard: book.standardTickets,
+              })}
+            />
+          ) : null}
           {skipButtons}
         </Stack>
       </Stack>
