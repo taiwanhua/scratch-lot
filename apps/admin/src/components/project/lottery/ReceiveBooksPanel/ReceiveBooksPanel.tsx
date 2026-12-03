@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@repo/ui/button";
@@ -24,10 +24,12 @@ export interface ReceiveBookGroup {
 
 /**
  * 刷一個碼的結果:成功;失敗(提示由呼叫端給;null = 呼叫端另外處理,例 送錯分店的彈窗);
- * 正面的碼對到好幾款遊戲同本號(`gameIds` = 要選的遊戲)。
+ * 正面的碼對到好幾款遊戲同本號(`gameIds` = 要選的遊戲);
+ * 等下一個碼(例 進貨單零散列只刷了一端;`message` = 提示,輸入欄清空)。
  */
 export type ReceiveScanOutcome =
   | { kind: "received" }
+  | { kind: "waiting"; message: string }
   | { kind: "failed"; message: string | null }
   | { kind: "ambiguous_game"; gameIds: string[]; message: string };
 
@@ -49,6 +51,8 @@ export interface ReceiveBooksPanelProps {
    * 手機卡片的說明也用同一組欄名。不給 = 進貨單的欄名。
    */
   columnLabels?: Partial<Record<BookListColumn, string>>;
+  /** 清單上方的說明(例 進貨單有零散列時的「整本 X / M、零散 Y / Z 張」);不給 = 沒有 */
+  notice?: ReactNode;
 }
 
 /** 掃描用途(B10 全域掃描監聽;頁面宣告後,條碼槍讀到的碼交給這裡)。 */
@@ -72,12 +76,16 @@ export const ReceiveBooksPanel = ({
   onComplete,
   isPending,
   columnLabels,
+  notice,
 }: ReceiveBooksPanelProps) => {
   const t = useTranslations("admin.lotteryPurchasing.receive");
   const progress = useBookProgressLabel();
   const header = (column: BookListColumn): string =>
     columnLabels?.[column] ?? t(`columns.${column}`);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<{
+    severity: "info" | "error";
+    text: string;
+  } | null>(null);
   // 同本號多款遊戲:要選的遊戲、選了哪一款、上一次刷的碼(選了之後照所選的遊戲再確認)
   const [choices, setChoices] = useState<readonly string[] | null>(null);
   const [pickedGameId, setPickedGameId] = useState<string | null>(null);
@@ -98,12 +106,19 @@ export const ReceiveBooksPanel = ({
     }
     setLastCode(code);
     const outcome = await onScan(code, isSameCode ? gameId : null);
-    if (outcome.kind === "received") {
+    if (outcome.kind === "received" || outcome.kind === "waiting") {
       setChoices(null);
       setPickedGameId(null);
+      if (outcome.kind === "waiting") {
+        setMessage({ severity: "info", text: outcome.message });
+      }
       return true;
     }
-    setMessage(outcome.message);
+    setMessage(
+      outcome.message === null
+        ? null
+        : { severity: "error", text: outcome.message },
+    );
     if (outcome.kind === "ambiguous_game") {
       setChoices(outcome.gameIds);
       setPickedGameId(null);
@@ -150,6 +165,7 @@ export const ReceiveBooksPanel = ({
         requestedBooks: group.requestedBooks,
         rows: group.rows,
       }))}
+      notice={notice}
       scanBar={
         canReceive ? (
           <BookScanBar
@@ -181,9 +197,7 @@ export const ReceiveBooksPanel = ({
                     },
                   }
             }
-            message={
-              message === null ? null : { severity: "error", text: message }
-            }
+            message={message}
             action={
               <Button
                 variant="outlined"

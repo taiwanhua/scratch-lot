@@ -367,5 +367,6 @@ export const purchaseOptions =
 export { purchase as purchaseSubmission };
 export {
   purchaseReceiving,
+  scatteredPurchaseReceiving,
   receivingRow as purchaseReceivingRow,
 } from "./purchase-receiving-fixtures";

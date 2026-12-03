@@ -28,6 +28,47 @@ export const WRONG_STORE_CODE = "5201-1-060116-100-0-6";
 /** 零散進貨加列時先查:這一本整本已在系統(中山店);其他本都可以進。 */
 export const SCATTERED_WHOLE_EXISTS_BOOK = "0056600";
 
+/** 背面編號 `遊戲-1-本號-張號-0-6` 的張號。 */
+const ticketOf = (code: string | null | undefined) =>
+  (code ?? "").split("-", 4).at(3) ?? "";
+
+/**
+ * 零散列(`mode = scattered`)只認頭尾兩張(碼 `遊戲-1-本號-張號-0-6`):刷到中間 → 擋下;
+ * 沒帶 `pairCode`(或 pairCode 不是另一端)→ 等另一端;刷到另一端 → null(往下照一般點收)。
+ */
+const scatteredScanError = (
+  receiving: LotteryPurchaseReceivingFieldsFragment,
+  input: ReceiveLotteryPurchaseBookMutationVariables["input"],
+) => {
+  const row = receiving.groups
+    .flatMap((group) => group.rows)
+    .find(
+      (item) =>
+        item.mode === "scattered" &&
+        !item.received &&
+        input.code.includes(item.bookNo.slice(1)),
+    );
+  if (row === undefined) {
+    return null;
+  }
+  const [first = "", last = first] = (row.ticketNos ?? "").split("-");
+  const ticketNo = ticketOf(input.code);
+  if (ticketNo !== first && ticketNo !== last) {
+    return graphqlError("VALIDATION_FAILED", "Not an end", {
+      reason: "PURCHASE_SCATTERED_NOT_END",
+    });
+  }
+  const otherEnd = ticketNo === first ? last : first;
+  return ticketOf(input.pairCode) === otherEnd
+    ? null
+    : graphqlError("VALIDATION_FAILED", "Waiting for the other end", {
+        reason: "PURCHASE_SCATTERED_END",
+        rowId: row.rowId,
+        ticketNo: Number(ticketNo),
+        otherEnd: Number(otherEnd),
+      });
+};
+
 export interface PurchaseWorld {
   handlers: Parameters<typeof server.use>;
   /** 刷過的碼 */
@@ -214,6 +255,10 @@ export const purchaseWorld = ({
               reason: "PURCHASE_ALREADY_RECEIVED",
             });
           }
+        }
+        const scatteredError = scatteredScanError(receiving, input);
+        if (scatteredError !== null) {
+          return scatteredError;
         }
         const pending = receiving.groups
           .flatMap((group) => group.rows)

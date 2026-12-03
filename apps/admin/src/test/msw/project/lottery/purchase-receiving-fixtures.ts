@@ -71,3 +71,39 @@ export const purchaseReceiving = (
   ],
   batches: [],
 });
+
+/**
+ * 有零散列的點收區塊(Figma PU-06-2):5164 一本整本(已點收)+ 056700 的 #061–100 零散一段(40 張,未點收)。
+ * 刷零散列頭尾兩張:先刷一端 → 等另一端,再刷另一端(帶 `pairCode`)→ 點收。
+ */
+export const scatteredPurchaseReceiving =
+  (): LotteryPurchaseReceivingFieldsFragment => ({
+    ...purchaseReceiving(),
+    receivedCount: 1,
+    totalCount: 2,
+    wholeReceivedCount: 1,
+    wholeTotalCount: 1,
+    scatteredReceivedTickets: 0,
+    scatteredTotalTickets: 40,
+    groups: [
+      {
+        __typename: "LotteryPurchaseReceivingGroup",
+        gameId: "game-5164",
+        gameCode: "5164",
+        gameName: "發大財",
+        unitPrice: 200,
+        requestedBooks: null,
+        receivedBooks: 1,
+        subtotal: 25_760,
+        rows: [
+          receivingRow("row-1", "0056527", 99, 20_000, true),
+          {
+            ...receivingRow("row-s", "0056700", 100, 8000, false),
+            mode: "scattered",
+            ticketNos: "061-100",
+            tickets: 40,
+          },
+        ],
+      },
+    ],
+  });

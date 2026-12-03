@@ -3072,7 +3072,11 @@
         "PURCHASE_SCAN_AMBIGUOUS_GAME": "這個本號有多款遊戲,請刷背面編號或選遊戲",
         "TRANSFER_SCAN_AMBIGUOUS_GAME": "這個本號有多款遊戲,請刷背面編號或選遊戲",
         "ticketAlreadyReceived": "{count, plural, =1 {這張已經點收} other {{tickets} 已經點收}}",
-        "TRANSFER_WHOLE_ROW_TICKETS": "整本的列請刷一張,整本一起點收"
+        "TRANSFER_WHOLE_ROW_TICKETS": "整本的列請刷一張,整本一起點收",
+        "PURCHASE_SCATTERED_END": "等另一端",
+        "PURCHASE_SCATTERED_NOT_END": "刷到這段中間的張,請刷這段頭尾的其中一張",
+        "PURCHASE_SCATTERED_WHOLE_EXISTS": "這本已整本在系統,不能點收這段,請退回更正",
+        "PURCHASE_SCATTERED_OVERLAP": "這段有張已經進過貨,請退回更正"
       },
       "wrongStore": {
         "title": "這本不是送到這家店",
@@ -3092,7 +3096,14 @@
         "received": "已點收 {received} / {total}",
         "separator": ","
       },
-      "partial": "部分點收"
+      "partial": "部分點收",
+      "scattered": {
+        "waiting": "等另一端:{bookNo} 已刷 #{ticketNo},請刷這段的另一端 #{otherEnd}",
+        "detail": "零散",
+        "ticketColumn": "最後張號 / 張號",
+        "amountColumn": "金額",
+        "progress": "整本 {wholeReceived} / {wholeTotal}、零散 {scatteredReceived} / {scatteredTotal} 張"
+      }
     },
     "transfer": {
       "badgeDescription": "點收關卡(第二關)在你手上的調貨單",
@@ -3342,9 +3353,9 @@
         },
         "branch": "進貨分店",
         "dealer": "甲類",
-        "thisTime": "第 {no} 次點收({count} 本)",
-        "receivedSoFar": "已點收({count} 本)",
-        "missing": "尚未到的本({count} 本)",
+        "thisTime": "第 {no} 次點收({amount})",
+        "receivedSoFar": "已點收({amount})",
+        "missing": "尚未到的本({amount})",
         "noneMissing": "尚未到的本:無",
         "columns": {
           "game": "遊戲",
@@ -3354,7 +3365,10 @@
         "progress": "{received} / {total}",
         "bookNos": "本號:",
         "receiverSign": "點收人簽名",
-        "courierSign": "送貨人簽名"
+        "courierSign": "送貨人簽名",
+        "bookCount": "{books} 本",
+        "booksAndTickets": "{books} 本 + {tickets} 張",
+        "scatteredLine": "{bookNo} {segment}({tickets} 張)"
       },
       "transferShipment": {
         "title": "調貨出貨單",

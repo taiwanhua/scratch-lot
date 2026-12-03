@@ -3072,7 +3072,11 @@
         "PURCHASE_SCAN_AMBIGUOUS_GAME": "Several games share this book number; scan the back code or pick a game",
         "TRANSFER_SCAN_AMBIGUOUS_GAME": "Several games share this book number; scan the back code or pick a game",
         "ticketAlreadyReceived": "{count, plural, =1 {This ticket is already received} other {{tickets} are already received}}",
-        "TRANSFER_WHOLE_ROW_TICKETS": "Scan one ticket of a whole-book line to receive the whole book"
+        "TRANSFER_WHOLE_ROW_TICKETS": "Scan one ticket of a whole-book line to receive the whole book",
+        "PURCHASE_SCATTERED_END": "Waiting for the other end",
+        "PURCHASE_SCATTERED_NOT_END": "This ticket is in the middle of the segment; scan the first or last ticket",
+        "PURCHASE_SCATTERED_WHOLE_EXISTS": "This book is already in the system as a whole book; return the purchase for correction",
+        "PURCHASE_SCATTERED_OVERLAP": "Some tickets in this segment were already purchased; return the purchase for correction"
       },
       "wrongStore": {
         "title": "This book was not sent to this store",
@@ -3092,7 +3096,14 @@
         "received": "received {received} / {total}",
         "separator": ", "
       },
-      "partial": "Partly received"
+      "partial": "Partly received",
+      "scattered": {
+        "waiting": "Waiting for the other end: {bookNo} #{ticketNo} scanned; scan the other end #{otherEnd}",
+        "detail": "Scattered",
+        "ticketColumn": "Last ticket / tickets",
+        "amountColumn": "Amount",
+        "progress": "Whole books {wholeReceived} / {wholeTotal}, scattered {scatteredReceived} / {scatteredTotal} tickets"
+      }
     },
     "transfer": {
       "badgeDescription": "Transfers waiting for your receiving (second step)",
@@ -3342,9 +3353,9 @@
         },
         "branch": "Receiving store",
         "dealer": "Class A dealer",
-        "thisTime": "Receiving #{no} ({count} books)",
-        "receivedSoFar": "Received ({count} books)",
-        "missing": "Not yet arrived ({count} books)",
+        "thisTime": "Receiving #{no} ({amount})",
+        "receivedSoFar": "Received ({amount})",
+        "missing": "Not yet arrived ({amount})",
         "noneMissing": "Not yet arrived: none",
         "columns": {
           "game": "Game",
@@ -3354,7 +3365,10 @@
         "progress": "{received} / {total}",
         "bookNos": "Books: ",
         "receiverSign": "Received by",
-        "courierSign": "Courier"
+        "courierSign": "Courier",
+        "bookCount": "{books} books",
+        "booksAndTickets": "{books} books + {tickets} tickets",
+        "scatteredLine": "{bookNo} {segment} ({tickets} tickets)"
       },
       "transferShipment": {
         "title": "Transfer shipping slip",
