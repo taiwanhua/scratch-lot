@@ -1973,12 +1973,24 @@ export enum LotteryContactStatus {
   Disabled = 'DISABLED'
 }
 
+export type LotteryCountModeBusySession = {
+  __typename?: 'LotteryCountModeBusySession';
+  byName: Scalars['String']['output'];
+  cashPointName?: Maybe<Scalars['String']['output']>;
+  minutesLeft: Scalars['Int']['output'];
+  sessionId: Scalars['String']['output'];
+  startedAt: Scalars['DateTime']['output'];
+  type: Scalars['String']['output'];
+  wholeStore: Scalars['Boolean']['output'];
+};
+
 export type LotteryCountModeBusyStore = {
   __typename?: 'LotteryCountModeBusyStore';
   orgId: Scalars['ID']['output'];
   orgName: Scalars['String']['output'];
   renumber: Scalars['Boolean']['output'];
   rescan: Scalars['Boolean']['output'];
+  sessions: Array<LotteryCountModeBusySession>;
   stocktake: Scalars['Boolean']['output'];
 };
 
@@ -12156,7 +12168,7 @@ export type LotteryCountModeChangeCheckQueryVariables = Exact<{
 }>;
 
 
-export type LotteryCountModeChangeCheckQuery = { __typename?: 'Query', lotteryCountModeChangeCheck: { __typename?: 'LotteryCountModeChangeCheck', canSave: boolean, stores: Array<{ __typename?: 'LotteryCountModeChangeStore', orgId: string, orgName: string, from: string, to: string, problems: Array<string> }>, pendingSkipBooks: Array<{ __typename?: 'LotteryCountModePendingSkipBook', orgId: string, orgName: string, cashPointName: string, gameCode: string, gameName: string, bookNo: string, pendingCount: number }>, busyStores: Array<{ __typename?: 'LotteryCountModeBusyStore', orgId: string, orgName: string, stocktake: boolean, rescan: boolean, renumber: boolean }> } };
+export type LotteryCountModeChangeCheckQuery = { __typename?: 'Query', lotteryCountModeChangeCheck: { __typename?: 'LotteryCountModeChangeCheck', canSave: boolean, stores: Array<{ __typename?: 'LotteryCountModeChangeStore', orgId: string, orgName: string, from: string, to: string, problems: Array<string> }>, pendingSkipBooks: Array<{ __typename?: 'LotteryCountModePendingSkipBook', orgId: string, orgName: string, cashPointName: string, gameCode: string, gameName: string, bookNo: string, pendingCount: number }>, busyStores: Array<{ __typename?: 'LotteryCountModeBusyStore', orgId: string, orgName: string, stocktake: boolean, rescan: boolean, renumber: boolean, sessions: Array<{ __typename?: 'LotteryCountModeBusySession', sessionId: string, type: string, wholeStore: boolean, cashPointName?: string | null, byName: string, startedAt: string, minutesLeft: number }> }> } };
 
 export type LotteryStoreCountModeHistoryQueryVariables = Exact<{
   input: LotteryStoreCountModeHistoryInput;
@@ -24429,6 +24441,15 @@ export const LotteryCountModeChangeCheckDocument = `
       stocktake
       rescan
       renumber
+      sessions {
+        sessionId
+        type
+        wholeStore
+        cashPointName
+        byName
+        startedAt
+        minutesLeft
+      }
     }
     canSave
   }

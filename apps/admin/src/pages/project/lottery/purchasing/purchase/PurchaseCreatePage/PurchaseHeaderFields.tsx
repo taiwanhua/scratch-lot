@@ -35,8 +35,11 @@ export interface PurchaseHeaderFieldsProps {
   onChange: (patch: Partial<PurchaseHeaderDraft>) => void;
   /** 換了進貨分店(叫貨單、扣款帳戶、已刷的本要清掉) */
   onBranchChange: (branchId: string) => void;
-  /** 進貨分店不能換(編輯頁已有點收的本) */
-  isBranchLocked?: boolean;
+  /**
+   * 編輯頁已有點收的本:進貨分店、批購甲類、批購日期不能改(本上的進貨快照在點收時寫定,
+   * 以進貨單為準;api 另擋 `PURCHASE_RECEIVED_HEADER_CHANGED`)
+   */
+  isReceivedLocked?: boolean;
   /** 送出 / 存草稿失敗的錯誤(`useFormDraft().error`;欄位錯誤標在對應欄位) */
   error: FieldErrorSource;
 }
@@ -52,7 +55,7 @@ export const PurchaseHeaderFields = ({
   options,
   onChange,
   onBranchChange,
-  isBranchLocked = false,
+  isReceivedLocked = false,
   error,
 }: PurchaseHeaderFieldsProps) => {
   const t = useTranslations("admin.lotteryPurchasing.purchase.create");
@@ -114,7 +117,7 @@ export const PurchaseHeaderFields = ({
           value={noBranch ? [] : [value.branchId]}
           required
           fullWidth
-          disabled={isBranchLocked}
+          disabled={isReceivedLocked}
           {...fieldErrorProps(error, K.branch)}
           onChange={(ids) => {
             onBranchChange(ids[0] ?? "");
@@ -143,7 +146,12 @@ export const PurchaseHeaderFields = ({
           (next) => {
             onChange({ dealerId: next, trusteeId: null });
           },
-          { noneLabel: t("fields.pick"), fieldKey: K.dealer, required: true },
+          {
+            noneLabel: t("fields.pick"),
+            fieldKey: K.dealer,
+            required: true,
+            disabled: isReceivedLocked,
+          },
         )}
         <SelectField<string>
           label={t("fields.selfPurchase")}
@@ -182,6 +190,7 @@ export const PurchaseHeaderFields = ({
           value={value.purchaseDay}
           required
           fullWidth
+          disabled={isReceivedLocked}
           {...fieldErrorProps(error, K.purchaseDate)}
           onChange={(next) => {
             onChange({ purchaseDay: next });

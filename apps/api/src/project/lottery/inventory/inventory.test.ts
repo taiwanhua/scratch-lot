@@ -1689,6 +1689,7 @@ describe("庫存管理(GraphQL 端點 + 真 MongoDB)", () => {
             id
             remainingCount
             unmatchedCount
+            totalCount
           }
         }
       }
@@ -1840,24 +1841,29 @@ describe("庫存管理(GraphQL 端點 + 真 MongoDB)", () => {
       expect(match?.matchPartner?.bookNo).not.toBeNull();
     });
 
-    it("庫存列表:每本回未對號張數(遺失·未對號也算)", async () => {
+    it("庫存列表:每本回未對號張數(遺失·未對號也算);總張數不重複算未對號(Bug 1)", async () => {
       const books = await ok<{
         lotteryInventoryBooks: {
           items: {
             id: string;
             remainingCount: number;
             unmatchedCount: number;
+            totalCount: number;
           }[];
         };
       }>(api, managerC, COUNT_BOOKS, { input: { orgId: String(storeC) } });
       const byId = new Map(
         books.lotteryInventoryBooks.items.map((item) => [item.id, item]),
       );
-      expect(byId.get(String(first))).toMatchObject({ unmatchedCount: 3 });
+      expect(byId.get(String(first))).toMatchObject({
+        unmatchedCount: 3,
+        totalCount: 100,
+      });
       // second:#001 待查·未對號、#002 對號接手的已售·未對號
       expect(byId.get(String(second))).toMatchObject({
         remainingCount: 98,
         unmatchedCount: 2,
+        totalCount: 100,
       });
     });
 
