@@ -23,7 +23,6 @@ import {
   isSealedInStore,
   normalizeBookNo,
   parseTicketInput,
-  pendingSkipCountOf,
   pickForReversal,
   saleUndoBlockOf,
   storeScanDecisionOf,
@@ -47,7 +46,7 @@ import {
 } from "../../database/lottery-inventory/lottery-inventory.repository";
 import { LotteryShiftsRepository } from "../../database/lottery-store/lottery-shifts.repository";
 import { LOTTERY_FIELD_CATEGORIES } from "../field-options/lottery-field-options";
-import { countsOfBook } from "../tickets/books.service";
+import { countsOfBook, pendingSkipCountOfBook } from "../tickets/books.service";
 import { TicketLedgerService } from "../tickets/ticket-ledger.service";
 import type { TicketEventInput } from "../tickets/ticket-ledger.types";
 import { TicketLockDocuments } from "../tickets/ticket-lock-documents";
@@ -122,11 +121,7 @@ const isMissing = (ticket: TicketRecord): boolean =>
   ticket.status === TICKET_STATUS.lost;
 
 const pendingSkipOf = (book: BookRecord): number =>
-  pendingSkipCountOf(
-    Number(book.lastTicketNo),
-    book.standardTickets,
-    book.skippedTicketNos.length,
-  );
+  pendingSkipCountOfBook(book);
 
 const isShiftMine = (
   operator: OperatorContext,

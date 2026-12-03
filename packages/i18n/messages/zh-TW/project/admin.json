@@ -488,7 +488,8 @@
         "unmatchedSold": "已售·未對號",
         "unmatchedLost": "待查·遺失·未對號",
         "wholesaling": "批售中",
-        "wholesaled": "已批售"
+        "wholesaled": "已批售",
+        "notPurchased": "未進貨"
       },
       "quickSelect": {
         "label": "連號快選",
@@ -547,7 +548,8 @@
       "scrapped": "報廢",
       "investigating": "待查",
       "lost": "遺失",
-      "wholesaled": "已批售"
+      "wholesaled": "已批售",
+      "not_purchased": "未進貨"
     },
     "bookStates": {
       "revoked": "已撤銷",

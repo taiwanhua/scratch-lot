@@ -10,7 +10,6 @@ import {
   TRANSFER_MODULE_KEY,
   type TicketStatus,
   isDocumentLock,
-  pendingSkipCountOf,
   transferLinesOf,
 } from "@repo/domain/project/lottery";
 import { LOTTERY_SETTING_KEYS } from "@repo/domain/project/lottery-settings";
@@ -40,6 +39,7 @@ import {
 } from "../settlement/settlement-ledger";
 import { settlementDocumentOf } from "../settlement/settlement-registry";
 import { LotteryAllocationsService } from "../tickets/allocations.service";
+import { pendingSkipCountOfBook } from "../tickets/books.service";
 import { TicketLockDocuments } from "../tickets/ticket-lock-documents";
 import type {
   LotteryTransferAllocationModel,
@@ -179,7 +179,7 @@ export class TransferQueryService {
             },
             {
               select:
-                "gameId gameCode bookNo rate lastTicketNo standardTickets skippedTicketNos firstOpenedAt",
+                "gameId gameCode bookNo rate lastTicketNo standardTickets skippedTicketNos firstOpenedAt ticketCounts",
             },
           );
     const allTickets =
@@ -229,11 +229,7 @@ export class TransferQueryService {
             availableCount: Math.max(
               0,
               (counts.get(String(book._id)) ?? 0) -
-                pendingSkipCountOf(
-                  Number(book.lastTicketNo),
-                  book.standardTickets,
-                  book.skippedTicketNos.length,
-                ),
+                pendingSkipCountOfBook(book),
             ),
           },
         ];

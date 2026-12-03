@@ -4,8 +4,10 @@
  */
 
 /**
- * 張的狀態:未售 / 已售 / 跳號 / 報廢 / 待查 / 遺失 / 已批售。跳號 = 實體不存在,不算庫存、成本與損失。
+ * 張的狀態:未售 / 已售 / 跳號 / 報廢 / 待查 / 遺失 / 已批售 / 未進貨。跳號 = 實體不存在,不算庫存、成本與損失。
  * 已批售 = 整本批售出去的張(規格 21.5):終點狀態,不算庫存、不能賣、不能調、不進盤點、不當配對張,只有作廢批售單能改回未售。
+ * 未進貨 = 零散本裡還沒零散進貨的張(實體不在本租戶):比照跳號,不算總張數、剩餘、成本、報表、盤點;
+ * 之後零散進貨點收就改成未售,作廢那張進貨單再改回未進貨;本的詳情可改成跳號。
  */
 export const TICKET_STATUSES = [
   "unsold",
@@ -15,6 +17,7 @@ export const TICKET_STATUSES = [
   "investigating",
   "lost",
   "wholesaled",
+  "not_purchased",
 ] as const;
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
 
@@ -26,7 +29,22 @@ export const TICKET_STATUS = {
   investigating: "investigating",
   lost: "lost",
   wholesaled: "wholesaled",
+  notPurchased: "not_purchased",
 } as const satisfies Record<string, TicketStatus>;
+
+/**
+ * 實體不在本租戶的張:跳號(實體不存在)與未進貨(零散本還沒進的張)。不算總張數、剩餘、成本、報表、盤點,
+ * 不算持有分店,不能賣、調、報廢、拆本、當配對張。
+ */
+export const ABSENT_TICKET_STATUSES: readonly TicketStatus[] = [
+  "skipped",
+  "not_purchased",
+];
+
+/** 這張實體不在本租戶(跳號或未進貨;`ABSENT_TICKET_STATUSES`)。 */
+export function isAbsentTicketStatus(status: string): boolean {
+  return status === "skipped" || status === "not_purchased";
+}
 
 /** 張的位置:庫存 / 檯面(在某個收銀點)/ 在途(調貨中)。 */
 export const TICKET_LOCATION_KINDS = [

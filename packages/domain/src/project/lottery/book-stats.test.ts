@@ -10,6 +10,9 @@ import {
   emptyBookCounts,
   holdingsOf,
   holdingsWithoutPendingSkips,
+  isBookSealed,
+  isBookWholeSealed,
+  isScatteredBook,
   isUnopenedInStore,
   pendingPlacementOf,
   pendingSkipCountOf,
@@ -31,9 +34,16 @@ function tickets(
 
 describe("本的即時計算(規格 7.1)", () => {
   it("待標註 = 迄號 − 標準張數 − 已標跳號", () => {
-    expect(pendingSkipCountOf(103, 100, 0)).toBe(3);
-    expect(pendingSkipCountOf(103, 100, 2)).toBe(1);
-    expect(pendingSkipCountOf(100, 100, 0)).toBe(0);
+    expect(pendingSkipCountOf(103, 100, 0, 0)).toBe(3);
+    expect(pendingSkipCountOf(103, 100, 2, 0)).toBe(1);
+    expect(pendingSkipCountOf(100, 100, 0, 0)).toBe(0);
+  });
+
+  it("待標註扣未進貨:零散本實際不存在的號碼永遠是未進貨,不會變成待標註", () => {
+    // 零散本迄號 100、進 40 張:未進貨 60 → 0
+    expect(pendingSkipCountOf(100, 100, 0, 60)).toBe(0);
+    // 迄號 103、未進貨 2:還有 1 張待標註
+    expect(pendingSkipCountOf(103, 100, 0, 2)).toBe(1);
   });
 
   it("剩餘只算未售;所在分店只算未售的張", () => {
@@ -48,7 +58,7 @@ describe("本的即時計算(規格 7.1)", () => {
     expect(
       remainingOfCounts(
         bookCountsOf(tickets(103)),
-        pendingSkipCountOf(103, 100, 0),
+        pendingSkipCountOf(103, 100, 0, 0),
       ),
     ).toBe(100);
     expect(Object.fromEntries(holdingsOf(book))).toEqual({ a: 60, b: 30 });
@@ -108,6 +118,44 @@ describe("本上的張數與顯示狀態(使用者 10/27 定案 B)", () => {
         ),
       ),
     ).toEqual({ a: 3 });
+  });
+
+  it("未進貨另一格:不算總張數、剩餘;零散本從沒拆過也算未拆,但不是整本原封不動", () => {
+    expect(bookCountKeyOf("not_purchased", "stock")).toBe("notPurchased");
+    const scattered = counts({ stock: 40, notPurchased: 60 });
+    expect(
+      bookCountsOf([
+        ...tickets(40),
+        ...tickets(60, { status: "not_purchased" }),
+      ]),
+    ).toEqual(scattered);
+    expect(totalOfCounts(scattered, 0)).toBe(40);
+    expect(remainingOfCounts(scattered, 0)).toBe(40);
+    expect(isScatteredBook(scattered)).toBe(true);
+    expect(isScatteredBook(counts({ stock: 100 }))).toBe(false);
+    expect(
+      bookDisplayStateOf({
+        counts: scattered,
+        firstOpenedAt: null,
+        revoked: false,
+      }),
+    ).toBe("unopened");
+    expect(isBookSealed({ counts: scattered, firstOpenedAt: null })).toBe(true);
+    expect(isBookWholeSealed({ counts: scattered, firstOpenedAt: null })).toBe(
+      false,
+    );
+    expect(
+      isBookWholeSealed({
+        counts: counts({ stock: 100 }),
+        firstOpenedAt: null,
+      }),
+    ).toBe(true);
+    expect(
+      isUnopenedInStore(null, [
+        ...tickets(40),
+        ...tickets(60, { status: "not_purchased" }),
+      ]),
+    ).toBe(true);
   });
 
   it("剩餘 / 總張數:還有待標註就扣(不看拆過沒有)", () => {

@@ -17,7 +17,6 @@ import {
   type TransferLineValue,
   isMatchingCountMode,
   isUnopenedInStore,
-  pendingSkipCountOf,
   transferHeaderOf,
   transferLineAmountOf,
   transferLinesOf,
@@ -65,6 +64,7 @@ import { StoreCountModeService } from "../settings/store-count-mode.service";
 import { SettlementLedger } from "../settlement/settlement-ledger";
 import { settlementDocumentOf } from "../settlement/settlement-registry";
 import { StoreMatching, matchEventsOf } from "../store/store-matching";
+import { pendingSkipCountOfBook } from "../tickets/books.service";
 import { TicketLedgerService } from "../tickets/ticket-ledger.service";
 import type { TicketLockRef } from "../tickets/ticket-ledger.types";
 import { TRANSFER_REASONS } from "./transfer-error";
@@ -458,7 +458,7 @@ export class TransferRules {
       { _id: { $in: ids } },
       {
         select:
-          "gameId gameCode bookNo status lastTicketNo standardTickets skippedTicketNos firstOpenedAt",
+          "gameId gameCode bookNo status lastTicketNo standardTickets skippedTicketNos firstOpenedAt ticketCounts",
       },
     );
     return new Map(
@@ -471,11 +471,7 @@ export class TransferRules {
           bookNo: book.bookNo,
           status: book.status,
           standardTickets: book.standardTickets,
-          pendingSkipCount: pendingSkipCountOf(
-            Number(book.lastTicketNo),
-            book.standardTickets,
-            book.skippedTicketNos.length,
-          ),
+          pendingSkipCount: pendingSkipCountOfBook(book),
           firstOpenedAt: book.firstOpenedAt ?? null,
         },
       ]),

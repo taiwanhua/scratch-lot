@@ -80,7 +80,7 @@ export class LotteryBook {
   @Prop({ type: Number, required: true })
   cost!: number;
 
-  /** 標準張數快照(遊戲的整本張數);待標註張數 = 迄號 − 標準張數 − 已標跳號。 */
+  /** 標準張數快照(遊戲的整本張數);待標註張數 = 迄號 − 標準張數 − 已標跳號 − 未進貨。 */
   @Prop({ type: Number, required: true })
   standardTickets!: number;
 
@@ -105,6 +105,7 @@ export class LotteryBook {
    * - `stock` / `counter` / `inTransit`:未售在庫存 / 檯面 / 在途
    * - `sold` 已售、`scrapped` 報廢、`investigating` 待查、`lost` 遺失、`wholesaled` 已批售
    * - `unmatchedSold` 已售·未對號、`unmatchedInvestigating` 待查·未對號(張數店;已算在 `sold` / `investigating` 內)
+   * - `notPurchased` 未進貨(零散本還沒進的張;不算總張數、剩餘,> 0 = 零散本)
    *
    * 待標註的跳號(拆本前還沒標的)分不出是哪幾張,算在所在的格;剩餘 / 總張數讀取時扣(定案甲)。
    */
@@ -121,6 +122,7 @@ export class LotteryBook {
       wholesaled: { type: Number, default: 0 },
       unmatchedSold: { type: Number, default: 0 },
       unmatchedInvestigating: { type: Number, default: 0 },
+      notPurchased: { type: Number, default: 0 },
     },
     default: () => ({}),
   })

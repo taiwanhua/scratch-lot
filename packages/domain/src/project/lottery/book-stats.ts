@@ -4,6 +4,7 @@ import {
   TICKET_STATUS,
   type TicketLocationKind,
   type TicketStatus,
+  isAbsentTicketStatus,
 } from "./ticket-events";
 
 /**
@@ -18,15 +19,19 @@ export interface BookTicketSnapshot {
 }
 
 /**
- * 待標註張數 = 迄號 − 標準張數 − 已標的跳號數(不會小於 0)。
- * 例:迄號 103、標準 100、還沒標 → 3。
+ * 待標註張數 = 迄號 − 標準張數 − 已標的跳號數 − 未進貨張數(不會小於 0)。
+ * 例:迄號 103、標準 100、還沒標 → 3;零散本迄號 100、未進貨 60 → 0(實際不存在的號碼不會進貨,永遠是未進貨)。
  */
 export function pendingSkipCountOf(
   lastTicketNo: number,
   standardTickets: number,
   skippedCount: number,
+  notPurchasedCount: number,
 ): number {
-  return Math.max(0, lastTicketNo - standardTickets - skippedCount);
+  return Math.max(
+    0,
+    lastTicketNo - standardTickets - skippedCount - notPurchasedCount,
+  );
 }
 
 /**
@@ -65,6 +70,8 @@ export interface BookTicketCounts {
   unmatchedSold: number;
   /** 待查·未對號(張數店;已算在 `investigating` 內)。 */
   unmatchedInvestigating: number;
+  /** 未進貨(零散本還沒進的張;不算總張數、剩餘、成本)。 */
+  notPurchased: number;
 }
 
 /** 本上張數欄位的 key(固定順序;帳本依它算增減、api 依它組篩選)。 */
@@ -79,6 +86,7 @@ export const BOOK_COUNT_KEYS = [
   "wholesaled",
   "unmatchedSold",
   "unmatchedInvestigating",
+  "notPurchased",
 ] as const satisfies readonly (keyof BookTicketCounts)[];
 export type BookCountKey = (typeof BOOK_COUNT_KEYS)[number];
 
@@ -95,10 +103,11 @@ export function emptyBookCounts(): BookTicketCounts {
     wholesaled: 0,
     unmatchedSold: 0,
     unmatchedInvestigating: 0,
+    notPurchased: 0,
   };
 }
 
-/** 一張算在哪一格;跳號 = null(不算)。 */
+/** 一張算在哪一格;跳號 = null(不算);未進貨另一格(不算總張數)。 */
 export function bookCountKeyOf(
   status: TicketStatus,
   locationKind: TicketLocationKind,
@@ -106,6 +115,9 @@ export function bookCountKeyOf(
   switch (status) {
     case TICKET_STATUS.skipped: {
       return null;
+    }
+    case TICKET_STATUS.notPurchased: {
+      return "notPurchased";
     }
     case TICKET_STATUS.unsold: {
       if (locationKind === TICKET_LOCATION_KIND.counter) {
@@ -245,15 +257,17 @@ export function pendingStoreOf(
 }
 
 /**
- * 未對號兩格(已售·未對號、待查·未對號)已分別算在「已售」「待查」內,加總張數時不能再加一次。
+ * 加總張數時不加的格:未對號兩格(已售·未對號、待查·未對號)已分別算在「已售」「待查」內,不能再加一次;
+ * 未進貨的張實體不在本租戶,比照跳號不算。
  */
 const OVERLAPPING_COUNT_KEYS: ReadonlySet<BookCountKey> = new Set([
   "unmatchedSold",
   "unmatchedInvestigating",
+  "notPurchased",
 ]);
 
 /**
- * 總張數(不算跳號)= 紀錄張數 − 待標註:還沒標的跳號一定還是紀錄裡的張(未售、待查…),實體不存在
+ * 總張數(不算跳號、未進貨)= 紀錄張數 − 待標註:還沒標的跳號一定還是紀錄裡的張(未售、待查…),實體不存在
  * (使用者 10/27 定案:還有待標註就扣,不看拆過沒有)。紀錄張數只加不重疊的格,未對號兩格不重複算
  * (2026-12 客戶回饋 Bug 1:100 張、2 張未對號曾算成 102)。
  */
@@ -324,6 +338,24 @@ export function isSealedInStore(
   return isBookSealed(facts) && storeTicketCount === facts.counts.stock;
 }
 
+/**
+ * 零散本:有未進貨張的本(進貨單「零散」列進來、還沒進齊)。狀態旁標「零散 已進 / 標準張數」;
+ * 不能整本批售、整本調貨(可以拆本上檯面)。進齊後就不是零散本。
+ */
+export function isScatteredBook(counts: BookTicketCounts): boolean {
+  return counts.notPurchased > 0;
+}
+
+/**
+ * 整本原封不動:原封不動(`isBookSealed`)而且沒有未進貨的張。整本批售、整本調貨要這一層;
+ * 「未拆」(拆本上檯面、顯示狀態)只看 `isBookSealed`,零散本從沒拆過也算未拆。
+ */
+export function isBookWholeSealed(
+  facts: Omit<BookStateFacts, "revoked">,
+): boolean {
+  return isBookSealed(facts) && !isScatteredBook(facts.counts);
+}
+
 export function bookDisplayStateOf(facts: BookStateFacts): BookDisplayState {
   const { counts } = facts;
   if (facts.revoked) {
@@ -359,7 +391,7 @@ export function isUnopenedInStore(
   storeTickets: readonly Pick<BookTicketSnapshot, "status" | "locationKind">[],
 ): boolean {
   const usable = storeTickets.filter(
-    (ticket) => ticket.status !== TICKET_STATUS.skipped,
+    (ticket) => !isAbsentTicketStatus(ticket.status),
   );
   return (
     firstOpenedAt === null &&

@@ -488,7 +488,8 @@
         "unmatchedSold": "Sold · unmatched",
         "unmatchedLost": "Investigating / lost · unmatched",
         "wholesaling": "In wholesale",
-        "wholesaled": "Wholesaled"
+        "wholesaled": "Wholesaled",
+        "notPurchased": "Not purchased"
       },
       "quickSelect": {
         "label": "Select a run",
@@ -547,7 +548,8 @@
       "scrapped": "Scrapped",
       "investigating": "Investigating",
       "lost": "Lost",
-      "wholesaled": "Wholesaled"
+      "wholesaled": "Wholesaled",
+      "not_purchased": "Not purchased"
     },
     "bookStates": {
       "revoked": "Revoked",
