@@ -423,6 +423,10 @@ export class LotteryInventoryBookAbilitiesModel {
   @Field(() => Boolean)
   canMarkSkips!: boolean;
 
+  /** [改成跳號](M-4):有 `inventory.mark-skipped`、有自己範圍內的未進貨張(零散本)。 */
+  @Field(() => Boolean)
+  canSkipNotPurchased!: boolean;
+
   @Field(() => Boolean)
   canRecover!: boolean;
 

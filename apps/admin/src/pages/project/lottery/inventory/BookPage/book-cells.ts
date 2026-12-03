@@ -270,6 +270,8 @@ export interface SelectionActions {
   canFixToUnsold: boolean;
   /** 選到的全是自己範圍內、沒被鎖、不在途的未售 → [改成導入前已賣出…](還要分店在建檔) */
   canFixToOpeningSold: boolean;
+  /** 選到的全是自己範圍內的未進貨(零散本)→ [改成跳號](M-4;還要 `abilities.canSkipNotPurchased`) */
+  canSkipNotPurchased: boolean;
 }
 
 /**
@@ -322,5 +324,15 @@ export const selectionActionsOf = (
         !ticket.locked &&
         ticket.locationKind !== TICKET_LOCATION_KIND.inTransit,
     ),
+    canSkipNotPurchased: all(
+      (ticket) =>
+        ticket.operable && ticket.status === TICKET_STATUS.notPurchased,
+    ),
   };
 };
+
+/** 能 [改成跳號] 時,未進貨的格子也能選(只為了這個動作;M-4)。 */
+export const bookSelectableOf = (
+  canSkipNotPurchased: boolean,
+): TicketGridProps["selectableStates"] =>
+  canSkipNotPurchased ? [...BOOK_SELECTABLE, "notPurchased"] : BOOK_SELECTABLE;

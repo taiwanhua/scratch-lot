@@ -153,6 +153,7 @@ fragment LotteryInventoryBookDetailFields on LotteryInventoryBookDetail {
   abilities {
     canCorrectSkips
     canMarkSkips
+    canSkipNotPurchased
     canRecover
     canScrap
     bookOpened
@@ -314,6 +315,15 @@ mutation SetLotteryAllocation($input: SetLotteryAllocationInput!) {
 }
 
 # MarkLotterySkippedTicketsInput: { bookId, ticketNos, reasonKey, reasonNote? }
+# 改成跳號(零散本的未進貨張;M-4):{ bookId, tickets: [{ ticketId, version }], reasonKey, reasonNote? }
+mutation SkipLotteryNotPurchasedTickets(
+  $input: SkipLotteryNotPurchasedTicketsInput!
+) {
+  skipLotteryNotPurchasedTickets(input: $input) {
+    count
+  }
+}
+
 mutation MarkLotterySkippedTickets($input: MarkLotterySkippedTicketsInput!) {
   markLotterySkippedTickets(input: $input) {
     count

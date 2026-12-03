@@ -328,6 +328,7 @@ export const sampleBookDetail =
         __typename: "LotteryInventoryBookAbilities",
         canCorrectSkips: true,
         canMarkSkips: false,
+        canSkipNotPurchased: false,
         canRecover: true,
         canScrap: true,
         bookOpened: true,

@@ -126,6 +126,26 @@ export class MarkLotterySkippedTicketsInput {
 }
 
 /**
+ * 改成跳號(`inventory.mark-skipped`;2026-12 客戶回饋 M-4):零散本的「未進貨」張其實是這本不存在的號碼
+ * (例 印錯、跳號),改成跳號;本的迄號往後加同樣張數。原因必填(欄位管理「更正跳號原因」)。
+ */
+@InputType()
+export class SkipLotteryNotPurchasedTicketsInput {
+  @Field(() => ID)
+  bookId!: string;
+
+  @Field(() => [LotteryTicketVersionInput])
+  tickets!: LotteryTicketVersionInput[];
+
+  /** 欄位管理「更正跳號原因」;選「其他」要填說明。 */
+  @Field(() => String)
+  reasonKey!: string;
+
+  @Field(() => String, { nullable: true })
+  reasonNote?: string | null;
+}
+
+/**
  * 尋回(`inventory.recover`):待查 / 遺失的張回到庫存。給 `orgId` = 刷到實體(回到刷到的那家店,
  * 可跨店);不給 = 從清單選(本的詳情、待查·遺失分頁:不換店,只能尋回自己範圍內的張)。
  */

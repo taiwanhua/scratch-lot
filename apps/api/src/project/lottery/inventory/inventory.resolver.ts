@@ -13,6 +13,7 @@ import {
   RecoverLotteryTicketsInput,
   ScrapLotteryTicketsInput,
   SetLotteryAllocationInput,
+  SkipLotteryNotPurchasedTicketsInput,
   SwapLotterySkippedTicketInput,
   UndoLotteryScrapInput,
 } from "./dto/lottery-inventory.input";
@@ -129,6 +130,16 @@ export class LotteryInventoryResolver {
     @CurrentOperator() operator: OperatorContext,
   ): Promise<LotteryInventoryActionPayload> {
     return this.actions.markSkips(operator, input);
+  }
+
+  /** 改成跳號(零散本的未進貨張;2026-12 客戶回饋 M-4)。 */
+  @RequirePermission("inventory.mark-skipped")
+  @Mutation(() => LotteryInventoryActionPayload)
+  skipLotteryNotPurchasedTickets(
+    @Args("input") input: SkipLotteryNotPurchasedTicketsInput,
+    @CurrentOperator() operator: OperatorContext,
+  ): Promise<LotteryInventoryActionPayload> {
+    return this.actions.skipNotPurchased(operator, input);
   }
 
   /** 尋回:`inventory.recover` 或 `store.recover`(店員,張數店規格 7.9、12);守門在 service(任一即可)。 */

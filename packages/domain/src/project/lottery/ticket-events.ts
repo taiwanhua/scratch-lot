@@ -135,6 +135,7 @@ export const TICKET_EVENT_TYPES = [
   "opening",
   "opening_fix",
   "opening_void",
+  "not_purchased_skip",
 ] as const;
 export type TicketEventType = (typeof TICKET_EVENT_TYPES)[number];
 
@@ -200,6 +201,11 @@ export const TICKET_EVENT_TYPE = {
   openingFix: "opening_fix",
   /** 期初建檔作廢:同進貨作廢,張的狀態不變、本改已撤銷,作廢那一刻起不算任何店的庫存 */
   openingVoid: "opening_void",
+  /**
+   * 改成跳號(2026-12 客戶回饋 M-4):零散本的「未進貨」張其實是不存在的號碼 → 跳號(`skippedUnpurchased`),
+   * 本的迄號往後加同樣張數(補上的張是未進貨)。原因必填;不影響現金、金額 0、不算已給
+   */
+  notPurchasedSkip: "not_purchased_skip",
 } as const satisfies Record<string, TicketEventType>;
 
 /** 期初建檔事件的來源單據類型(`refId` = 本)。 */

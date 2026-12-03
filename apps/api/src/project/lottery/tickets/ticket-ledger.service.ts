@@ -146,6 +146,9 @@ function setOf(
   if (patch.saleEventId !== undefined) {
     set.saleEventId = patch.saleEventId;
   }
+  if (patch.skippedUnpurchased !== undefined) {
+    set.skippedUnpurchased = patch.skippedUnpurchased;
+  }
   if (patch.unmatched !== undefined) {
     set.unmatched = patch.unmatched;
   } else if (patch.status !== undefined && CLEARS_UNMATCHED.has(patch.status)) {

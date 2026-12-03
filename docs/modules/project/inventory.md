@@ -58,6 +58,7 @@
 - 這本沒有未售、而且有待查或遺失的張(例:賣 10 張、其餘 90 張待查)→ 頁首狀態列「這本待查中:日期 單號,責任分店 = …」+ [整本尋回](只算自己能操作的待查 / 遺失張;沒有就不顯示按鈕)。
 - 所在卡、時間軸的收銀點名稱以租戶邊界查(`InventoryNames.cashPointNames`):別店的張在別店的收銀點也寫得出名稱。
 - [標跳號](`abilities.canMarkSkips`;`markLotterySkippedTickets`,使用者 10/27 定案 M1):還有待標註、有權限、有自己範圍內沒被鎖的未售張時出現;點出 1 ~ 待標註張數的未售張,原因必填(「更正跳號原因」),帳本整批寫「跳號」事件(錯誤 `NO_PENDING_SKIPS` / `SKIP_COUNT_MISMATCH`)。
+- [改成跳號](`abilities.canSkipNotPurchased`;`skipLotteryNotPurchasedTickets`,2026-12 客戶回饋 M-4,`inventory.mark-skipped`):零散本的「未進貨」張其實是這本沒有的號碼時用。有權限、有自己範圍內的未進貨張時,格子的未進貨也能選(只為了這個動作,`bookSelectableOf`);選到的全是未進貨 → 操作列出現 [改成跳號](`SkipNotPurchasedDialog`)。原因必填(「更正跳號原因」);帳本整批寫「改成跳號」事件(`not_purchased_skip`,未進貨 → 跳號,張記 `skippedUnpurchased`),同一個交易把本的迄號往後加同樣張數(`LotteryBooksService.extendBook`,補上的張是未進貨)。待標註張數不變(迄號 + N、跳號 + N);預計要給本數的「已給」不扣這種跳號;報表的待標註(`report-pending.ts`)不讀這種事件,算出來一樣。選到的不是未進貨 → `TICKET_STATUS_NOT_ALLOWED`。
 - 頁首 [更正跳號](`abilities.canCorrectSkips`)要有權限、這本有跳號(記在哪家店都可以)、至少一張自己範圍內未售(或張數店系統預設帶入的狀態)、未鎖定、不在途的張;手機和 [標跳號] 收成一顆 [跳號 ▾] 選單(IN-03-3b)。
 - 批售(規格 21.5,Figma IN-03-4a–4c、CS-20-2a–2c):來源卡的批售單(`sources[].wholesaleState`:`reviewing` 審核中 = 看張的鎖 / `shipped` 已出貨 / `voided` 有取消批售事件),角色綁了 `purchasing.wholesale.view-page` 而且看得到這張單時是連結;所在卡加「買方(已批售)」;時間軸的位置寫「中山店 庫存 → 買方」(取消批售相反)、單據寫「批售單 W-0001」「批售單 W-0001 作廢(原因)」。買方與作廢原因照讀者範圍讀批售單:買方 = 客戶的**店名**(單頭 `customer` 的 label 是「店名 · 電話」,以 id 經租戶內引用名稱讀 `storeName`;讀不到客戶才退回 label),作廢原因 = `voidReasonLabel`。張數店(`countStore`)批售中副標題加「· 剩 N 張(批售中,不能賣)」。
 - 事件時間軸:同一時間、類型、人、單據、原因、從 → 到的張合成一列(「#041–065」或「整本」);人 / 單據欄有單號顯示單號,否則顯示操作的人。「拆本」事件在本的第一次拆本時間之後的寫「上檯面」(api `reopen`)。對號(`match`)的張欄寫「#041 ↔ #042」(api `matchPartner`:互換的另一張;在別本時帶本號「#041 ↔ 本號 056528 #042」,兩張都在這本只列一筆);撤銷報廢寫「撤銷報廢」。
@@ -219,7 +220,7 @@
 
 欄位:`eventId`、`ticketId`、`bookId`、`gameId`、`orgId`、`at`、`by`、`type`、`from`、`to`(狀態、位置、收銀點、所在分店的快照)、`quantity`(一筆一張)、`amount`(**一律正數**)、`cost`(成本快照:沒指定就記事件前的單張成本,之後調貨改了單張成本也不變;報表的已售成本、期初 / 期末成本都用它)、`cashEffect`(`none` / `increase` / `decrease`)、`cashPointId`、`shiftId`、`refType`、`refId`、`reasonKey`、`reasonNote`。索引 `eventId` 唯一、`(orgId, at)`、`(cashPointId, at)`、`(ticketId, at)`、`(orgId, gameId, type)`。
 
-事件類型(`packages/domain/src/project/lottery/ticket-events.ts`):`purchase` 進貨、`purchase_void` 進貨作廢、`open` 拆本、`recall` 收回、`move` 移櫃、`sale` 售出、`sale_stocktake` 售出(盤點補登)、`sale_undo` 撤銷、`skip` 跳號、`unskip` 取消跳號、`scrap` 報廢、`transfer_out` 調出、`in_transit` 在途、`transfer_in` 調入、`investigate` 待查、`lose` 遺失、`recover` 尋回、`cost_adjust` 成本調整(調貨改單張成本時寫)、`match` 對號(張數店,兩張互換狀態 + 位置,`refType: ticket_match`)、`renumber_confirm` 張號確認(補點編號核准、全店重刷全部刷完時清未對號記號)、`scrap_undo` 撤銷報廢、`opening` 期初建檔(每張一筆,含期初已售與跳號;`refType: opening`、`refId` = 本)、`opening_fix` 期初更正、`opening_void` 期初建檔作廢。事件的 `from` / `to` 快照多記 `unmatched`。
+事件類型(`packages/domain/src/project/lottery/ticket-events.ts`):`purchase` 進貨、`purchase_void` 進貨作廢、`open` 拆本、`recall` 收回、`move` 移櫃、`sale` 售出、`sale_stocktake` 售出(盤點補登)、`sale_undo` 撤銷、`skip` 跳號、`unskip` 取消跳號、`scrap` 報廢、`transfer_out` 調出、`in_transit` 在途、`transfer_in` 調入、`investigate` 待查、`lose` 遺失、`recover` 尋回、`cost_adjust` 成本調整(調貨改單張成本時寫)、`match` 對號(張數店,兩張互換狀態 + 位置,`refType: ticket_match`)、`renumber_confirm` 張號確認(補點編號核准、全店重刷全部刷完時清未對號記號)、`scrap_undo` 撤銷報廢、`opening` 期初建檔(每張一筆,含期初已售與跳號;`refType: opening`、`refId` = 本)、`opening_fix` 期初更正、`opening_void` 期初建檔作廢、`not_purchased_skip` 改成跳號(零散本的未進貨 → 跳號,M-4)。事件的 `from` / `to` 快照多記 `unmatched`。
 
 ### 帳本服務(唯一入口)
 

@@ -2256,6 +2256,7 @@ type LotteryInventoryBookAbilities {
   canRecover: Boolean!
   canScrap: Boolean!
   canShowCost: Boolean!
+  canSkipNotPurchased: Boolean!
 }
 
 type LotteryInventoryBookDetail {
@@ -4830,6 +4831,7 @@ type Mutation {
   setTenantFormEnabled(input: SetTenantFormEnabledInput!): FormPayload!
   setUserEnabled(input: SetUserEnabledInput!): UserPayload!
   setUserOrgs(input: SetUserOrgsInput!): SetUserOrgsPayload!
+  skipLotteryNotPurchasedTickets(input: SkipLotteryNotPurchasedTicketsInput!): LotteryInventoryActionPayload!
   splitLotteryBook(input: SplitLotteryBookInput!): LotteryStoreCounterPayload!
   startLotteryRescan(input: StartLotteryRescanInput!): LotteryRescan!
   startLotteryStocktakeSession(input: StartLotteryStocktakeSessionInput!): LotteryStocktakeSession!
@@ -7131,6 +7133,13 @@ type SidebarBadgeSettingPayload {
 type SidebarBadgeSettingsPayload {
   items: [SidebarBadgeSetting!]!
   totalCount: Int!
+}
+
+input SkipLotteryNotPurchasedTicketsInput {
+  bookId: ID!
+  reasonKey: String!
+  reasonNote: String
+  tickets: [LotteryTicketVersionInput!]!
 }
 
 input SplitLotteryBookInput {

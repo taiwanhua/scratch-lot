@@ -344,6 +344,13 @@ export class InventoryViewService {
               ticket.lockedBy === null &&
               operable(ticket),
           ),
+        // 零散本的未進貨張其實不存在 → 改成跳號(M-4)
+        canSkipNotPurchased:
+          grant.has(INVENTORY_PERMISSIONS.markSkipped) &&
+          sortedTickets.some(
+            (ticket) =>
+              ticket.status === TICKET_STATUS.notPurchased && operable(ticket),
+          ),
         canRecover: grant.has(INVENTORY_PERMISSIONS.recover),
         canScrap: grant.has(INVENTORY_PERMISSIONS.scrap),
         bookOpened: (record.firstOpenedAt ?? null) !== null,

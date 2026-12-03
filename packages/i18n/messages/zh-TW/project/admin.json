@@ -597,7 +597,8 @@
       "scrap_undo": "撤銷報廢",
       "opening": "期初建檔",
       "opening_fix": "期初更正",
-      "opening_void": "期初建檔作廢"
+      "opening_void": "期初建檔作廢",
+      "not_purchased_skip": "改成跳號"
     },
     "sources": {
       "purchase": "進貨單",
@@ -736,7 +737,8 @@
       "remainingWholesaling": " · 剩 {remaining} 張(批售中,不能賣)",
       "costBatch": "{serial} #{ticketNos}",
       "costBatchValue": "{tickets} 張 · {rate}% · {cost}",
-      "costTotalLabel": "合計 / 平均單張成本"
+      "costTotalLabel": "合計 / 平均單張成本",
+      "skipNotPurchased": "改成跳號"
     },
     "timeline": {
       "columns": {
@@ -967,6 +969,14 @@
         "submit": "改成導入前已賣出",
         "success": "已改成導入前已賣出 {count} 張"
       }
+    },
+    "skipNotPurchased": {
+      "title": "改成跳號",
+      "selected": "已選 {count} 張未進貨:{ranges}",
+      "hint": "這本實際沒有這幾個號碼時改成跳號。改好後這本的最後張號往後加 {count} 張(#{from}–{to},未進貨)。",
+      "reason": "原因",
+      "submit": "確認改成跳號",
+      "success": "已把 {count} 張改成跳號"
     }
   },
   "lotteryReports": {

@@ -597,7 +597,8 @@
       "scrap_undo": "Scrap undone",
       "opening": "Opening entry",
       "opening_fix": "Opening correction",
-      "opening_void": "Opening entry voided"
+      "opening_void": "Opening entry voided",
+      "not_purchased_skip": "Changed to skipped"
     },
     "sources": {
       "purchase": "Purchase order",
@@ -736,7 +737,8 @@
       "remainingWholesaling": " · {remaining} left (in wholesale, not for sale)",
       "costBatch": "{serial} #{ticketNos}",
       "costBatchValue": "{tickets} tickets · {rate}% · {cost}",
-      "costTotalLabel": "Total / average unit cost"
+      "costTotalLabel": "Total / average unit cost",
+      "skipNotPurchased": "Change to skipped"
     },
     "timeline": {
       "columns": {
@@ -967,6 +969,14 @@
         "submit": "Mark sold before adoption",
         "success": "Marked {count} tickets sold before adoption"
       }
+    },
+    "skipNotPurchased": {
+      "title": "Change to skipped",
+      "selected": "{count} not-purchased tickets selected: {ranges}",
+      "hint": "Use this when the book does not actually have these numbers. The book's last ticket number then grows by {count} (#{from}–{to}, not purchased).",
+      "reason": "Reason",
+      "submit": "Change to skipped",
+      "success": "{count} tickets changed to skipped"
     }
   },
   "lotteryReports": {
