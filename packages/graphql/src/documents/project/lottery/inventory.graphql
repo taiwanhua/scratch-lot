@@ -24,6 +24,9 @@ fragment LotteryInventoryBookFields on LotteryInventoryBook {
       ...LotteryInventoryRefFields
     }
     count
+    saleEligibility
+    stockedAt
+    stockedDays
   }
   remainingCount
   unmatchedCount
@@ -34,6 +37,9 @@ fragment LotteryInventoryBookFields on LotteryInventoryBook {
   state
   wholesaleCustomerName
   status
+  discontinuedAt
+  discontinuedState
+  daysToDiscontinued
   purchasedAt
   purchaseDealer {
     ...LotteryInventoryRefFields
@@ -210,7 +216,8 @@ fragment LotteryTicketLookupItemFields on LotteryTicketLookupItem {
   }
 }
 
-# LotteryInventoryBooksInput: { orgId?, gameId?, state?, purchasedFrom?, purchasedTo?, bookNo? }
+# LotteryInventoryBooksInput: { orgId?, gameId?, state?, purchasedFrom?, purchasedTo?, bookNo?, source?, saleEligibility?, discontinued? }
+# 排序:遊戲依停售日的名次(同一停售日同一名次、沒有停售日排最後),再依批購日新到舊
 query LotteryInventoryBooks($input: LotteryInventoryBooksInput!) {
   lotteryInventoryBooks(input: $input) {
     items {
@@ -263,6 +270,28 @@ query LotteryAllocations($input: LotteryAllocationsInput!) {
       ...LotteryAllocationCellFields
     }
     canEdit
+  }
+}
+
+# LotteryInventoryGameStatsInput: { orgId? }(含下層分店;沒有 inventory.show-cost 時 cost 為 null)
+query LotteryInventoryGameStats($input: LotteryInventoryGameStatsInput!) {
+  lotteryInventoryGameStats(input: $input) {
+    orgName
+    items {
+      gameId
+      gameCode
+      gameName
+      unitPrice
+      bookCount
+      remaining
+      total
+      faceAmount
+      cost
+    }
+    remaining
+    total
+    faceAmount
+    cost
   }
 }
 

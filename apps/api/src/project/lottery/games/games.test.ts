@@ -37,6 +37,8 @@ const GAME_FIELDS = /* GraphQL */ `
     status
     launchedAt
     discontinuedAt
+    discontinuedState
+    daysToDiscontinued
     claimDeadline
     note
     inUse
@@ -113,6 +115,8 @@ interface GameRow {
   status: string;
   launchedAt: string | null;
   discontinuedAt: string | null;
+  discontinuedState: string;
+  daysToDiscontinued: number | null;
   claimDeadline: string | null;
   note: string | null;
   inUse: boolean;
@@ -161,6 +165,19 @@ function gameInput(overrides: Record<string, unknown> = {}) {
  * 遊戲(專案規格 5.1):打真的 GraphQL 端點、對真 MongoDB(TEST-07)。
  * 組織樹:root ─┬─ 租戶甲 ─ 甲分店   └─ 租戶乙。遊戲是租戶共用的主檔,掛在租戶頂層。
  */
+/** 台北今天 00:00 往後 `days` 天(租戶時區預設 Asia/Taipei)。 */
+const taipeiDayFromToday = (days: number): Date => {
+  const taipeiNow = new Date(Date.now() + 8 * 3_600_000);
+  return new Date(
+    Date.UTC(
+      taipeiNow.getUTCFullYear(),
+      taipeiNow.getUTCMonth(),
+      taipeiNow.getUTCDate() + days,
+    ) -
+      8 * 3_600_000,
+  );
+};
+
 describe("檔案管理 → 遊戲(GraphQL 端點 + 真 MongoDB)", () => {
   let api: AuthTestApp;
   let tenantA: Types.ObjectId;
@@ -574,6 +591,82 @@ describe("檔案管理 → 遊戲(GraphQL 端點 + 真 MongoDB)", () => {
       expect(byCode.lotteryGames.items.map((row) => row.id)).toEqual([
         onSale.id,
       ]);
+    });
+  });
+
+  describe("停售日的標示與篩選(2026-12 客戶回饋 L1、L4)", () => {
+    it("販售中:30 天內(含第 30 天)= 即將停售、已過 = 已過停售日;停售的遊戲不標;篩選只列販售中", async () => {
+      const games = {
+        soon: await createGame(managerA, { name: "停售標示即將" }),
+        edge: await createGame(managerA, { name: "停售標示第三十天" }),
+        later: await createGame(managerA, { name: "停售標示還久" }),
+        past: await createGame(managerA, { name: "停售標示已過" }),
+        stopped: await createGame(managerA, {
+          name: "停售標示已停售",
+          status: "discontinued",
+        }),
+      };
+      const offsets = { soon: 16, edge: 30, later: 31, past: -1, stopped: -1 };
+      for (const [key, game] of Object.entries(games)) {
+        await api.connection.collection(LOTTERY_GAMES_COLLECTION).updateOne(
+          { _id: new Types.ObjectId(game.id) },
+          {
+            $set: {
+              discontinuedAt: taipeiDayFromToday(
+                offsets[key as keyof typeof offsets],
+              ),
+            },
+          },
+        );
+      }
+      const list = await ok<ListData>(api, managerA, LIST, {
+        input: { keyword: "停售標示", pageSize: 100 },
+      });
+      const stateOf = (id: string) =>
+        list.lotteryGames.items.find((row) => row.id === id);
+      expect(stateOf(games.soon.id)).toMatchObject({
+        discontinuedState: "expiring",
+        daysToDiscontinued: 16,
+      });
+      expect(stateOf(games.edge.id)?.discontinuedState).toBe("expiring");
+      expect(stateOf(games.later.id)?.discontinuedState).toBe("ok");
+      expect(stateOf(games.past.id)).toMatchObject({
+        discontinuedState: "expired",
+        daysToDiscontinued: -1,
+      });
+      expect(stateOf(games.stopped.id)).toMatchObject({
+        discontinuedState: "ok",
+        daysToDiscontinued: -1,
+      });
+      // 排序維持遊戲代號由大到小(不依停售日排)
+      const codes = list.lotteryGames.items.map((row) => row.gameCode);
+      expect(codes).toEqual(codes.toSorted((a, b) => b.localeCompare(a)));
+
+      const expiring = await ok<ListData>(api, managerA, LIST, {
+        input: { keyword: "停售標示", discontinued: "expiring" },
+      });
+      expect(
+        expiring.lotteryGames.items
+          .map((row) => row.id)
+          .toSorted((a, b) => a.localeCompare(b)),
+      ).toEqual(
+        [games.soon.id, games.edge.id].toSorted((a, b) => a.localeCompare(b)),
+      );
+      const expired = await ok<ListData>(api, managerA, LIST, {
+        input: { keyword: "停售標示", discontinued: "expired" },
+      });
+      expect(expired.lotteryGames.items.map((row) => row.id)).toEqual([
+        games.past.id,
+      ]);
+      // 狀態選停售 + 已過停售日 → 沒有結果(停售日篩選只算販售中)
+      const none = await ok<ListData>(api, managerA, LIST, {
+        input: {
+          keyword: "停售標示",
+          discontinued: "expired",
+          status: "discontinued",
+        },
+      });
+      expect(none.lotteryGames.totalCount).toBe(0);
     });
   });
 

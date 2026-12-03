@@ -77,9 +77,27 @@ query LotteryOpeningScan($input: LotteryOpeningScanInput!) {
   }
 }
 
-# CreateLotteryOpeningBookInput: { orgId, gameId, bookNo, lastTicketNo, rate, soldTicketNos, skippedTicketNos, placements }
+# CreateLotteryOpeningBookInput: { orgId, gameId, bookNo, lastTicketNo, rate, soldTicketNos, skippedTicketNos, placements, purchaseDealerId?, purchasedAt? }
 mutation CreateLotteryOpeningBook($input: CreateLotteryOpeningBookInput!) {
   createLotteryOpeningBook(input: $input) {
+    bookId
+    count
+  }
+}
+
+# 期初建檔與 [編輯批購資料] 的「批購甲類」選項:操作者看得到的甲類(「姓名 #證號」)
+query LotteryOpeningDealerOptions {
+  lotteryOpeningDealerOptions {
+    id
+    name
+  }
+}
+
+# UpdateLotteryOpeningBookPurchaseInput: { bookId, purchaseDealerId?, purchasedAt? }(兩欄照送的值存,null = 清空)
+mutation UpdateLotteryOpeningBookPurchase(
+  $input: UpdateLotteryOpeningBookPurchaseInput!
+) {
+  updateLotteryOpeningBookPurchase(input: $input) {
     bookId
     count
   }

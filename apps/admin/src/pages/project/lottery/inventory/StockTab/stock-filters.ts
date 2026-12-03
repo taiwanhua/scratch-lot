@@ -4,7 +4,8 @@ import { useMe } from "@/hooks/base/useMe";
 import { useUrlState } from "@/hooks/base/useUrlState";
 
 /**
- * 庫存分頁的篩選放同一個 key(REACT-14):分店、遊戲、狀態、批購日起迄、本號、來源、第幾頁;空字串 = 預設 / 不篩。
+ * 庫存分頁的篩選放同一個 key(REACT-14):分店、遊戲、狀態、來源、合格銷售、停售日、批購日起迄、本號、第幾頁;
+ * 空字串 = 預設 / 不篩。
  * 頁首 [期初建檔] 讀同一個 key 的分店(`useStockOrgId`)。
  */
 export const stockSchema = z
@@ -16,6 +17,8 @@ export const stockSchema = z
     to: z.string().default(""),
     bookNo: z.string().default(""),
     source: z.string().default(""),
+    eligibility: z.string().default(""),
+    discontinued: z.string().default(""),
     page: z.number().int().min(1).default(1),
   })
   .default({
@@ -26,6 +29,8 @@ export const stockSchema = z
     to: "",
     bookNo: "",
     source: "",
+    eligibility: "",
+    discontinued: "",
     page: 1,
   });
 
