@@ -245,14 +245,25 @@ export function pendingStoreOf(
 }
 
 /**
+ * 未對號兩格(已售·未對號、待查·未對號)已分別算在「已售」「待查」內,加總張數時不能再加一次。
+ */
+const OVERLAPPING_COUNT_KEYS: readonly BookCountKey[] = [
+  "unmatchedSold",
+  "unmatchedInvestigating",
+];
+
+/**
  * 總張數(不算跳號)= 紀錄張數 − 待標註:還沒標的跳號一定還是紀錄裡的張(未售、待查…),實體不存在
- * (使用者 10/27 定案:還有待標註就扣,不看拆過沒有)。
+ * (使用者 10/27 定案:還有待標註就扣,不看拆過沒有)。紀錄張數只加不重疊的格,未對號兩格不重複算
+ * (2026-12 客戶回饋 Bug 1:100 張、2 張未對號曾算成 102)。
  */
 export function totalOfCounts(
   counts: BookTicketCounts,
   pendingSkipCount: number,
 ): number {
-  const total = BOOK_COUNT_KEYS.reduce((sum, key) => sum + counts[key], 0);
+  const total = BOOK_COUNT_KEYS.filter(
+    (key) => !OVERLAPPING_COUNT_KEYS.includes(key),
+  ).reduce((sum, key) => sum + counts[key], 0);
   return Math.max(0, total - pendingSkipCount);
 }
 
