@@ -18,6 +18,7 @@ import { useRouteTabItemLabel } from "@/hooks/base/useRouteTabItemLabel";
 import { useSession } from "@/hooks/base/useSession";
 import { useTenantTimezone } from "@/hooks/base/useTenantTimezone";
 import { useUrlState } from "@/hooks/base/useUrlState";
+import { localDayInstantOf } from "@/lib/base/form-engine/local-day";
 import { readLocalCashPoint } from "@/lib/project/lottery/local-cash-point";
 
 import { OpeningBookCard } from "./OpeningBookCard";
@@ -109,6 +110,9 @@ export const OpeningPage = () => {
         bookNo: card.bookNo,
         lastTicketNo: plan.last,
         rate: card.rate,
+        purchaseDealerId:
+          card.purchase.dealerId === "" ? null : card.purchase.dealerId,
+        purchasedAt: localDayInstantOf(card.purchase.purchasedAt, timezone),
         soldTicketNos: card.sold,
         skippedTicketNos: card.skipped,
         placements: plan.placements.map((placement) => ({

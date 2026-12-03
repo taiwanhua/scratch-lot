@@ -748,7 +748,8 @@
       "wholesaleShipped": "{serial}({date} 出貨)",
       "wholesaleShippedTo": "{serial}({date} 出貨 · {customer})",
       "wholesaledLocation": "{customer}(已批售)",
-      "remainingWholesaling": " · 剩 {remaining} 張(批售中,不能賣)"
+      "remainingWholesaling": " · 剩 {remaining} 張(批售中,不能賣)",
+      "purchasedAt": "批購日"
     },
     "timeline": {
       "columns": {
@@ -915,7 +916,8 @@
           "ticket_out_of_range": "張號不在這本的範圍,請重新檢查",
           "ticket_repeated": "同一張標了兩次,請重新檢查"
         },
-        "submit": "建檔"
+        "submit": "建檔",
+        "purchaseHint": "沒填的寫「導入前既有」,合格銷售顯示「不確定」。"
       },
       "confirm": {
         "title": "建檔 {key}?",
@@ -1003,6 +1005,21 @@
       "listAria": "依遊戲統計",
       "empty": "沒有庫存",
       "close": "關閉"
+    },
+    "purchaseInfo": {
+      "dealer": "批購甲類(選填)",
+      "purchasedAt": "批購日(選填)",
+      "none": "不填",
+      "hiddenName": "(看不到)"
+    },
+    "editPurchase": {
+      "open": "編輯批購資料",
+      "title": "編輯批購資料",
+      "save": "儲存",
+      "success": "已更新批購資料",
+      "hint": "只改這本記錄的批購甲類與批購日,不會更新甲類的「最近一次批購日」、也不列入甲類的批購紀錄。會留稽核紀錄。",
+      "dealerInvalid": "請選看得到的甲類",
+      "dateInvalid": "批購日不能晚於今天"
     }
   },
   "lotteryReports": {

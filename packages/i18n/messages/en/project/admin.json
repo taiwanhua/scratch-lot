@@ -748,7 +748,8 @@
       "wholesaleShipped": "{serial} (shipped {date})",
       "wholesaleShippedTo": "{serial} (shipped {date} · {customer})",
       "wholesaledLocation": "{customer} (wholesaled)",
-      "remainingWholesaling": " · {remaining} left (in wholesale, not for sale)"
+      "remainingWholesaling": " · {remaining} left (in wholesale, not for sale)",
+      "purchasedAt": "Purchase date"
     },
     "timeline": {
       "columns": {
@@ -915,7 +916,8 @@
           "ticket_out_of_range": "A ticket is out of this book's range. Check again",
           "ticket_repeated": "A ticket was marked twice. Check again"
         },
-        "submit": "Enter"
+        "submit": "Enter",
+        "purchaseHint": "Left blank shows “Pre-existing”; sale eligibility shows “Unknown”."
       },
       "confirm": {
         "title": "Enter {key}?",
@@ -1003,6 +1005,21 @@
       "listAria": "Stats by game",
       "empty": "No stock",
       "close": "Close"
+    },
+    "purchaseInfo": {
+      "dealer": "Class A dealer (optional)",
+      "purchasedAt": "Purchase date (optional)",
+      "none": "Not set",
+      "hiddenName": "(hidden)"
+    },
+    "editPurchase": {
+      "open": "Edit purchase info",
+      "title": "Edit purchase info",
+      "save": "Save",
+      "success": "Purchase info updated",
+      "hint": "Only changes this book's class A dealer and purchase date. The dealer's latest purchase date and purchase history are not updated. An audit record is kept.",
+      "dealerInvalid": "Pick a dealer you can see",
+      "dateInvalid": "Purchase date can't be after today"
     }
   },
   "lotteryReports": {
