@@ -2,6 +2,7 @@
  * 出勤紀錄與補打卡申請的共用規則(規格 14.7、14.8;正本 `docs/modules/project/schedule.md`「出勤紀錄與補打卡」)。
  * 純函式與常數:api(出勤紀錄、補打卡的掛接點)、admin(補打卡新增頁、出勤紀錄 Excel)、受管表單的 seed 共用。
  */
+import { addLocalCalendar } from "../../form/temporal";
 
 const MS_PER_MINUTE = 60_000;
 
@@ -106,6 +107,32 @@ export function attendanceOf(
         (entry.endAt.getTime() - entry.startAt.getTime()) / MS_PER_MINUTE,
       ) - entry.breakMinutes,
   };
+}
+
+// ---- 出勤紀錄的匯出 Excel(工時報表) ----
+
+/** 匯出期間最長 3 個月(起日 + 3 個月的前一天為止)。 */
+export const ATTENDANCE_EXPORT_MAX_MONTHS = 3;
+
+/** 匯出一次最多選 20 家分店(分店選擇器的上限)。 */
+export const ATTENDANCE_EXPORT_MAX_ORGS = 20;
+
+/**
+ * 匯出期間 `[from, to)`(兩個時點,租戶時區的 00:00)合不合格:迄晚於起,且迄不晚於「起 + 3 個月」
+ * (11/1 起最晚到 1/31;1/31 起最晚到 4/29,月底溢出取該月最後一天)。api 與 admin 共用。
+ */
+export function isAttendanceExportRangeAllowed(
+  from: number,
+  to: number,
+  timezone: string,
+): boolean {
+  if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) {
+    return false;
+  }
+  return (
+    to <=
+    addLocalCalendar(from, ATTENDANCE_EXPORT_MAX_MONTHS, "months", timezone)
+  );
 }
 
 // ---- 補打卡申請(受管表單 `seeds/project/revisions/makeup_punch.*.seed.ts`) ----

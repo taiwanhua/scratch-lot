@@ -30,18 +30,22 @@
         "bookPrice": "Book price",
         "defaultRate": "Default rate",
         "status": "Status",
-        "launchedAt": "Launch date"
+        "launchedAt": "Launch date",
+        "discontinuedAt": "End of sale",
+        "claimDeadline": "Claim deadline"
       },
       "filters": {
         "status": "Status",
         "unitPrice": "Price",
         "keyword": "Keyword",
-        "all": "All"
+        "all": "All",
+        "discontinued": "End of sale"
       },
       "empty": "No games match the filters",
       "total": "{total} in total",
       "rate": "{rate}%",
-      "listAria": "Game list"
+      "listAria": "Game list",
+      "cardClaimDeadline": "Claim deadline {date}"
     },
     "gameForm": {
       "createTitle": "New game",
@@ -147,6 +151,14 @@
       "NAME_DUPLICATE": "This branch already has a cash point with this name",
       "CASH_POINT_IN_USE": "This cash point has an open shift or tickets on the counter and cannot be disabled",
       "UNEXPECTED": "Something went wrong, please try again later"
+    },
+    "discontinued": {
+      "expiring": "Ending soon · {days} days left",
+      "expired": "Past end-of-sale date",
+      "filterOptions": {
+        "expiring": "Ending within 30 days",
+        "expired": "Past end-of-sale date"
+      }
     }
   },
   "lotteryDealers": {
@@ -156,7 +168,8 @@
       "classA": "Class A",
       "classB": "Class B",
       "contacts": "Contacts",
-      "wholesaleCustomers": "Wholesale customers"
+      "wholesaleCustomers": "Wholesale customers",
+      "farmAssociations": "Farm associations"
     },
     "actions": {
       "newDealer": "+ New dealer",
@@ -170,7 +183,8 @@
       "register": "Register",
       "releaseAndRemove": "Release and remove",
       "releaseAndSave": "Release and save",
-      "newWholesaleCustomer": "+ New wholesale customer"
+      "newWholesaleCustomer": "+ New wholesale customer",
+      "newFarmAssociation": "+ New farm association"
     },
     "types": {
       "a": "Class A",
@@ -224,7 +238,11 @@
         "role": "Role",
         "contactKeyword": "Keyword (name, mobile, ID)",
         "classAKeyword": "Keyword (license no., name, ID)",
-        "classBKeyword": "Keyword (license no., store, name, ID)"
+        "classBKeyword": "Keyword (license no., store, name, ID)",
+        "contactKeywordNameOnly": "Keyword (name)",
+        "classAKeywordNoId": "Keyword (license no., name)",
+        "classBKeywordNoId": "Keyword (license no., store, name)",
+        "farmAssociation": "Farm association"
       },
       "columns": {
         "licenseNo": "License no.",
@@ -240,7 +258,8 @@
         "roles": "Roles",
         "mobile": "Mobile",
         "dealerCount": "Dealers",
-        "licenseExpiresAt": "License expires"
+        "licenseExpiresAt": "License expires",
+        "farmAssociation": "Farm association"
       },
       "signed": "Signed",
       "unsigned": "Not signed",
@@ -290,7 +309,8 @@
       "createdAt": "Created at",
       "createdBy": "Created by",
       "updatedAt": "Last modified at",
-      "updatedBy": "Modified by"
+      "updatedBy": "Modified by",
+      "farmAssociationId": "Farm association"
     },
     "sections": {
       "dealer": "Dealer",
@@ -310,7 +330,8 @@
       "system": "Created {date} by {name}",
       "classAHeader": "Co-sales store: {store} · last purchase {lastPurchase} · last own purchase {lastSelfPurchase}",
       "classBHeader": "{name} · branch: {store}",
-      "notSelected": "not selected"
+      "notSelected": "not selected",
+      "farmAssociation": "Farm association: {name}"
     },
     "form": {
       "storeOrgHint": "No branch yet: you can save now, but please choose one soon.",
@@ -331,7 +352,8 @@
         "rentFee": "Enter a whole number of 0 or more",
         "rentDueDay": "Enter a whole number from 1 to 31; required when a rent cycle is set",
         "roles": "Choose at least one role"
-      }
+      },
+      "farmAssociationHint": "Optional; only active farm associations are listed"
     },
     "detail": {
       "tabsLabel": "Dealer detail tabs",
@@ -415,7 +437,9 @@
         "AGENTS_REQUIRE_CO_SALES": "Agents remain; the co-sales store can't be removed",
         "ROLE_IN_USE": "The roles being removed are still linked",
         "WHOLESALE_LICENSE_NO_DUPLICATE": "This license number is already used by a wholesale customer",
-        "WHOLESALE_CUSTOMER_IN_USE": "{name} has wholesale documents and can't be deleted; set the status to inactive instead"
+        "WHOLESALE_CUSTOMER_IN_USE": "{name} has wholesale documents and can't be deleted; set the status to inactive instead",
+        "FARM_ASSOCIATION_IN_USE": "{name} is bound to class A dealers and can't be deleted; set its status to inactive instead",
+        "FARM_ASSOCIATION_INACTIVE": "The selected farm association is inactive and can't be selected"
       }
     },
     "allocations": {
@@ -464,6 +488,44 @@
       "feedback": {
         "createSuccess": "Wholesale customer created",
         "deleteSuccess": "Wholesale customer deleted"
+      }
+    },
+    "farm": {
+      "statuses": {
+        "active": "Active",
+        "inactive": "Inactive"
+      },
+      "unnamed": "(Unnamed)",
+      "keyword": "Keyword (name, address, phone)",
+      "listAria": "Farm associations",
+      "boundAria": "Bound class A dealers",
+      "tabsLabel": "Farm association detail tabs",
+      "fields": {
+        "name": "Farm association name",
+        "address": "Address",
+        "phone": "Phone",
+        "status": "Status",
+        "boundDealers": "Bound class A dealers"
+      },
+      "boundCount": "{count}",
+      "sections": {
+        "basic": "Basic information",
+        "boundDealers": "Bound class A dealers"
+      },
+      "summary": {
+        "header": "Phone {phone} · {count} class A dealers bound",
+        "system": "{org} · created {date}"
+      },
+      "sameName": "Farm associations with the same name already exist: {names}",
+      "sameNameItem": "{name} ({phone})",
+      "delete": {
+        "action": "Delete",
+        "title": "Delete farm association",
+        "body": "Delete \"{name}\"?"
+      },
+      "feedback": {
+        "createSuccess": "Farm association created",
+        "deleteSuccess": "Farm association deleted"
       }
     }
   },
@@ -615,7 +677,10 @@
         "pendingSkip": "To mark",
         "purchasedAt": "Purchased",
         "dealer": "Class A dealer",
-        "remainingEstimated": "Left / total (approx.)"
+        "remainingEstimated": "Left / total (approx.)",
+        "discontinuedAt": "End of sale",
+        "stockedDays": "Days in stock",
+        "saleEligibility": "Sale eligibility"
       },
       "remaining": "{remaining} / {total}",
       "none": "—",
@@ -628,7 +693,9 @@
         "purchasedFrom": "Purchased from",
         "purchasedTo": "Purchased to",
         "bookNo": "Book no.",
-        "source": "Source"
+        "source": "Source",
+        "saleEligibility": "Sale eligibility",
+        "discontinued": "End of sale"
       },
       "listAria": "Stock (by book)",
       "wholesaledHolding": "{customer} (wholesaled)",
@@ -642,7 +709,8 @@
       },
       "preExisting": "Before adoption",
       "openingEntry": "Opening entry",
-      "scatteredTag": "Partial {purchased} / {standard}"
+      "scatteredTag": "Partial {purchased} / {standard}",
+      "stockedDays": "{days} days"
     },
     "lookup": {
       "open": "Find ticket",
@@ -738,7 +806,8 @@
       "costBatch": "{serial} #{ticketNos}",
       "costBatchValue": "{tickets} tickets · {rate}% · {cost}",
       "costTotalLabel": "Total / average unit cost",
-      "skipNotPurchased": "Change to skipped"
+      "skipNotPurchased": "Change to skipped",
+      "purchasedAt": "Purchase date"
     },
     "timeline": {
       "columns": {
@@ -905,7 +974,8 @@
           "ticket_out_of_range": "A ticket is out of this book's range. Check again",
           "ticket_repeated": "A ticket was marked twice. Check again"
         },
-        "submit": "Enter"
+        "submit": "Enter",
+        "purchaseHint": "Left blank shows “Pre-existing”; sale eligibility shows “Unknown”."
       },
       "confirm": {
         "title": "Enter {key}?",
@@ -977,6 +1047,45 @@
       "reason": "Reason",
       "submit": "Change to skipped",
       "success": "{count} tickets changed to skipped"
+    },
+    "saleEligibility": {
+      "qualified": "Eligible",
+      "unqualified": "Not eligible",
+      "unknown": "Unknown"
+    },
+    "gameStats": {
+      "open": "Stats by game",
+      "title": "Stats by game",
+      "titleWithOrg": "Stats by game · {org}",
+      "summaryCount": "Tickets in stock: {count}",
+      "summaryAmount": "Stock value (face) {amount}",
+      "summaryAmountWithCost": "Stock value (face) {amount} · Purchase cost {cost}",
+      "columns": {
+        "game": "Game",
+        "remaining": "Remaining / total",
+        "faceAmount": "Stock value (face)",
+        "cost": "Purchase cost"
+      },
+      "remaining": "{remaining} / {total}",
+      "totalRow": "Total",
+      "listAria": "Stats by game",
+      "empty": "No stock",
+      "close": "Close"
+    },
+    "purchaseInfo": {
+      "dealer": "Class A dealer (optional)",
+      "purchasedAt": "Purchase date (optional)",
+      "none": "Not set",
+      "hiddenName": "(hidden)"
+    },
+    "editPurchase": {
+      "open": "Edit purchase info",
+      "title": "Edit purchase info",
+      "save": "Save",
+      "success": "Purchase info updated",
+      "hint": "Only changes this book's class A dealer and purchase date. The dealer's latest purchase date and purchase history are not updated. An audit record is kept.",
+      "dealerInvalid": "Pick a dealer you can see",
+      "dateInvalid": "Purchase date can't be after today"
     }
   },
   "lotteryReports": {
@@ -2369,14 +2478,15 @@
       },
       "export": {
         "button": "Export Excel",
-        "note": "Attendance {month}/{year}",
-        "fileName": "attendance-{month}",
+        "note": "Attendance {from} – {to}",
+        "fileName": "attendance-{from}-{to}",
         "empty": "No shifts in this range to export",
         "temporary": "Temp",
         "makeup": "Missed punch",
         "columns": {
           "date": "Date",
           "person": "Person",
+          "org": "Store",
           "entry": "Shift",
           "clockIn": "In",
           "clockOut": "Out",
@@ -2387,8 +2497,30 @@
           "lateMinutes": "Late",
           "earlyLeaveMinutes": "Left early",
           "specialDayCategory": "Special day type",
-          "makeupNote": "Missed punch note"
-        }
+          "makeupNote": "Missed punch note",
+          "total": "Total"
+        },
+        "title": "Export attendance (work hours)",
+        "orgs": "Stores (multiple)",
+        "fromDate": "From",
+        "toDate": "To",
+        "includeSupport": "Include hours supporting other stores (staff helping at stores not selected)",
+        "hint": "The Excel file has two sheets: Summary (one row per person, with hours per store and a total) and Details (one row per shift). Hours are worked hours (out − in − break); shifts with a missing punch are not counted.",
+        "onlyPerson": "Exports only {name}'s attendance",
+        "submit": "Export",
+        "exporting": "Exporting…",
+        "errors": {
+          "orgsRequired": "Choose a store",
+          "required": "Required",
+          "toBeforeFrom": "The end date can't be before the start date",
+          "tooLong": "The period can be at most {months} months"
+        },
+        "sheets": {
+          "summary": "Summary",
+          "detail": "Details"
+        },
+        "supportOrg": "{name} (support)",
+        "summaryNote": "Hours = worked hours (out − in − break); shifts with a missing punch are not counted"
       },
       "reassign": {
         "title": "Change the shift of this punch",
@@ -3790,7 +3922,9 @@
       "remaining": "{remaining} / {total} left",
       "lowStock": "Running low",
       "estimate": "approx.",
-      "gameSummary": "{remaining} left · {books} books"
+      "gameSummary": "{remaining} left · {books} books",
+      "dealerPreExisting": "Pre-existing",
+      "dealerHidden": "(hidden)"
     },
     "localDialog": {
       "title": "Set this device's cash point",

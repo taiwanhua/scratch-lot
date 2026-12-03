@@ -30,18 +30,22 @@
         "bookPrice": "整本金額",
         "defaultRate": "預設批購金額率",
         "status": "狀態",
-        "launchedAt": "上市日"
+        "launchedAt": "上市日",
+        "discontinuedAt": "停售日",
+        "claimDeadline": "兌獎截止日"
       },
       "filters": {
         "status": "狀態",
         "unitPrice": "面額",
         "keyword": "關鍵字",
-        "all": "全部"
+        "all": "全部",
+        "discontinued": "停售日"
       },
       "empty": "沒有符合條件的遊戲",
       "total": "共 {total} 筆",
       "rate": "{rate}%",
-      "listAria": "遊戲列表"
+      "listAria": "遊戲列表",
+      "cardClaimDeadline": "兌獎截止日 {date}"
     },
     "gameForm": {
       "createTitle": "新增遊戲",
@@ -147,6 +151,14 @@
       "NAME_DUPLICATE": "這家分店已有同名的收銀點",
       "CASH_POINT_IN_USE": "這個收銀點有開著的班或檯面上還有張數,不能停用",
       "UNEXPECTED": "發生錯誤,請稍後再試"
+    },
+    "discontinued": {
+      "expiring": "即將停售 · 剩 {days} 天",
+      "expired": "已過停售日",
+      "filterOptions": {
+        "expiring": "30 天內停售",
+        "expired": "已過停售日"
+      }
     }
   },
   "lotteryDealers": {
@@ -156,7 +168,8 @@
       "classA": "甲類",
       "classB": "乙類",
       "contacts": "關係人",
-      "wholesaleCustomers": "批售客戶"
+      "wholesaleCustomers": "批售客戶",
+      "farmAssociations": "農會"
     },
     "actions": {
       "newDealer": "+ 新增經銷商",
@@ -170,7 +183,8 @@
       "register": "登記",
       "releaseAndRemove": "一併解除並移除",
       "releaseAndSave": "一併解除並儲存",
-      "newWholesaleCustomer": "+ 新增批售客戶"
+      "newWholesaleCustomer": "+ 新增批售客戶",
+      "newFarmAssociation": "+ 新增農會"
     },
     "types": {
       "a": "甲類",
@@ -224,7 +238,11 @@
         "role": "身分",
         "contactKeyword": "關鍵字(姓名、手機、身分證)",
         "classAKeyword": "關鍵字(證號、姓名、身分證)",
-        "classBKeyword": "關鍵字(證號、店名、姓名、身分證)"
+        "classBKeyword": "關鍵字(證號、店名、姓名、身分證)",
+        "contactKeywordNameOnly": "關鍵字(姓名)",
+        "classAKeywordNoId": "關鍵字(證號、姓名)",
+        "classBKeywordNoId": "關鍵字(證號、店名、姓名)",
+        "farmAssociation": "農會"
       },
       "columns": {
         "licenseNo": "證號",
@@ -240,7 +258,8 @@
         "roles": "身分",
         "mobile": "手機",
         "dealerCount": "關聯經銷商",
-        "licenseExpiresAt": "證照到期"
+        "licenseExpiresAt": "證照到期",
+        "farmAssociation": "農會"
       },
       "signed": "已見簽",
       "unsigned": "未見簽",
@@ -290,7 +309,8 @@
       "createdAt": "建立時間",
       "createdBy": "建立者",
       "updatedAt": "最後修改時間",
-      "updatedBy": "修改者"
+      "updatedBy": "修改者",
+      "farmAssociationId": "農會"
     },
     "sections": {
       "dealer": "經銷商資訊",
@@ -310,7 +330,8 @@
       "system": "建立 {date} {name}",
       "classAHeader": "共同銷售處所:{store} · 最近一次批購 {lastPurchase} · 最近一次本人批購 {lastSelfPurchase}",
       "classBHeader": "{name} · 對應分店:{store}",
-      "notSelected": "未選"
+      "notSelected": "未選",
+      "farmAssociation": "農會:{name}"
     },
     "form": {
       "storeOrgHint": "還沒有選對應分店:可以先儲存,但請盡快選擇。",
@@ -331,7 +352,8 @@
         "rentFee": "要填 0 以上的整數",
         "rentDueDay": "要填 1–31 的整數;有牌租週期時必填",
         "roles": "至少要選一個身分"
-      }
+      },
+      "farmAssociationHint": "選填;只列出啟用中的農會"
     },
     "detail": {
       "tabsLabel": "經銷商詳情分頁",
@@ -415,7 +437,9 @@
         "AGENTS_REQUIRE_CO_SALES": "還有代理人,不能移除共同銷售處所",
         "ROLE_IN_USE": "要取消的身分還有關聯",
         "WHOLESALE_LICENSE_NO_DUPLICATE": "這個證號已經有批售客戶使用",
-        "WHOLESALE_CUSTOMER_IN_USE": "{name}已有批售單,不能刪除;不再往來請把狀態改成停用"
+        "WHOLESALE_CUSTOMER_IN_USE": "{name}已有批售單,不能刪除;不再往來請把狀態改成停用",
+        "FARM_ASSOCIATION_IN_USE": "{name}已有甲類綁定,不能刪除;不再往來請把狀態改成停用",
+        "FARM_ASSOCIATION_INACTIVE": "選的農會已停用,不能再被選取"
       }
     },
     "allocations": {
@@ -464,6 +488,44 @@
       "feedback": {
         "createSuccess": "已新增批售客戶",
         "deleteSuccess": "已刪除批售客戶"
+      }
+    },
+    "farm": {
+      "statuses": {
+        "active": "啟用",
+        "inactive": "停用"
+      },
+      "unnamed": "(未命名)",
+      "keyword": "關鍵字(名稱、地址、電話)",
+      "listAria": "農會清單",
+      "boundAria": "綁定的甲類清單",
+      "tabsLabel": "農會詳情分頁",
+      "fields": {
+        "name": "農會名稱",
+        "address": "地址",
+        "phone": "電話",
+        "status": "狀態",
+        "boundDealers": "綁定的甲類"
+      },
+      "boundCount": "{count} 位",
+      "sections": {
+        "basic": "基本資料",
+        "boundDealers": "綁定的甲類"
+      },
+      "summary": {
+        "header": "電話 {phone} · 綁定 {count} 位甲類",
+        "system": "{org} · {date} 建立"
+      },
+      "sameName": "已有同名的農會:{names}",
+      "sameNameItem": "{name}({phone})",
+      "delete": {
+        "action": "刪除",
+        "title": "刪除農會",
+        "body": "確定要刪除「{name}」?"
+      },
+      "feedback": {
+        "createSuccess": "已新增農會",
+        "deleteSuccess": "已刪除農會"
       }
     }
   },
@@ -615,7 +677,10 @@
         "pendingSkip": "待標註",
         "purchasedAt": "批購日",
         "dealer": "批購甲類",
-        "remainingEstimated": "剩餘 / 總張數(約)"
+        "remainingEstimated": "剩餘 / 總張數(約)",
+        "discontinuedAt": "停售日",
+        "stockedDays": "已入庫天數",
+        "saleEligibility": "合格銷售"
       },
       "remaining": "{remaining} / {total}",
       "none": "—",
@@ -628,7 +693,9 @@
         "purchasedFrom": "批購日起",
         "purchasedTo": "批購日迄",
         "bookNo": "本號",
-        "source": "來源"
+        "source": "來源",
+        "saleEligibility": "合格銷售",
+        "discontinued": "停售日"
       },
       "listAria": "庫存(以本為單位)",
       "pickOrg": "請先選分店",
@@ -642,7 +709,8 @@
       "preExisting": "導入前既有",
       "openingEntry": "期初建檔",
       "wholesaledHolding": "{customer}(已批售)",
-      "scatteredTag": "零散 {purchased} / {standard}"
+      "scatteredTag": "零散 {purchased} / {standard}",
+      "stockedDays": "{days} 天"
     },
     "lookup": {
       "open": "查刮刮樂",
@@ -738,7 +806,8 @@
       "costBatch": "{serial} #{ticketNos}",
       "costBatchValue": "{tickets} 張 · {rate}% · {cost}",
       "costTotalLabel": "合計 / 平均單張成本",
-      "skipNotPurchased": "改成跳號"
+      "skipNotPurchased": "改成跳號",
+      "purchasedAt": "批購日"
     },
     "timeline": {
       "columns": {
@@ -905,7 +974,8 @@
           "ticket_out_of_range": "張號不在這本的範圍,請重新檢查",
           "ticket_repeated": "同一張標了兩次,請重新檢查"
         },
-        "submit": "建檔"
+        "submit": "建檔",
+        "purchaseHint": "沒填的寫「導入前既有」,合格銷售顯示「不確定」。"
       },
       "confirm": {
         "title": "建檔 {key}?",
@@ -977,6 +1047,45 @@
       "reason": "原因",
       "submit": "確認改成跳號",
       "success": "已把 {count} 張改成跳號"
+    },
+    "saleEligibility": {
+      "qualified": "合格",
+      "unqualified": "不合格",
+      "unknown": "不確定"
+    },
+    "gameStats": {
+      "open": "依遊戲統計",
+      "title": "依遊戲統計",
+      "titleWithOrg": "依遊戲統計 · {org}",
+      "summaryCount": "目前庫存總張數 {count} 張",
+      "summaryAmount": "總庫存金額(面額){amount} 元",
+      "summaryAmountWithCost": "總庫存金額(面額){amount} 元 · 總批購成本 {cost} 元",
+      "columns": {
+        "game": "遊戲",
+        "remaining": "剩餘 / 總張數",
+        "faceAmount": "庫存金額(面額)",
+        "cost": "批購成本"
+      },
+      "remaining": "{remaining} / {total}",
+      "totalRow": "合計",
+      "listAria": "依遊戲統計",
+      "empty": "沒有庫存",
+      "close": "關閉"
+    },
+    "purchaseInfo": {
+      "dealer": "批購甲類(選填)",
+      "purchasedAt": "批購日(選填)",
+      "none": "不填",
+      "hiddenName": "(看不到)"
+    },
+    "editPurchase": {
+      "open": "編輯批購資料",
+      "title": "編輯批購資料",
+      "save": "儲存",
+      "success": "已更新批購資料",
+      "hint": "只改這本記錄的批購甲類與批購日,不會更新甲類的「最近一次批購日」、也不列入甲類的批購紀錄。會留稽核紀錄。",
+      "dealerInvalid": "請選看得到的甲類",
+      "dateInvalid": "批購日不能晚於今天"
     }
   },
   "lotteryReports": {
@@ -2369,14 +2478,15 @@
       },
       "export": {
         "button": "匯出 Excel",
-        "note": "{year} 年 {month} 月出勤紀錄",
-        "fileName": "出勤紀錄-{month}",
+        "note": "{from} – {to} 出勤紀錄",
+        "fileName": "出勤紀錄-{from}-{to}",
         "empty": "這個範圍沒有排班,沒有可以匯出的資料",
         "temporary": "臨",
         "makeup": "補卡",
         "columns": {
           "date": "日期",
           "person": "人員",
+          "org": "分店",
           "entry": "排班",
           "clockIn": "上班",
           "clockOut": "下班",
@@ -2387,8 +2497,30 @@
           "lateMinutes": "遲到",
           "earlyLeaveMinutes": "早退",
           "specialDayCategory": "特殊日類別",
-          "makeupNote": "補卡註記"
-        }
+          "makeupNote": "補卡註記",
+          "total": "合計"
+        },
+        "title": "匯出出勤紀錄(工時報表)",
+        "orgs": "分店(可多選)",
+        "fromDate": "起日",
+        "toDate": "迄日",
+        "includeSupport": "含支援其他分店的時數(員工去沒選到的分店支援)",
+        "hint": "Excel 兩張工作表:總表(一人一列,含各分店時數與合計)、明細(一班一列)。時數是實際工時(下班 − 上班 − 休息),缺卡的班不算。",
+        "onlyPerson": "只匯出 {name} 的出勤紀錄",
+        "submit": "匯出",
+        "exporting": "匯出中…",
+        "errors": {
+          "orgsRequired": "請選擇分店",
+          "required": "必填",
+          "toBeforeFrom": "迄日不能早於起日",
+          "tooLong": "期間最長 {months} 個月"
+        },
+        "sheets": {
+          "summary": "總表",
+          "detail": "明細"
+        },
+        "supportOrg": "{name}(支援)",
+        "summaryNote": "時數 = 實際工時(下班 − 上班 − 休息,小時);缺卡的班不算"
       },
       "reassign": {
         "title": "修改這張打卡對應的排班",
@@ -3790,7 +3922,9 @@
       "remaining": "剩 {remaining} / {total}",
       "lowStock": "剩很少",
       "estimate": "約",
-      "gameSummary": "剩 {remaining} 張 · {books} 本"
+      "gameSummary": "剩 {remaining} 張 · {books} 本",
+      "dealerPreExisting": "導入前既有",
+      "dealerHidden": "(看不到)"
     },
     "localDialog": {
       "title": "設定本機收銀點",

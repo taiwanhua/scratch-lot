@@ -5,6 +5,7 @@ import {
   type LotteryDealerFieldsFragment,
   LotteryDealerStatus,
   LotteryDealerType,
+  LotteryFarmAssociationStatus,
   LotteryLicenseState,
   LotteryRentCycle,
   ModuleEngine,
@@ -37,11 +38,13 @@ export const DEALERS_ALL_PERMISSIONS = [
   "dealers.edit-last-purchase-base-date",
   "dealers.show-last-self-purchase-base-date",
   "dealers.edit-last-self-purchase-base-date",
+  "dealers.show-personal-info",
 ];
 
 export const DEALERS_CONTACT_PERMISSIONS = [
   "dealers.contacts.create",
   "dealers.contacts.edit",
+  "dealers.contacts.show-contact-info",
 ];
 
 export const node = (
@@ -236,7 +239,7 @@ const dealerBase = {
   isShared: false,
 } satisfies Partial<LotteryDealerFieldsFragment>;
 
-const storeTwo = {
+export const storeTwo = {
   __typename: "LotteryDealerRef" as const,
   id: "dealer-b-2",
   type: LotteryDealerType.B,
@@ -254,6 +257,13 @@ export const dealerFixtures: LotteryDealerFieldsFragment[] = [
     licenseNo: "12345678",
     name: "陳志明",
     coSalesDealer: storeTwo,
+    // 同 farm-associations-fixtures 的 farm-1(那邊引用本檔,這裡不反向引用)
+    farmAssociation: {
+      id: "farm-1",
+      name: "三重區農會",
+      phone: "0229812345",
+      status: LotteryFarmAssociationStatus.Active,
+    },
     agents: [
       contactRef("contact-1", "陳小芳"),
       contactRef("contact-2", "林小玉"),
@@ -345,6 +355,8 @@ const contactBase = {
   residentialAddress: null,
   residentialSameAsMailing: false,
   note: null,
+  dealerCount: 1,
+  links: [],
   ...systemInfo,
   abilities: {
     __typename: "LotteryDealerContactAbilities" as const,
@@ -403,8 +415,6 @@ export const contactFixtures: LotteryDealerContactFieldsFragment[] = [
     nationalId: "C123456789",
     mobile: "0922333444",
     status: LotteryContactStatus.Active,
-    dealerCount: 1,
-    links: [],
   },
   {
     ...contactBase,
@@ -414,16 +424,5 @@ export const contactFixtures: LotteryDealerContactFieldsFragment[] = [
     nationalId: "D123456789",
     mobile: "0933444555",
     status: LotteryContactStatus.Disabled,
-    dealerCount: 1,
-    links: [],
-  },
-];
-
-/** 已對應乙類的分店(對應分店的樹上停用)。 */
-export const occupiedStoreFixtures = [
-  {
-    __typename: "LotteryOccupiedStore" as const,
-    orgId: "org-branch-a",
-    dealer: storeTwo,
   },
 ];

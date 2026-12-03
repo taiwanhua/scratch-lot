@@ -22,6 +22,10 @@ import { Typography } from "@repo/ui/typography";
 
 import { DateFilterPicker } from "@/components/base/DateFilterPicker/DateFilterPicker";
 import { OrgTreeSelect } from "@/components/base/OrgTreeSelect/OrgTreeSelect";
+import { DiscontinuedDate } from "@/components/project/lottery/DiscontinuedDate/DiscontinuedDate";
+import { useDiscontinuedFilterOptions } from "@/components/project/lottery/DiscontinuedDate/useDiscontinuedLabel";
+import { SaleEligibilityTag } from "@/components/project/lottery/SaleEligibilityTag/SaleEligibilityTag";
+import { useSaleEligibilityOptions } from "@/components/project/lottery/SaleEligibilityTag/useSaleEligibilityOptions";
 import { useMe } from "@/hooks/base/useMe";
 import { useSession } from "@/hooks/base/useSession";
 import { useTemporalText } from "@/hooks/base/useTemporalText";
@@ -36,6 +40,7 @@ import {
   moneyText,
 } from "../inventory-config";
 import { useInventoryAccess } from "../useInventoryAccess";
+import { StockHoldingsCell } from "./StockHoldingsCell";
 import { stockSchema } from "./stock-filters";
 
 type Book = LotteryInventoryBookFieldsFragment;
@@ -53,9 +58,10 @@ const ALL = "";
 const GAME_OPTIONS_PAGE_SIZE = 100;
 
 /**
- * 庫存分頁(Figma IN-01 91:17;規格 7.3):分店選擇器(看得到的範圍,預設目前組織,記在網址)→
- * 篩選(遊戲、狀態、來源、批購日、本號)→ 以本為單位的列表(資料庫分頁;所在分店只算未售,拆開的本顯示
- * 「台北 70 / 新竹 30」)。點一列進本的詳情。
+ * 庫存分頁(Figma IN-01 91:17、IN-01-4 1067:22665;規格 7.3):分店選擇器(看得到的範圍,預設目前組織,記在網址)→
+ * 篩選(遊戲、狀態、來源、合格銷售、停售日、批購日、本號)→ 以本為單位的列表(資料庫分頁;遊戲停售日近的在前、
+ * 同一停售日依批購日新到舊;所在分店只算未售,拆開的本顯示「台北 70 / 新竹 30」,已入庫天數、合格銷售也逐店列)。
+ * 點一列進本的詳情。
  */
 export const StockTab = () => {
   const t = useTranslations("admin.lotteryInventory.stock");
@@ -98,6 +104,12 @@ export const StockTab = () => {
           ? {}
           : { bookNo: filters.bookNo.trim() }),
         ...(filters.source === ALL ? {} : { source: filters.source }),
+        ...(filters.eligibility === ALL
+          ? {}
+          : { saleEligibility: filters.eligibility }),
+        ...(filters.discontinued === ALL
+          ? {}
+          : { discontinued: filters.discontinued }),
       },
     },
     { enabled: orgId !== "" },
@@ -181,30 +193,67 @@ export const StockTab = () => {
         ),
     },
     {
+      key: "discontinuedAt",
+      header: t("columns.discontinuedAt"),
+      render: (row) => (
+        <DiscontinuedDate
+          discontinuedAt={row.discontinuedAt}
+          state={row.discontinuedState}
+          days={row.daysToDiscontinued}
+        />
+      ),
+    },
+    {
+      key: "stockedDays",
+      header: t("columns.stockedDays"),
+      // 每家持有分店最早一次進到那家店起算(D1);拆開的本逐店列「台北 3 天 / 新竹 10 天」;售完 = —
+      render: (row) => (
+        <StockHoldingsCell
+          holdings={row.holdings}
+          empty={t("none")}
+          render={(holding) =>
+            holding.stockedDays == null
+              ? t("none")
+              : t("stockedDays", { days: holding.stockedDays })
+          }
+        />
+      ),
+    },
+    {
       key: "purchasedAt",
       header: t("columns.purchasedAt"),
-      // 期初建檔的本沒有批購日、批購甲類(期初建檔規格 5.3)
+      // 期初建檔沒填批購日 = 導入前既有(期初建檔規格 5.3)
       render: (row) => {
-        if (row.source === "opening") {
-          return t("preExisting");
+        if (row.purchasedAt) {
+          return temporal(row.purchasedAt, "monthDay");
         }
-        return row.purchasedAt
-          ? temporal(row.purchasedAt, "monthDay")
-          : t("none");
+        return row.source === "opening" ? t("preExisting") : t("none");
       },
     },
     {
       key: "dealer",
       header: t("columns.dealer"),
-      // 甲類沒有共用給讀者的分店時 api 回空名稱
+      // 甲類沒有共用給讀者的分店時 api 回空名稱;期初建檔沒填 = 導入前既有
       render: (row) => {
-        if (row.source === "opening") {
-          return t("preExisting");
+        if (row.purchaseDealer) {
+          return row.purchaseDealer.name || t("hiddenName");
         }
-        return row.purchaseDealer
-          ? row.purchaseDealer.name || t("hiddenName")
-          : t("none");
+        return row.source === "opening" ? t("preExisting") : t("none");
       },
+    },
+    {
+      key: "saleEligibility",
+      header: t("columns.saleEligibility"),
+      // 每家持有分店各自判斷(E3);售完沒有持有分店 = —(E2)
+      render: (row) => (
+        <StockHoldingsCell
+          holdings={row.holdings}
+          empty={t("none")}
+          render={(holding) => (
+            <SaleEligibilityTag eligibility={holding.saleEligibility} />
+          )}
+        />
+      ),
     },
   ];
 
@@ -229,6 +278,8 @@ export const StockTab = () => {
       label: t(`sourceOptions.${value}`),
     })),
   ];
+  const eligibilityOptions = useSaleEligibilityOptions(t("filters.all"));
+  const discontinuedOptions = useDiscontinuedFilterOptions(t("filters.all"));
   const bookRoute = access.bookRoute;
   const rowClick =
     bookRoute === null
@@ -249,7 +300,7 @@ export const StockTab = () => {
             xs: "1fr",
             sm: "repeat(2, minmax(0, 1fr))",
             md: "repeat(4, minmax(0, 1fr))",
-            lg: "repeat(7, minmax(0, 1fr))",
+            lg: "repeat(5, minmax(0, 1fr))",
           },
         }}
       >
@@ -294,6 +345,28 @@ export const StockTab = () => {
           options={sourceOptions}
           onChange={(value: string) => {
             patch({ source: value });
+          }}
+        />
+        <SelectField
+          label={t("filters.saleEligibility")}
+          value={filters.eligibility}
+          size="small"
+          displayEmpty
+          fullWidth
+          options={eligibilityOptions}
+          onChange={(value: string) => {
+            patch({ eligibility: value });
+          }}
+        />
+        <SelectField
+          label={t("filters.discontinued")}
+          value={filters.discontinued}
+          size="small"
+          displayEmpty
+          fullWidth
+          options={discontinuedOptions}
+          onChange={(value: string) => {
+            patch({ discontinued: value });
           }}
         />
         <DateFilterPicker

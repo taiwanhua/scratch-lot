@@ -8,6 +8,8 @@ import { Stack } from "@repo/ui/stack";
 import { Typography } from "@repo/ui/typography";
 
 import { TagPaletteChip } from "@/components/base/TagPaletteChip/TagPaletteChip";
+import { DiscontinuedDate } from "@/components/project/lottery/DiscontinuedDate/DiscontinuedDate";
+import { useTemporalText } from "@/hooks/base/useTemporalText";
 
 import { GameStatusTag } from "../GameStatusTag/GameStatusTag";
 
@@ -20,10 +22,11 @@ export interface GameCardsProps {
 
 /**
  * 手機版的遊戲列表(規格 16.0 / RW-01:表格在手機改成卡片):
- * 代號 + 名稱 + 顏色 + 狀態一行,面額 × 張數 · 整本金額一行。
+ * 代號 + 名稱 + 顏色 + 狀態一行,面額 × 張數 · 整本金額一行,停售日(標籤在日期前)· 兌獎截止日一行(Figma MD-01-2 1067:22369)。
  */
 export const GameCards = ({ rows, isLoading, onOpen }: GameCardsProps) => {
   const t = useTranslations("admin.lotteryMasterData");
+  const temporal = useTemporalText();
   if (isLoading) {
     return <CircularProgress aria-label={t("gameForm.loading")} />;
   }
@@ -72,6 +75,29 @@ export const GameCards = ({ rows, isLoading, onOpen }: GameCardsProps) => {
                 rate: row.defaultRate,
               })}
             </Typography>
+            <Stack
+              direction="row"
+              spacing={1}
+              useFlexGap
+              sx={{ alignItems: "center", flexWrap: "wrap" }}
+            >
+              <Typography variant="body2" color="textSecondary">
+                {t("games.columns.discontinuedAt")}
+              </Typography>
+              <DiscontinuedDate
+                discontinuedAt={row.discontinuedAt}
+                state={row.discontinuedState}
+                days={row.daysToDiscontinued}
+                layout="inline"
+              />
+              {row.claimDeadline ? (
+                <Typography variant="body2" color="textSecondary">
+                  {t("games.cardClaimDeadline", {
+                    date: temporal(row.claimDeadline, "date"),
+                  })}
+                </Typography>
+              ) : null}
+            </Stack>
           </Stack>
         </Card>
       ))}

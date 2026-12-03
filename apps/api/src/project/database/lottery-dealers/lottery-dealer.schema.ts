@@ -159,6 +159,13 @@ export class LotteryDealer {
   @Prop({ type: MongooseSchema.Types.ObjectId, default: null })
   storeOrgId!: Types.ObjectId | null;
 
+  /**
+   * 農會(只有甲類;`lottery_farm_associations`,選填):多個甲類對一個農會,直接存在甲類上、不走 `lottery_relationships`
+   * (規格 5.4 的例外:沒有身分、沒有上限、不用解除流程,只是一個歸屬欄位)。
+   */
+  @Prop({ type: MongooseSchema.Types.ObjectId, default: null })
+  farmAssociationId!: Types.ObjectId | null;
+
   /** 共用給(plugin 宣告;預設不共用,有 `dealers.edit` 的人在編輯頁設定)。 */
   shareOrgs!: ShareOrg[];
 }
@@ -176,6 +183,8 @@ LotteryDealerSchema.index(
   { unique: true, partialFilterExpression: { deletedAt: { $type: "null" } } },
 );
 LotteryDealerSchema.index({ tenantId: 1, storeOrgId: 1 });
+// 農會的「綁定的甲類」與刪除前的檢查以整個租戶查
+LotteryDealerSchema.index({ tenantId: 1, farmAssociationId: 1 });
 LotteryDealerSchema.plugin(baseFieldsPlugin);
 // 可共用(預設不共用、可編輯),另給對應分店看(ADR-0014);名稱類欄位可經租戶內引用名稱出口讀
 LotteryDealerSchema.plugin(tenantScopePlugin, {

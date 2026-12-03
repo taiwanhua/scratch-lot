@@ -12,7 +12,7 @@ describe("經銷商管理的模組宣告(專案規格 3.1、3.2)", () => {
     expect(projectSeedSource.moduleDeclarations).toContain(dealersModule);
   });
 
-  it("權限照 3.2:dealers 的 create / edit 與兩組欄位級權限、dealers.contacts 與 dealers.wholesale-customers 的 create / edit;沒有 view / delete", () => {
+  it("權限照 3.2:dealers 的 create / edit 與欄位級權限、dealers.contacts / dealers.wholesale-customers / dealers.farm-associations 的 create / edit;沒有 view / delete", () => {
     expect(
       (dealersModule.permissions ?? []).map((permission) => permission.key),
     ).toEqual(Object.values(DEALERS_PERMISSIONS));
@@ -23,10 +23,11 @@ describe("經銷商管理的模組宣告(專案規格 3.1、3.2)", () => {
     ).toBe(false);
   });
 
-  it("隱藏頁的 key 以 -page 結尾;關係人、批售客戶是權限容器(沒有路由)", () => {
+  it("隱藏頁的 key 以 -page 結尾;關係人、批售客戶、農會是權限容器(沒有路由)", () => {
     const containers = new Set([
       "dealers.contacts",
       "dealers.wholesale-customers",
+      "dealers.farm-associations",
     ]);
     for (const key of containers) {
       const container = dealersModule.nodes.find((node) => node.key === key);
@@ -48,6 +49,7 @@ describe("開通時建立的角色(規格 3.3):經銷商管理那一段", () => 
         "dealers.*",
         "dealers.contacts.*",
         "dealers.wholesale-customers.*",
+        "dealers.farm-associations.*",
       ]),
     );
     const manager = roleGrantOf("store-manager", ROLE_GRANT_SECTIONS);
@@ -57,15 +59,19 @@ describe("開通時建立的角色(規格 3.3):經銷商管理那一段", () => 
         "dealers.view-page",
         "dealers.wholesale-customers",
         "dealers.wholesale-customers.view-page",
+        "dealers.farm-associations",
+        "dealers.farm-associations.view-page",
       ]),
     );
-    // 店長只看批售客戶:不綁新增 / 編輯頁(規格 21.2)
-    expect(manager.moduleKeys).not.toContain(
+    // 店長只看批售客戶(規格 21.2)與農會(客戶回饋 J5):不綁新增 / 編輯頁
+    for (const page of [
       "dealers.wholesale-customers.create-page",
-    );
-    expect(manager.moduleKeys).not.toContain(
       "dealers.wholesale-customers.edit-page",
-    );
+      "dealers.farm-associations.create-page",
+      "dealers.farm-associations.edit-page",
+    ]) {
+      expect(manager.moduleKeys).not.toContain(page);
+    }
     expect(
       manager.permissionKeys.filter((key) => key.startsWith("dealers")),
     ).toEqual([]);

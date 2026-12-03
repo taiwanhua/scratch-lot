@@ -11,7 +11,7 @@ export const projectUrlStateInventory: UrlStateInventory = {
   "master-data.games.view-page": ["tab"],
   "master-data.games.create-page": [],
   "master-data.games.edit-page": [],
-  // 經銷商管理:列表的分頁與篩選(四個分頁共用 `list`)、詳情頁的分頁;新增 / 編輯頁沒有
+  // 經銷商管理:列表的分頁與篩選(五個分頁共用 `list`)、詳情頁的分頁;新增 / 編輯頁沒有
   dealers: ["tab", "list"],
   "dealers.view-page": ["tab"],
   "dealers.create-page": [],
@@ -22,6 +22,9 @@ export const projectUrlStateInventory: UrlStateInventory = {
   "dealers.wholesale-customers.view-page": ["tab"],
   "dealers.wholesale-customers.create-page": [],
   "dealers.wholesale-customers.edit-page": [],
+  "dealers.farm-associations.view-page": ["tab"],
+  "dealers.farm-associations.create-page": [],
+  "dealers.farm-associations.edit-page": [],
   // 輸出報表:選的報表、條件(期間、分店、其他條件)、預覽(開著沒、第幾個工作表)
   // 班表管理:頁內分頁 `tab`;排班人員篩選 `joined`;規則 / 行事曆 / 畫休總覽的分店 `org`;
   // 行事曆 / 畫休總覽的月份 `month`;我的班表(班表 / 我的畫休分頁)的月份 `month` 與 `[月曆 | 條列]` `view`;畫休總覽的篩選 `dayOffFilter`;

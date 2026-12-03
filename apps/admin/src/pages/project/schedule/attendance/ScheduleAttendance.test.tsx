@@ -98,18 +98,50 @@ describe("出勤紀錄", () => {
     });
   });
 
-  it("匯出 Excel:送那天所在月份在台北的 [月初 00:00, 下月初 00:00)", async () => {
+  it("匯出 Excel:對話框預設目前分店、那天所在的月份(台北 [11/1 00:00, 12/1 00:00))、不含支援", async () => {
     const user = fastUser();
     const { attendanceFake } = renderSchedulePage({ path: BY_STORE });
     await user.click(await findButton("匯出 Excel"));
+    const dialog = await findDialog("匯出出勤紀錄(工時報表)");
+    const support = within(dialog).getByRole("checkbox", {
+      name: "含支援其他分店的時數(員工去沒選到的分店支援)",
+    });
+    expect(support).not.toBeChecked();
+    await user.click(within(dialog).getByRole("button", { name: "匯出" }));
     await waitFor(() => {
       expect(attendanceFake.inputs.exports).toEqual([
         {
           from: "2026-10-31T16:00:00.000Z",
           to: "2026-11-30T16:00:00.000Z",
-          orgId: "org-store",
+          orgIds: ["org-store"],
+          includeSupport: false,
         },
       ]);
+    });
+  });
+
+  it("匯出 Excel:勾「含支援其他分店的時數」;依人員(月)只匯出那個人", async () => {
+    const user = fastUser();
+    const { attendanceFake } = renderSchedulePage({ path: BY_PERSON });
+    await user.click(await findButton("匯出 Excel"));
+    const dialog = await findDialog("匯出出勤紀錄(工時報表)");
+    expect(
+      within(dialog).getByText(/^只匯出 .+ 的出勤紀錄$/),
+    ).toBeInTheDocument();
+    await user.click(
+      within(dialog).getByRole("checkbox", {
+        name: "含支援其他分店的時數(員工去沒選到的分店支援)",
+      }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "匯出" }));
+    await waitFor(() => {
+      expect(attendanceFake.inputs.exports).toHaveLength(1);
+    });
+    expect(attendanceFake.inputs.exports[0]).toMatchObject({
+      from: "2026-10-31T16:00:00.000Z",
+      to: "2026-11-30T16:00:00.000Z",
+      includeSupport: true,
+      userId: expect.any(String),
     });
   });
 

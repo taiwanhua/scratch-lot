@@ -32,6 +32,7 @@ import { useInvalidateDealers } from "../useInvalidateDealers";
 import {
   type DealerFormKey,
   type DealerFormValues,
+  PERSONAL_KEYS,
   emptyValues,
   formKeyOf,
   inputOf,
@@ -54,6 +55,7 @@ export interface ProtectedFieldState {
  *
  * - 新增送全部欄位;編輯只送動過的欄位(GQL-06:缺席 = 不動)
  * - 兩個批購基準日是欄位級權限欄:沒有 `show-` 不顯示、沒有 `edit-` 唯讀且不送
+ * - 基本資訊(個資)沒有 `show-personal-info` 不顯示、不送(備註、共用給照常)
  * - 移除共同銷售處所但還有代理人 → api 回 `CONFLICT`,開確認框列出代理人;確認後帶 `releaseAgents` 重送
  */
 export const useDealerForm = (
@@ -131,8 +133,22 @@ export const useDealerForm = (
   const canShare = isCreate
     ? access.has(DEALERS_PERMISSIONS.edit)
     : dealer.abilities.canEdit;
-  const writable = (key: DealerFormKey): boolean =>
-    key === "shareOrgs" ? canShare : (protectedFields[key]?.isWritable ?? true);
+  // 基本資訊(個資):沒有 `show-personal-info` 不顯示也不送(api 會擋 FIELD_FORBIDDEN)
+  const canSeePersonalInfo = access.canSeePersonalInfo;
+  // 農會挑選器要讀得到農會清單(綁了 `dealers.farm-associations`);沒有就不顯示、不送(原本綁的不動)
+  const canPickFarmAssociation = access.hasFarmAssociations;
+  const writable = (key: DealerFormKey): boolean => {
+    if (key === "shareOrgs") {
+      return canShare;
+    }
+    if (key === "farmAssociation") {
+      return canPickFarmAssociation;
+    }
+    if (PERSONAL_KEYS.has(key)) {
+      return canSeePersonalInfo;
+    }
+    return protectedFields[key]?.isWritable ?? true;
+  };
 
   const change = <Key extends DealerFormKey>(
     key: Key,
@@ -187,6 +203,8 @@ export const useDealerForm = (
 
   return {
     canShare,
+    canSeePersonalInfo,
+    canPickFarmAssociation,
     values,
     change,
     touched,

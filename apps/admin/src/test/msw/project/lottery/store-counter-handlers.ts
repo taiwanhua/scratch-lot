@@ -296,6 +296,8 @@ export const storeCounterHandlers = ({
           total: assignment.ticketNos.length,
           soldToday: 0,
           isLowStock: false,
+          purchaseDealerName: null,
+          saleEligibility: "unknown",
         });
       }
       return HttpResponse.json({

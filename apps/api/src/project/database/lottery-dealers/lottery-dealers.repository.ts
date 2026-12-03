@@ -9,6 +9,8 @@ import {
 import { LotteryDealerContact } from "./lottery-dealer-contact.schema";
 import { LotteryDealerSignin } from "./lottery-dealer-signin.schema";
 import { LotteryDealer } from "./lottery-dealer.schema";
+import { LotteryFarmAssociationLock } from "./lottery-farm-association-lock.schema";
+import { LotteryFarmAssociation } from "./lottery-farm-association.schema";
 import { LotteryRelationship } from "./lottery-relationship.schema";
 import { LotteryWholesaleCustomerLock } from "./lottery-wholesale-customer-lock.schema";
 import { LotteryWholesaleCustomer } from "./lottery-wholesale-customer.schema";
@@ -18,6 +20,10 @@ export type LotteryDealerContactDocument =
   HydratedDocument<LotteryDealerContact>;
 export type LotteryDealerSigninDocument = HydratedDocument<LotteryDealerSignin>;
 export type LotteryRelationshipDocument = HydratedDocument<LotteryRelationship>;
+export type LotteryFarmAssociationDocument =
+  HydratedDocument<LotteryFarmAssociation>;
+export type LotteryFarmAssociationLockDocument =
+  HydratedDocument<LotteryFarmAssociationLock>;
 export type LotteryWholesaleCustomerLockDocument =
   HydratedDocument<LotteryWholesaleCustomerLock>;
 export type LotteryWholesaleCustomerDocument =
@@ -107,6 +113,40 @@ export class LotteryWholesaleCustomerLocksRepository extends BaseRepository<
     model: RepositoryModel<
       LotteryWholesaleCustomerLock,
       LotteryWholesaleCustomerLockDocument
+    >,
+  ) {
+    super(model);
+  }
+}
+
+/** lottery_farm_associations(農會)。 */
+@Injectable()
+export class LotteryFarmAssociationsRepository extends BaseRepository<
+  LotteryFarmAssociation,
+  LotteryFarmAssociationDocument
+> {
+  constructor(
+    @InjectModel(LotteryFarmAssociation.name)
+    model: RepositoryModel<
+      LotteryFarmAssociation,
+      LotteryFarmAssociationDocument
+    >,
+  ) {
+    super(model);
+  }
+}
+
+/** lottery_farm_association_locks(農會的守門文件)。 */
+@Injectable()
+export class LotteryFarmAssociationLocksRepository extends BaseRepository<
+  LotteryFarmAssociationLock,
+  LotteryFarmAssociationLockDocument
+> {
+  constructor(
+    @InjectModel(LotteryFarmAssociationLock.name)
+    model: RepositoryModel<
+      LotteryFarmAssociationLock,
+      LotteryFarmAssociationLockDocument
     >,
   ) {
     super(model);

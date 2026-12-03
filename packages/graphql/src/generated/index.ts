@@ -404,6 +404,7 @@ export type CreateLotteryDealerInput = {
   businessAddress?: InputMaybe<Scalars['String']['input']>;
   coSalesDealerId?: InputMaybe<Scalars['ID']['input']>;
   email?: InputMaybe<Scalars['String']['input']>;
+  farmAssociationId?: InputMaybe<Scalars['ID']['input']>;
   introducerIds?: InputMaybe<Array<Scalars['ID']['input']>>;
   lastPurchaseBaseDate?: InputMaybe<Scalars['DateTime']['input']>;
   lastSelfPurchaseBaseDate?: InputMaybe<Scalars['DateTime']['input']>;
@@ -432,6 +433,15 @@ export type CreateLotteryDealerInput = {
   type: LotteryDealerType;
 };
 
+export type CreateLotteryFarmAssociationInput = {
+  address?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  note?: InputMaybe<Scalars['String']['input']>;
+  phone?: InputMaybe<Scalars['String']['input']>;
+  shareOrgs?: InputMaybe<Array<ShareOrgInput>>;
+  status?: InputMaybe<LotteryFarmAssociationStatus>;
+};
+
 export type CreateLotteryGameInput = {
   claimDeadline?: InputMaybe<Scalars['DateTime']['input']>;
   color?: InputMaybe<Scalars['String']['input']>;
@@ -450,6 +460,8 @@ export type CreateLotteryOpeningBookInput = {
   lastTicketNo: Scalars['Int']['input'];
   orgId: Scalars['ID']['input'];
   placements: Array<LotteryOpeningPlacementInput>;
+  purchaseDealerId?: InputMaybe<Scalars['ID']['input']>;
+  purchasedAt?: InputMaybe<Scalars['DateTime']['input']>;
   rate: Scalars['Int']['input'];
   skippedTicketNos: Array<Scalars['String']['input']>;
   soldTicketNos: Array<Scalars['String']['input']>;
@@ -674,6 +686,16 @@ export type DeleteFormVersionDraftInput = {
 export type DeleteLotteryBankAccountPayload = {
   __typename?: 'DeleteLotteryBankAccountPayload';
   id: Scalars['ID']['output'];
+};
+
+export type DeleteLotteryFarmAssociationInput = {
+  id: Scalars['ID']['input'];
+};
+
+export type DeleteLotteryFarmAssociationPayload = {
+  __typename?: 'DeleteLotteryFarmAssociationPayload';
+  deletedId: Scalars['ID']['output'];
+  success: Scalars['Boolean']['output'];
 };
 
 export type DeleteLotteryGameInput = {
@@ -2111,6 +2133,7 @@ export type LotteryDealer = {
   daysSinceLastPurchase?: Maybe<Scalars['Int']['output']>;
   daysSinceLastSelfPurchase?: Maybe<Scalars['Int']['output']>;
   email?: Maybe<Scalars['String']['output']>;
+  farmAssociation?: Maybe<LotteryFarmAssociationRef>;
   id: Scalars['ID']['output'];
   introducers: Array<LotteryDealerContactRef>;
   isShared: Scalars['Boolean']['output'];
@@ -2125,7 +2148,7 @@ export type LotteryDealer = {
   mailingAddress?: Maybe<Scalars['String']['output']>;
   mobile?: Maybe<Scalars['String']['output']>;
   name: Scalars['String']['output'];
-  nationalId: Scalars['String']['output'];
+  nationalId?: Maybe<Scalars['String']['output']>;
   nextRentDueAt?: Maybe<Scalars['DateTime']['output']>;
   note?: Maybe<Scalars['String']['output']>;
   ownerOrgName?: Maybe<Scalars['String']['output']>;
@@ -2135,7 +2158,7 @@ export type LotteryDealer = {
   rentFee?: Maybe<Scalars['Int']['output']>;
   rentStartMonth?: Maybe<Scalars['Int']['output']>;
   residentialAddress?: Maybe<Scalars['String']['output']>;
-  residentialSameAsMailing: Scalars['Boolean']['output'];
+  residentialSameAsMailing?: Maybe<Scalars['Boolean']['output']>;
   shareOrgs: Array<ShareOrg>;
   status: LotteryDealerStatus;
   storeName?: Maybe<Scalars['String']['output']>;
@@ -2180,12 +2203,12 @@ export type LotteryDealerContact = {
   mailingAddress?: Maybe<Scalars['String']['output']>;
   mobile?: Maybe<Scalars['String']['output']>;
   name: Scalars['String']['output'];
-  nationalId: Scalars['String']['output'];
+  nationalId?: Maybe<Scalars['String']['output']>;
   note?: Maybe<Scalars['String']['output']>;
   ownerOrgName?: Maybe<Scalars['String']['output']>;
   phone?: Maybe<Scalars['String']['output']>;
   residentialAddress?: Maybe<Scalars['String']['output']>;
-  residentialSameAsMailing: Scalars['Boolean']['output'];
+  residentialSameAsMailing?: Maybe<Scalars['Boolean']['output']>;
   roles: Array<LotteryContactRole>;
   status: LotteryContactStatus;
   updatedAt: Scalars['DateTime']['output'];
@@ -2309,6 +2332,7 @@ export type LotteryDealerUserRef = {
 
 export type LotteryDealersInput = {
   currentQuarterSigned?: InputMaybe<Scalars['Boolean']['input']>;
+  farmAssociationId?: InputMaybe<Scalars['ID']['input']>;
   keyword?: InputMaybe<Scalars['String']['input']>;
   licenseState?: InputMaybe<LotteryLicenseState>;
   page?: InputMaybe<Scalars['Int']['input']>;
@@ -2337,6 +2361,83 @@ export type LotteryDrawerExpected = {
   shiftId: Scalars['ID']['output'];
 };
 
+export type LotteryFarmAssociation = {
+  __typename?: 'LotteryFarmAssociation';
+  abilities: LotteryFarmAssociationAbilities;
+  address?: Maybe<Scalars['String']['output']>;
+  boundDealerCount: Scalars['Int']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  createdBy?: Maybe<LotteryDealerUserRef>;
+  id: Scalars['ID']['output'];
+  isShared: Scalars['Boolean']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  note?: Maybe<Scalars['String']['output']>;
+  ownerOrgName?: Maybe<Scalars['String']['output']>;
+  phone?: Maybe<Scalars['String']['output']>;
+  shareOrgs: Array<ShareOrg>;
+  status: LotteryFarmAssociationStatus;
+  updatedAt: Scalars['DateTime']['output'];
+  updatedBy?: Maybe<LotteryDealerUserRef>;
+};
+
+export type LotteryFarmAssociationAbilities = {
+  __typename?: 'LotteryFarmAssociationAbilities';
+  canEdit: Scalars['Boolean']['output'];
+};
+
+export type LotteryFarmAssociationPayload = {
+  __typename?: 'LotteryFarmAssociationPayload';
+  item: LotteryFarmAssociation;
+};
+
+export type LotteryFarmAssociationRef = {
+  __typename?: 'LotteryFarmAssociationRef';
+  id: Scalars['ID']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  phone?: Maybe<Scalars['String']['output']>;
+  status: LotteryFarmAssociationStatus;
+};
+
+export type LotteryFarmAssociationSameName = {
+  __typename?: 'LotteryFarmAssociationSameName';
+  id: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
+  phone?: Maybe<Scalars['String']['output']>;
+};
+
+export type LotteryFarmAssociationSameNamesInput = {
+  excludeId?: InputMaybe<Scalars['ID']['input']>;
+  name: Scalars['String']['input'];
+};
+
+export type LotteryFarmAssociationSameNamesPayload = {
+  __typename?: 'LotteryFarmAssociationSameNamesPayload';
+  items: Array<LotteryFarmAssociationSameName>;
+  totalCount: Scalars['Int']['output'];
+};
+
+/** 農會狀態:啟用 / 停用 */
+export enum LotteryFarmAssociationStatus {
+  Active = 'ACTIVE',
+  Inactive = 'INACTIVE'
+}
+
+export type LotteryFarmAssociationsInput = {
+  keyword?: InputMaybe<Scalars['String']['input']>;
+  page?: InputMaybe<Scalars['Int']['input']>;
+  /** 每頁筆數,上限 100 */
+  pageSize?: InputMaybe<Scalars['Int']['input']>;
+  status?: InputMaybe<LotteryFarmAssociationStatus>;
+};
+
+export type LotteryFarmAssociationsPayload = {
+  __typename?: 'LotteryFarmAssociationsPayload';
+  items: Array<LotteryFarmAssociation>;
+  page: Scalars['Int']['output'];
+  pageSize: Scalars['Int']['output'];
+  totalCount: Scalars['Int']['output'];
+};
+
 export type LotteryFieldOption = {
   __typename?: 'LotteryFieldOption';
   label: Scalars['String']['output'];
@@ -2356,8 +2457,10 @@ export type LotteryGame = {
   claimDeadline?: Maybe<Scalars['DateTime']['output']>;
   color?: Maybe<Scalars['String']['output']>;
   createdAt: Scalars['DateTime']['output'];
+  daysToDiscontinued?: Maybe<Scalars['Int']['output']>;
   defaultRate: Scalars['Int']['output'];
   discontinuedAt?: Maybe<Scalars['DateTime']['output']>;
+  discontinuedState: Scalars['String']['output'];
   gameCode: Scalars['String']['output'];
   id: Scalars['ID']['output'];
   inUse: Scalars['Boolean']['output'];
@@ -2382,6 +2485,7 @@ export type LotteryGamePayload = {
 };
 
 export type LotteryGamesInput = {
+  discontinued?: InputMaybe<Scalars['String']['input']>;
   keyword?: InputMaybe<Scalars['String']['input']>;
   page?: InputMaybe<Scalars['Int']['input']>;
   pageSize?: InputMaybe<Scalars['Int']['input']>;
@@ -2407,6 +2511,9 @@ export type LotteryInventoryBook = {
   __typename?: 'LotteryInventoryBook';
   bookKey: Scalars['String']['output'];
   bookNo: Scalars['String']['output'];
+  daysToDiscontinued?: Maybe<Scalars['Int']['output']>;
+  discontinuedAt?: Maybe<Scalars['DateTime']['output']>;
+  discontinuedState: Scalars['String']['output'];
   firstTicketNo: Scalars['String']['output'];
   gameCode: Scalars['String']['output'];
   gameId: Scalars['ID']['output'];
@@ -2466,12 +2573,14 @@ export type LotteryInventoryBookPayload = {
 
 export type LotteryInventoryBooksInput = {
   bookNo?: InputMaybe<Scalars['String']['input']>;
+  discontinued?: InputMaybe<Scalars['String']['input']>;
   gameId?: InputMaybe<Scalars['ID']['input']>;
   orgId?: InputMaybe<Scalars['ID']['input']>;
   page?: InputMaybe<Scalars['Int']['input']>;
   pageSize?: InputMaybe<Scalars['Int']['input']>;
   purchasedFrom?: InputMaybe<Scalars['DateTime']['input']>;
   purchasedTo?: InputMaybe<Scalars['DateTime']['input']>;
+  saleEligibility?: InputMaybe<Scalars['String']['input']>;
   source?: InputMaybe<Scalars['String']['input']>;
   state?: InputMaybe<Scalars['String']['input']>;
 };
@@ -2529,10 +2638,40 @@ export type LotteryInventoryGame = {
   name: Scalars['String']['output'];
 };
 
+export type LotteryInventoryGameStatsInput = {
+  orgId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+export type LotteryInventoryGameStatsPayload = {
+  __typename?: 'LotteryInventoryGameStatsPayload';
+  cost?: Maybe<Scalars['Int']['output']>;
+  faceAmount: Scalars['Int']['output'];
+  items: Array<LotteryInventoryGameStatsRow>;
+  orgName?: Maybe<Scalars['String']['output']>;
+  remaining: Scalars['Int']['output'];
+  total: Scalars['Int']['output'];
+};
+
+export type LotteryInventoryGameStatsRow = {
+  __typename?: 'LotteryInventoryGameStatsRow';
+  bookCount: Scalars['Int']['output'];
+  cost?: Maybe<Scalars['Int']['output']>;
+  faceAmount: Scalars['Int']['output'];
+  gameCode: Scalars['String']['output'];
+  gameId: Scalars['ID']['output'];
+  gameName: Scalars['String']['output'];
+  remaining: Scalars['Int']['output'];
+  total: Scalars['Int']['output'];
+  unitPrice: Scalars['Int']['output'];
+};
+
 export type LotteryInventoryHolding = {
   __typename?: 'LotteryInventoryHolding';
   count: Scalars['Int']['output'];
   org: LotteryInventoryRef;
+  saleEligibility: Scalars['String']['output'];
+  stockedAt?: Maybe<Scalars['DateTime']['output']>;
+  stockedDays?: Maybe<Scalars['Int']['output']>;
 };
 
 export type LotteryInventoryInvestigation = {
@@ -4157,7 +4296,9 @@ export type LotteryStoreBoardBook = {
   gameId: Scalars['ID']['output'];
   gameName: Scalars['String']['output'];
   isLowStock: Scalars['Boolean']['output'];
+  purchaseDealerName?: Maybe<Scalars['String']['output']>;
   remaining: Scalars['Int']['output'];
+  saleEligibility: Scalars['String']['output'];
   soldToday: Scalars['Int']['output'];
   total: Scalars['Int']['output'];
   unitPrice: Scalars['Int']['output'];
@@ -5122,6 +5263,7 @@ export type Mutation = {
   createLotteryCashPoint: LotteryCashPointPayload;
   createLotteryDealer: LotteryDealerPayload;
   createLotteryDealerContact: LotteryDealerContactPayload;
+  createLotteryFarmAssociation: LotteryFarmAssociationPayload;
   createLotteryGame: LotteryGamePayload;
   createLotteryOpeningBook: LotteryOpeningBookPayload;
   createLotteryWholesaleCustomer: LotteryWholesaleCustomerPayload;
@@ -5143,6 +5285,7 @@ export type Mutation = {
   deleteFormSubmission: DeleteFormSubmissionPayload;
   deleteFormVersionDraft: FormPayload;
   deleteLotteryBankAccount: DeleteLotteryBankAccountPayload;
+  deleteLotteryFarmAssociation: DeleteLotteryFarmAssociationPayload;
   deleteLotteryGame: DeleteLotteryGamePayload;
   deleteLotteryWholesaleCustomer: DeleteLotteryWholesaleCustomerPayload;
   deleteMyDelegation: DeleteMyDelegationPayload;
@@ -5277,7 +5420,9 @@ export type Mutation = {
   updateLotteryDealer: LotteryDealerPayload;
   updateLotteryDealerContact: LotteryDealerContactPayload;
   updateLotteryDealerSignin: LotteryDealerSigninPayload;
+  updateLotteryFarmAssociation: LotteryFarmAssociationPayload;
   updateLotteryGame: LotteryGamePayload;
+  updateLotteryOpeningBookPurchase: LotteryOpeningBookPayload;
   updateLotteryWholesaleCustomer: LotteryWholesaleCustomerPayload;
   updateMyPreferences: UpdateMyPreferencesPayload;
   updateNotificationSetting: NotificationSettingPayload;
@@ -5476,6 +5621,11 @@ export type MutationCreateLotteryDealerContactArgs = {
 };
 
 
+export type MutationCreateLotteryFarmAssociationArgs = {
+  input: CreateLotteryFarmAssociationInput;
+};
+
+
 export type MutationCreateLotteryGameArgs = {
   input: CreateLotteryGameInput;
 };
@@ -5578,6 +5728,11 @@ export type MutationDeleteFormVersionDraftArgs = {
 
 export type MutationDeleteLotteryBankAccountArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type MutationDeleteLotteryFarmAssociationArgs = {
+  input: DeleteLotteryFarmAssociationInput;
 };
 
 
@@ -6231,8 +6386,18 @@ export type MutationUpdateLotteryDealerSigninArgs = {
 };
 
 
+export type MutationUpdateLotteryFarmAssociationArgs = {
+  input: UpdateLotteryFarmAssociationInput;
+};
+
+
 export type MutationUpdateLotteryGameArgs = {
   input: UpdateLotteryGameInput;
+};
+
+
+export type MutationUpdateLotteryOpeningBookPurchaseArgs = {
+  input: UpdateLotteryOpeningBookPurchaseInput;
 };
 
 
@@ -7043,14 +7208,19 @@ export type Query = {
   lotteryDealerPurchases: Array<LotteryDealerPurchase>;
   lotteryDealerSignins: LotteryDealerSigninsPayload;
   lotteryDealers: LotteryDealersPayload;
+  lotteryFarmAssociation: LotteryFarmAssociationPayload;
+  lotteryFarmAssociationSameNames: LotteryFarmAssociationSameNamesPayload;
+  lotteryFarmAssociations: LotteryFarmAssociationsPayload;
   lotteryFieldOptions: LotteryFieldOptionsPayload;
   lotteryGame: LotteryGamePayload;
   lotteryGames: LotteryGamesPayload;
   lotteryInventoryBook: LotteryInventoryBookPayload;
   lotteryInventoryBooks: LotteryInventoryBooksPayload;
+  lotteryInventoryGameStats: LotteryInventoryGameStatsPayload;
   lotteryInventoryStores: LotteryInventoryStoresPayload;
   lotteryInvestigations: LotteryInvestigationsPayload;
   lotteryOccupiedStores: LotteryOccupiedStoresPayload;
+  lotteryOpeningDealerOptions: Array<LotteryInventoryRef>;
   lotteryOpeningScan: LotteryOpeningScanPayload;
   lotteryOperationsReport: LotteryOperationsReport;
   lotteryOperationsReportPeriods: LotteryReportPeriods;
@@ -7450,6 +7620,21 @@ export type QueryLotteryDealersArgs = {
 };
 
 
+export type QueryLotteryFarmAssociationArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryLotteryFarmAssociationSameNamesArgs = {
+  input: LotteryFarmAssociationSameNamesInput;
+};
+
+
+export type QueryLotteryFarmAssociationsArgs = {
+  input: LotteryFarmAssociationsInput;
+};
+
+
 export type QueryLotteryFieldOptionsArgs = {
   categoryKey: Scalars['String']['input'];
 };
@@ -7472,6 +7657,11 @@ export type QueryLotteryInventoryBookArgs = {
 
 export type QueryLotteryInventoryBooksArgs = {
   input: LotteryInventoryBooksInput;
+};
+
+
+export type QueryLotteryInventoryGameStatsArgs = {
+  input: LotteryInventoryGameStatsInput;
 };
 
 
@@ -8700,22 +8890,23 @@ export type ScheduleAttendanceEntryOption = {
 
 export type ScheduleAttendanceExportInput = {
   from: Scalars['DateTime']['input'];
-  orgId?: InputMaybe<Scalars['ID']['input']>;
+  includeSupport?: InputMaybe<Scalars['Boolean']['input']>;
+  orgIds: Array<Scalars['ID']['input']>;
   to: Scalars['DateTime']['input'];
   userId?: InputMaybe<Scalars['ID']['input']>;
 };
 
-export type ScheduleAttendanceExportPayload = {
-  __typename?: 'ScheduleAttendanceExportPayload';
-  month: Scalars['String']['output'];
-  sheets: Array<ScheduleAttendanceExportSheet>;
-};
-
-export type ScheduleAttendanceExportSheet = {
-  __typename?: 'ScheduleAttendanceExportSheet';
+export type ScheduleAttendanceExportOrg = {
+  __typename?: 'ScheduleAttendanceExportOrg';
+  isSupport: Scalars['Boolean']['output'];
   orgId: Scalars['ID']['output'];
   orgName: Scalars['String']['output'];
   rows: Array<ScheduleAttendanceRow>;
+};
+
+export type ScheduleAttendanceExportPayload = {
+  __typename?: 'ScheduleAttendanceExportPayload';
+  orgs: Array<ScheduleAttendanceExportOrg>;
 };
 
 export type ScheduleAttendancePerson = {
@@ -9760,6 +9951,7 @@ export type UpdateLotteryDealerInput = {
   businessAddress?: InputMaybe<Scalars['String']['input']>;
   coSalesDealerId?: InputMaybe<Scalars['ID']['input']>;
   email?: InputMaybe<Scalars['String']['input']>;
+  farmAssociationId?: InputMaybe<Scalars['ID']['input']>;
   id: Scalars['ID']['input'];
   introducerIds?: InputMaybe<Array<Scalars['ID']['input']>>;
   lastPurchaseBaseDate?: InputMaybe<Scalars['DateTime']['input']>;
@@ -9795,6 +9987,16 @@ export type UpdateLotteryDealerSigninInput = {
   signedAt?: InputMaybe<Scalars['DateTime']['input']>;
 };
 
+export type UpdateLotteryFarmAssociationInput = {
+  address?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['ID']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
+  note?: InputMaybe<Scalars['String']['input']>;
+  phone?: InputMaybe<Scalars['String']['input']>;
+  shareOrgs?: InputMaybe<Array<ShareOrgInput>>;
+  status?: InputMaybe<LotteryFarmAssociationStatus>;
+};
+
 export type UpdateLotteryGameInput = {
   claimDeadline?: InputMaybe<Scalars['DateTime']['input']>;
   color?: InputMaybe<Scalars['String']['input']>;
@@ -9806,6 +10008,12 @@ export type UpdateLotteryGameInput = {
   status?: InputMaybe<Scalars['String']['input']>;
   ticketsPerBook?: InputMaybe<Scalars['Int']['input']>;
   unitPrice?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type UpdateLotteryOpeningBookPurchaseInput = {
+  bookId: Scalars['ID']['input'];
+  purchaseDealerId?: InputMaybe<Scalars['ID']['input']>;
+  purchasedAt?: InputMaybe<Scalars['DateTime']['input']>;
 };
 
 export type UpdateLotteryWholesaleCustomerInput = {
@@ -11968,23 +12176,23 @@ export type LotteryDealerRefFieldsFragment = { __typename?: 'LotteryDealerRef', 
 
 export type LotteryDealerContactRefFieldsFragment = { __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus };
 
-export type LotteryDealerFieldsFragment = { __typename?: 'LotteryDealer', id: string, type: LotteryDealerType, licenseNo: string, name: string, status: LotteryDealerStatus, licenseApprovedAt: string, licenseExpiresAt: string, licenseState: LotteryLicenseState, lastPurchaseBaseDate?: string | null, lastSelfPurchaseBaseDate?: string | null, lastPurchaseDate?: string | null, lastSelfPurchaseDate?: string | null, daysSinceLastPurchase?: number | null, daysSinceLastSelfPurchase?: number | null, currentQuarterSigned?: boolean | null, storeName?: string | null, businessAddress?: string | null, storePhone?: string | null, terminalNo?: string | null, coSellerCount?: number | null, rentFee?: number | null, rentCycle?: LotteryRentCycle | null, rentStartMonth?: number | null, rentDueDay?: number | null, nextRentDueAt?: string | null, nationalId: string, birthday?: string | null, phone?: string | null, mobile?: string | null, email?: string | null, mailingAddress?: string | null, residentialAddress?: string | null, residentialSameAsMailing: boolean, note?: string | null, createdAt: string, updatedAt: string, ownerOrgName?: string | null, isShared: boolean, coSalesDealer?: { __typename?: 'LotteryDealerRef', id: string, type: LotteryDealerType, licenseNo: string, name: string, storeName?: string | null, status: LotteryDealerStatus } | null, agents: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, trustees: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, introducers: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, storeOrg?: { __typename?: 'LotteryDealerOrgRef', id: string, name: string } | null, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryDealerAbilities', canEdit: boolean, canEditLastPurchaseBaseDate: boolean, canEditLastSelfPurchaseBaseDate: boolean }, shareOrgs: Array<{ __typename?: 'ShareOrg', orgId: string, includeDescendants: boolean }> };
+export type LotteryDealerFieldsFragment = { __typename?: 'LotteryDealer', id: string, type: LotteryDealerType, licenseNo: string, name: string, status: LotteryDealerStatus, licenseApprovedAt: string, licenseExpiresAt: string, licenseState: LotteryLicenseState, lastPurchaseBaseDate?: string | null, lastSelfPurchaseBaseDate?: string | null, lastPurchaseDate?: string | null, lastSelfPurchaseDate?: string | null, daysSinceLastPurchase?: number | null, daysSinceLastSelfPurchase?: number | null, currentQuarterSigned?: boolean | null, storeName?: string | null, businessAddress?: string | null, storePhone?: string | null, terminalNo?: string | null, coSellerCount?: number | null, rentFee?: number | null, rentCycle?: LotteryRentCycle | null, rentStartMonth?: number | null, rentDueDay?: number | null, nextRentDueAt?: string | null, nationalId?: string | null, birthday?: string | null, phone?: string | null, mobile?: string | null, email?: string | null, mailingAddress?: string | null, residentialAddress?: string | null, residentialSameAsMailing?: boolean | null, note?: string | null, createdAt: string, updatedAt: string, ownerOrgName?: string | null, isShared: boolean, coSalesDealer?: { __typename?: 'LotteryDealerRef', id: string, type: LotteryDealerType, licenseNo: string, name: string, storeName?: string | null, status: LotteryDealerStatus } | null, farmAssociation?: { __typename?: 'LotteryFarmAssociationRef', id: string, name?: string | null, phone?: string | null, status: LotteryFarmAssociationStatus } | null, agents: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, trustees: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, introducers: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, storeOrg?: { __typename?: 'LotteryDealerOrgRef', id: string, name: string } | null, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryDealerAbilities', canEdit: boolean, canEditLastPurchaseBaseDate: boolean, canEditLastSelfPurchaseBaseDate: boolean }, shareOrgs: Array<{ __typename?: 'ShareOrg', orgId: string, includeDescendants: boolean }> };
 
-export type LotteryDealerContactFieldsFragment = { __typename?: 'LotteryDealerContact', id: string, name: string, roles: Array<LotteryContactRole>, nationalId: string, birthday?: string | null, phone?: string | null, mobile?: string | null, email?: string | null, mailingAddress?: string | null, residentialAddress?: string | null, residentialSameAsMailing: boolean, status: LotteryContactStatus, note?: string | null, dealerCount: number, createdAt: string, updatedAt: string, ownerOrgName?: string | null, links: Array<{ __typename?: 'LotteryDealerContactLink', role: LotteryContactRole, dealer: { __typename?: 'LotteryDealerRef', id: string, type: LotteryDealerType, licenseNo: string, name: string, storeName?: string | null, status: LotteryDealerStatus } }>, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryDealerContactAbilities', canEdit: boolean } };
+export type LotteryDealerContactFieldsFragment = { __typename?: 'LotteryDealerContact', id: string, name: string, roles: Array<LotteryContactRole>, nationalId?: string | null, birthday?: string | null, phone?: string | null, mobile?: string | null, email?: string | null, mailingAddress?: string | null, residentialAddress?: string | null, residentialSameAsMailing?: boolean | null, status: LotteryContactStatus, note?: string | null, dealerCount: number, createdAt: string, updatedAt: string, ownerOrgName?: string | null, links: Array<{ __typename?: 'LotteryDealerContactLink', role: LotteryContactRole, dealer: { __typename?: 'LotteryDealerRef', id: string, type: LotteryDealerType, licenseNo: string, name: string, storeName?: string | null, status: LotteryDealerStatus } }>, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryDealerContactAbilities', canEdit: boolean } };
 
 export type LotteryDealersQueryVariables = Exact<{
   input: LotteryDealersInput;
 }>;
 
 
-export type LotteryDealersQuery = { __typename?: 'Query', lotteryDealers: { __typename?: 'LotteryDealersPayload', totalCount: number, page: number, pageSize: number, items: Array<{ __typename?: 'LotteryDealer', id: string, type: LotteryDealerType, licenseNo: string, name: string, status: LotteryDealerStatus, licenseApprovedAt: string, licenseExpiresAt: string, licenseState: LotteryLicenseState, lastPurchaseBaseDate?: string | null, lastSelfPurchaseBaseDate?: string | null, lastPurchaseDate?: string | null, lastSelfPurchaseDate?: string | null, daysSinceLastPurchase?: number | null, daysSinceLastSelfPurchase?: number | null, currentQuarterSigned?: boolean | null, storeName?: string | null, businessAddress?: string | null, storePhone?: string | null, terminalNo?: string | null, coSellerCount?: number | null, rentFee?: number | null, rentCycle?: LotteryRentCycle | null, rentStartMonth?: number | null, rentDueDay?: number | null, nextRentDueAt?: string | null, nationalId: string, birthday?: string | null, phone?: string | null, mobile?: string | null, email?: string | null, mailingAddress?: string | null, residentialAddress?: string | null, residentialSameAsMailing: boolean, note?: string | null, createdAt: string, updatedAt: string, ownerOrgName?: string | null, isShared: boolean, coSalesDealer?: { __typename?: 'LotteryDealerRef', id: string, type: LotteryDealerType, licenseNo: string, name: string, storeName?: string | null, status: LotteryDealerStatus } | null, agents: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, trustees: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, introducers: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, storeOrg?: { __typename?: 'LotteryDealerOrgRef', id: string, name: string } | null, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryDealerAbilities', canEdit: boolean, canEditLastPurchaseBaseDate: boolean, canEditLastSelfPurchaseBaseDate: boolean }, shareOrgs: Array<{ __typename?: 'ShareOrg', orgId: string, includeDescendants: boolean }> }> } };
+export type LotteryDealersQuery = { __typename?: 'Query', lotteryDealers: { __typename?: 'LotteryDealersPayload', totalCount: number, page: number, pageSize: number, items: Array<{ __typename?: 'LotteryDealer', id: string, type: LotteryDealerType, licenseNo: string, name: string, status: LotteryDealerStatus, licenseApprovedAt: string, licenseExpiresAt: string, licenseState: LotteryLicenseState, lastPurchaseBaseDate?: string | null, lastSelfPurchaseBaseDate?: string | null, lastPurchaseDate?: string | null, lastSelfPurchaseDate?: string | null, daysSinceLastPurchase?: number | null, daysSinceLastSelfPurchase?: number | null, currentQuarterSigned?: boolean | null, storeName?: string | null, businessAddress?: string | null, storePhone?: string | null, terminalNo?: string | null, coSellerCount?: number | null, rentFee?: number | null, rentCycle?: LotteryRentCycle | null, rentStartMonth?: number | null, rentDueDay?: number | null, nextRentDueAt?: string | null, nationalId?: string | null, birthday?: string | null, phone?: string | null, mobile?: string | null, email?: string | null, mailingAddress?: string | null, residentialAddress?: string | null, residentialSameAsMailing?: boolean | null, note?: string | null, createdAt: string, updatedAt: string, ownerOrgName?: string | null, isShared: boolean, coSalesDealer?: { __typename?: 'LotteryDealerRef', id: string, type: LotteryDealerType, licenseNo: string, name: string, storeName?: string | null, status: LotteryDealerStatus } | null, farmAssociation?: { __typename?: 'LotteryFarmAssociationRef', id: string, name?: string | null, phone?: string | null, status: LotteryFarmAssociationStatus } | null, agents: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, trustees: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, introducers: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, storeOrg?: { __typename?: 'LotteryDealerOrgRef', id: string, name: string } | null, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryDealerAbilities', canEdit: boolean, canEditLastPurchaseBaseDate: boolean, canEditLastSelfPurchaseBaseDate: boolean }, shareOrgs: Array<{ __typename?: 'ShareOrg', orgId: string, includeDescendants: boolean }> }> } };
 
 export type LotteryDealerQueryVariables = Exact<{
   id: Scalars['ID']['input'];
 }>;
 
 
-export type LotteryDealerQuery = { __typename?: 'Query', lotteryDealer: { __typename?: 'LotteryDealerPayload', item: { __typename?: 'LotteryDealer', id: string, type: LotteryDealerType, licenseNo: string, name: string, status: LotteryDealerStatus, licenseApprovedAt: string, licenseExpiresAt: string, licenseState: LotteryLicenseState, lastPurchaseBaseDate?: string | null, lastSelfPurchaseBaseDate?: string | null, lastPurchaseDate?: string | null, lastSelfPurchaseDate?: string | null, daysSinceLastPurchase?: number | null, daysSinceLastSelfPurchase?: number | null, currentQuarterSigned?: boolean | null, storeName?: string | null, businessAddress?: string | null, storePhone?: string | null, terminalNo?: string | null, coSellerCount?: number | null, rentFee?: number | null, rentCycle?: LotteryRentCycle | null, rentStartMonth?: number | null, rentDueDay?: number | null, nextRentDueAt?: string | null, nationalId: string, birthday?: string | null, phone?: string | null, mobile?: string | null, email?: string | null, mailingAddress?: string | null, residentialAddress?: string | null, residentialSameAsMailing: boolean, note?: string | null, createdAt: string, updatedAt: string, ownerOrgName?: string | null, isShared: boolean, coSalesDealer?: { __typename?: 'LotteryDealerRef', id: string, type: LotteryDealerType, licenseNo: string, name: string, storeName?: string | null, status: LotteryDealerStatus } | null, agents: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, trustees: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, introducers: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, storeOrg?: { __typename?: 'LotteryDealerOrgRef', id: string, name: string } | null, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryDealerAbilities', canEdit: boolean, canEditLastPurchaseBaseDate: boolean, canEditLastSelfPurchaseBaseDate: boolean }, shareOrgs: Array<{ __typename?: 'ShareOrg', orgId: string, includeDescendants: boolean }> } } };
+export type LotteryDealerQuery = { __typename?: 'Query', lotteryDealer: { __typename?: 'LotteryDealerPayload', item: { __typename?: 'LotteryDealer', id: string, type: LotteryDealerType, licenseNo: string, name: string, status: LotteryDealerStatus, licenseApprovedAt: string, licenseExpiresAt: string, licenseState: LotteryLicenseState, lastPurchaseBaseDate?: string | null, lastSelfPurchaseBaseDate?: string | null, lastPurchaseDate?: string | null, lastSelfPurchaseDate?: string | null, daysSinceLastPurchase?: number | null, daysSinceLastSelfPurchase?: number | null, currentQuarterSigned?: boolean | null, storeName?: string | null, businessAddress?: string | null, storePhone?: string | null, terminalNo?: string | null, coSellerCount?: number | null, rentFee?: number | null, rentCycle?: LotteryRentCycle | null, rentStartMonth?: number | null, rentDueDay?: number | null, nextRentDueAt?: string | null, nationalId?: string | null, birthday?: string | null, phone?: string | null, mobile?: string | null, email?: string | null, mailingAddress?: string | null, residentialAddress?: string | null, residentialSameAsMailing?: boolean | null, note?: string | null, createdAt: string, updatedAt: string, ownerOrgName?: string | null, isShared: boolean, coSalesDealer?: { __typename?: 'LotteryDealerRef', id: string, type: LotteryDealerType, licenseNo: string, name: string, storeName?: string | null, status: LotteryDealerStatus } | null, farmAssociation?: { __typename?: 'LotteryFarmAssociationRef', id: string, name?: string | null, phone?: string | null, status: LotteryFarmAssociationStatus } | null, agents: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, trustees: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, introducers: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, storeOrg?: { __typename?: 'LotteryDealerOrgRef', id: string, name: string } | null, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryDealerAbilities', canEdit: boolean, canEditLastPurchaseBaseDate: boolean, canEditLastSelfPurchaseBaseDate: boolean }, shareOrgs: Array<{ __typename?: 'ShareOrg', orgId: string, includeDescendants: boolean }> } } };
 
 export type LotteryDealerSigninsQueryVariables = Exact<{
   dealerId: Scalars['ID']['input'];
@@ -12011,14 +12219,14 @@ export type CreateLotteryDealerMutationVariables = Exact<{
 }>;
 
 
-export type CreateLotteryDealerMutation = { __typename?: 'Mutation', createLotteryDealer: { __typename?: 'LotteryDealerPayload', item: { __typename?: 'LotteryDealer', id: string, type: LotteryDealerType, licenseNo: string, name: string, status: LotteryDealerStatus, licenseApprovedAt: string, licenseExpiresAt: string, licenseState: LotteryLicenseState, lastPurchaseBaseDate?: string | null, lastSelfPurchaseBaseDate?: string | null, lastPurchaseDate?: string | null, lastSelfPurchaseDate?: string | null, daysSinceLastPurchase?: number | null, daysSinceLastSelfPurchase?: number | null, currentQuarterSigned?: boolean | null, storeName?: string | null, businessAddress?: string | null, storePhone?: string | null, terminalNo?: string | null, coSellerCount?: number | null, rentFee?: number | null, rentCycle?: LotteryRentCycle | null, rentStartMonth?: number | null, rentDueDay?: number | null, nextRentDueAt?: string | null, nationalId: string, birthday?: string | null, phone?: string | null, mobile?: string | null, email?: string | null, mailingAddress?: string | null, residentialAddress?: string | null, residentialSameAsMailing: boolean, note?: string | null, createdAt: string, updatedAt: string, ownerOrgName?: string | null, isShared: boolean, coSalesDealer?: { __typename?: 'LotteryDealerRef', id: string, type: LotteryDealerType, licenseNo: string, name: string, storeName?: string | null, status: LotteryDealerStatus } | null, agents: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, trustees: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, introducers: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, storeOrg?: { __typename?: 'LotteryDealerOrgRef', id: string, name: string } | null, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryDealerAbilities', canEdit: boolean, canEditLastPurchaseBaseDate: boolean, canEditLastSelfPurchaseBaseDate: boolean }, shareOrgs: Array<{ __typename?: 'ShareOrg', orgId: string, includeDescendants: boolean }> } } };
+export type CreateLotteryDealerMutation = { __typename?: 'Mutation', createLotteryDealer: { __typename?: 'LotteryDealerPayload', item: { __typename?: 'LotteryDealer', id: string, type: LotteryDealerType, licenseNo: string, name: string, status: LotteryDealerStatus, licenseApprovedAt: string, licenseExpiresAt: string, licenseState: LotteryLicenseState, lastPurchaseBaseDate?: string | null, lastSelfPurchaseBaseDate?: string | null, lastPurchaseDate?: string | null, lastSelfPurchaseDate?: string | null, daysSinceLastPurchase?: number | null, daysSinceLastSelfPurchase?: number | null, currentQuarterSigned?: boolean | null, storeName?: string | null, businessAddress?: string | null, storePhone?: string | null, terminalNo?: string | null, coSellerCount?: number | null, rentFee?: number | null, rentCycle?: LotteryRentCycle | null, rentStartMonth?: number | null, rentDueDay?: number | null, nextRentDueAt?: string | null, nationalId?: string | null, birthday?: string | null, phone?: string | null, mobile?: string | null, email?: string | null, mailingAddress?: string | null, residentialAddress?: string | null, residentialSameAsMailing?: boolean | null, note?: string | null, createdAt: string, updatedAt: string, ownerOrgName?: string | null, isShared: boolean, coSalesDealer?: { __typename?: 'LotteryDealerRef', id: string, type: LotteryDealerType, licenseNo: string, name: string, storeName?: string | null, status: LotteryDealerStatus } | null, farmAssociation?: { __typename?: 'LotteryFarmAssociationRef', id: string, name?: string | null, phone?: string | null, status: LotteryFarmAssociationStatus } | null, agents: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, trustees: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, introducers: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, storeOrg?: { __typename?: 'LotteryDealerOrgRef', id: string, name: string } | null, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryDealerAbilities', canEdit: boolean, canEditLastPurchaseBaseDate: boolean, canEditLastSelfPurchaseBaseDate: boolean }, shareOrgs: Array<{ __typename?: 'ShareOrg', orgId: string, includeDescendants: boolean }> } } };
 
 export type UpdateLotteryDealerMutationVariables = Exact<{
   input: UpdateLotteryDealerInput;
 }>;
 
 
-export type UpdateLotteryDealerMutation = { __typename?: 'Mutation', updateLotteryDealer: { __typename?: 'LotteryDealerPayload', item: { __typename?: 'LotteryDealer', id: string, type: LotteryDealerType, licenseNo: string, name: string, status: LotteryDealerStatus, licenseApprovedAt: string, licenseExpiresAt: string, licenseState: LotteryLicenseState, lastPurchaseBaseDate?: string | null, lastSelfPurchaseBaseDate?: string | null, lastPurchaseDate?: string | null, lastSelfPurchaseDate?: string | null, daysSinceLastPurchase?: number | null, daysSinceLastSelfPurchase?: number | null, currentQuarterSigned?: boolean | null, storeName?: string | null, businessAddress?: string | null, storePhone?: string | null, terminalNo?: string | null, coSellerCount?: number | null, rentFee?: number | null, rentCycle?: LotteryRentCycle | null, rentStartMonth?: number | null, rentDueDay?: number | null, nextRentDueAt?: string | null, nationalId: string, birthday?: string | null, phone?: string | null, mobile?: string | null, email?: string | null, mailingAddress?: string | null, residentialAddress?: string | null, residentialSameAsMailing: boolean, note?: string | null, createdAt: string, updatedAt: string, ownerOrgName?: string | null, isShared: boolean, coSalesDealer?: { __typename?: 'LotteryDealerRef', id: string, type: LotteryDealerType, licenseNo: string, name: string, storeName?: string | null, status: LotteryDealerStatus } | null, agents: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, trustees: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, introducers: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, storeOrg?: { __typename?: 'LotteryDealerOrgRef', id: string, name: string } | null, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryDealerAbilities', canEdit: boolean, canEditLastPurchaseBaseDate: boolean, canEditLastSelfPurchaseBaseDate: boolean }, shareOrgs: Array<{ __typename?: 'ShareOrg', orgId: string, includeDescendants: boolean }> } } };
+export type UpdateLotteryDealerMutation = { __typename?: 'Mutation', updateLotteryDealer: { __typename?: 'LotteryDealerPayload', item: { __typename?: 'LotteryDealer', id: string, type: LotteryDealerType, licenseNo: string, name: string, status: LotteryDealerStatus, licenseApprovedAt: string, licenseExpiresAt: string, licenseState: LotteryLicenseState, lastPurchaseBaseDate?: string | null, lastSelfPurchaseBaseDate?: string | null, lastPurchaseDate?: string | null, lastSelfPurchaseDate?: string | null, daysSinceLastPurchase?: number | null, daysSinceLastSelfPurchase?: number | null, currentQuarterSigned?: boolean | null, storeName?: string | null, businessAddress?: string | null, storePhone?: string | null, terminalNo?: string | null, coSellerCount?: number | null, rentFee?: number | null, rentCycle?: LotteryRentCycle | null, rentStartMonth?: number | null, rentDueDay?: number | null, nextRentDueAt?: string | null, nationalId?: string | null, birthday?: string | null, phone?: string | null, mobile?: string | null, email?: string | null, mailingAddress?: string | null, residentialAddress?: string | null, residentialSameAsMailing?: boolean | null, note?: string | null, createdAt: string, updatedAt: string, ownerOrgName?: string | null, isShared: boolean, coSalesDealer?: { __typename?: 'LotteryDealerRef', id: string, type: LotteryDealerType, licenseNo: string, name: string, storeName?: string | null, status: LotteryDealerStatus } | null, farmAssociation?: { __typename?: 'LotteryFarmAssociationRef', id: string, name?: string | null, phone?: string | null, status: LotteryFarmAssociationStatus } | null, agents: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, trustees: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, introducers: Array<{ __typename?: 'LotteryDealerContactRef', id: string, name: string, status: LotteryContactStatus }>, storeOrg?: { __typename?: 'LotteryDealerOrgRef', id: string, name: string } | null, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryDealerAbilities', canEdit: boolean, canEditLastPurchaseBaseDate: boolean, canEditLastSelfPurchaseBaseDate: boolean }, shareOrgs: Array<{ __typename?: 'ShareOrg', orgId: string, includeDescendants: boolean }> } } };
 
 export type RegisterLotteryDealerSigninMutationVariables = Exact<{
   input: RegisterLotteryDealerSigninInput;
@@ -12039,28 +12247,28 @@ export type LotteryDealerContactsQueryVariables = Exact<{
 }>;
 
 
-export type LotteryDealerContactsQuery = { __typename?: 'Query', lotteryDealerContacts: { __typename?: 'LotteryDealerContactsPayload', totalCount: number, page: number, pageSize: number, items: Array<{ __typename?: 'LotteryDealerContact', id: string, name: string, roles: Array<LotteryContactRole>, nationalId: string, birthday?: string | null, phone?: string | null, mobile?: string | null, email?: string | null, mailingAddress?: string | null, residentialAddress?: string | null, residentialSameAsMailing: boolean, status: LotteryContactStatus, note?: string | null, dealerCount: number, createdAt: string, updatedAt: string, ownerOrgName?: string | null, links: Array<{ __typename?: 'LotteryDealerContactLink', role: LotteryContactRole, dealer: { __typename?: 'LotteryDealerRef', id: string, type: LotteryDealerType, licenseNo: string, name: string, storeName?: string | null, status: LotteryDealerStatus } }>, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryDealerContactAbilities', canEdit: boolean } }> } };
+export type LotteryDealerContactsQuery = { __typename?: 'Query', lotteryDealerContacts: { __typename?: 'LotteryDealerContactsPayload', totalCount: number, page: number, pageSize: number, items: Array<{ __typename?: 'LotteryDealerContact', id: string, name: string, roles: Array<LotteryContactRole>, nationalId?: string | null, birthday?: string | null, phone?: string | null, mobile?: string | null, email?: string | null, mailingAddress?: string | null, residentialAddress?: string | null, residentialSameAsMailing?: boolean | null, status: LotteryContactStatus, note?: string | null, dealerCount: number, createdAt: string, updatedAt: string, ownerOrgName?: string | null, links: Array<{ __typename?: 'LotteryDealerContactLink', role: LotteryContactRole, dealer: { __typename?: 'LotteryDealerRef', id: string, type: LotteryDealerType, licenseNo: string, name: string, storeName?: string | null, status: LotteryDealerStatus } }>, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryDealerContactAbilities', canEdit: boolean } }> } };
 
 export type LotteryDealerContactQueryVariables = Exact<{
   id: Scalars['ID']['input'];
 }>;
 
 
-export type LotteryDealerContactQuery = { __typename?: 'Query', lotteryDealerContact: { __typename?: 'LotteryDealerContactPayload', item: { __typename?: 'LotteryDealerContact', id: string, name: string, roles: Array<LotteryContactRole>, nationalId: string, birthday?: string | null, phone?: string | null, mobile?: string | null, email?: string | null, mailingAddress?: string | null, residentialAddress?: string | null, residentialSameAsMailing: boolean, status: LotteryContactStatus, note?: string | null, dealerCount: number, createdAt: string, updatedAt: string, ownerOrgName?: string | null, links: Array<{ __typename?: 'LotteryDealerContactLink', role: LotteryContactRole, dealer: { __typename?: 'LotteryDealerRef', id: string, type: LotteryDealerType, licenseNo: string, name: string, storeName?: string | null, status: LotteryDealerStatus } }>, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryDealerContactAbilities', canEdit: boolean } } } };
+export type LotteryDealerContactQuery = { __typename?: 'Query', lotteryDealerContact: { __typename?: 'LotteryDealerContactPayload', item: { __typename?: 'LotteryDealerContact', id: string, name: string, roles: Array<LotteryContactRole>, nationalId?: string | null, birthday?: string | null, phone?: string | null, mobile?: string | null, email?: string | null, mailingAddress?: string | null, residentialAddress?: string | null, residentialSameAsMailing?: boolean | null, status: LotteryContactStatus, note?: string | null, dealerCount: number, createdAt: string, updatedAt: string, ownerOrgName?: string | null, links: Array<{ __typename?: 'LotteryDealerContactLink', role: LotteryContactRole, dealer: { __typename?: 'LotteryDealerRef', id: string, type: LotteryDealerType, licenseNo: string, name: string, storeName?: string | null, status: LotteryDealerStatus } }>, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryDealerContactAbilities', canEdit: boolean } } } };
 
 export type CreateLotteryDealerContactMutationVariables = Exact<{
   input: CreateLotteryDealerContactInput;
 }>;
 
 
-export type CreateLotteryDealerContactMutation = { __typename?: 'Mutation', createLotteryDealerContact: { __typename?: 'LotteryDealerContactPayload', item: { __typename?: 'LotteryDealerContact', id: string, name: string, roles: Array<LotteryContactRole>, nationalId: string, birthday?: string | null, phone?: string | null, mobile?: string | null, email?: string | null, mailingAddress?: string | null, residentialAddress?: string | null, residentialSameAsMailing: boolean, status: LotteryContactStatus, note?: string | null, dealerCount: number, createdAt: string, updatedAt: string, ownerOrgName?: string | null, links: Array<{ __typename?: 'LotteryDealerContactLink', role: LotteryContactRole, dealer: { __typename?: 'LotteryDealerRef', id: string, type: LotteryDealerType, licenseNo: string, name: string, storeName?: string | null, status: LotteryDealerStatus } }>, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryDealerContactAbilities', canEdit: boolean } } } };
+export type CreateLotteryDealerContactMutation = { __typename?: 'Mutation', createLotteryDealerContact: { __typename?: 'LotteryDealerContactPayload', item: { __typename?: 'LotteryDealerContact', id: string, name: string, roles: Array<LotteryContactRole>, nationalId?: string | null, birthday?: string | null, phone?: string | null, mobile?: string | null, email?: string | null, mailingAddress?: string | null, residentialAddress?: string | null, residentialSameAsMailing?: boolean | null, status: LotteryContactStatus, note?: string | null, dealerCount: number, createdAt: string, updatedAt: string, ownerOrgName?: string | null, links: Array<{ __typename?: 'LotteryDealerContactLink', role: LotteryContactRole, dealer: { __typename?: 'LotteryDealerRef', id: string, type: LotteryDealerType, licenseNo: string, name: string, storeName?: string | null, status: LotteryDealerStatus } }>, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryDealerContactAbilities', canEdit: boolean } } } };
 
 export type UpdateLotteryDealerContactMutationVariables = Exact<{
   input: UpdateLotteryDealerContactInput;
 }>;
 
 
-export type UpdateLotteryDealerContactMutation = { __typename?: 'Mutation', updateLotteryDealerContact: { __typename?: 'LotteryDealerContactPayload', item: { __typename?: 'LotteryDealerContact', id: string, name: string, roles: Array<LotteryContactRole>, nationalId: string, birthday?: string | null, phone?: string | null, mobile?: string | null, email?: string | null, mailingAddress?: string | null, residentialAddress?: string | null, residentialSameAsMailing: boolean, status: LotteryContactStatus, note?: string | null, dealerCount: number, createdAt: string, updatedAt: string, ownerOrgName?: string | null, links: Array<{ __typename?: 'LotteryDealerContactLink', role: LotteryContactRole, dealer: { __typename?: 'LotteryDealerRef', id: string, type: LotteryDealerType, licenseNo: string, name: string, storeName?: string | null, status: LotteryDealerStatus } }>, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryDealerContactAbilities', canEdit: boolean } } } };
+export type UpdateLotteryDealerContactMutation = { __typename?: 'Mutation', updateLotteryDealerContact: { __typename?: 'LotteryDealerContactPayload', item: { __typename?: 'LotteryDealerContact', id: string, name: string, roles: Array<LotteryContactRole>, nationalId?: string | null, birthday?: string | null, phone?: string | null, mobile?: string | null, email?: string | null, mailingAddress?: string | null, residentialAddress?: string | null, residentialSameAsMailing?: boolean | null, status: LotteryContactStatus, note?: string | null, dealerCount: number, createdAt: string, updatedAt: string, ownerOrgName?: string | null, links: Array<{ __typename?: 'LotteryDealerContactLink', role: LotteryContactRole, dealer: { __typename?: 'LotteryDealerRef', id: string, type: LotteryDealerType, licenseNo: string, name: string, storeName?: string | null, status: LotteryDealerStatus } }>, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryDealerContactAbilities', canEdit: boolean } } } };
 
 export type LotteryWholesaleCustomerFieldsFragment = { __typename?: 'LotteryWholesaleCustomer', id: string, storeName: string, licenseNo?: string | null, contactName?: string | null, phone?: string | null, address?: string | null, status: LotteryWholesaleCustomerStatus, note?: string | null, lastWholesaleAt?: string | null, createdAt: string, updatedAt: string, ownerOrgName?: string | null, isShared: boolean, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, shareOrgs: Array<{ __typename?: 'ShareOrg', orgId: string, includeDescendants: boolean }>, abilities: { __typename?: 'LotteryWholesaleCustomerAbilities', canEdit: boolean } };
 
@@ -12106,15 +12314,59 @@ export type DeleteLotteryWholesaleCustomerMutationVariables = Exact<{
 
 export type DeleteLotteryWholesaleCustomerMutation = { __typename?: 'Mutation', deleteLotteryWholesaleCustomer: { __typename?: 'DeleteLotteryWholesaleCustomerPayload', success: boolean, deletedId: string } };
 
+export type LotteryFarmAssociationFieldsFragment = { __typename?: 'LotteryFarmAssociation', id: string, name?: string | null, address?: string | null, phone?: string | null, status: LotteryFarmAssociationStatus, note?: string | null, boundDealerCount: number, createdAt: string, updatedAt: string, ownerOrgName?: string | null, isShared: boolean, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, shareOrgs: Array<{ __typename?: 'ShareOrg', orgId: string, includeDescendants: boolean }>, abilities: { __typename?: 'LotteryFarmAssociationAbilities', canEdit: boolean } };
+
+export type LotteryFarmAssociationsQueryVariables = Exact<{
+  input: LotteryFarmAssociationsInput;
+}>;
+
+
+export type LotteryFarmAssociationsQuery = { __typename?: 'Query', lotteryFarmAssociations: { __typename?: 'LotteryFarmAssociationsPayload', totalCount: number, page: number, pageSize: number, items: Array<{ __typename?: 'LotteryFarmAssociation', id: string, name?: string | null, address?: string | null, phone?: string | null, status: LotteryFarmAssociationStatus, note?: string | null, boundDealerCount: number, createdAt: string, updatedAt: string, ownerOrgName?: string | null, isShared: boolean, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, shareOrgs: Array<{ __typename?: 'ShareOrg', orgId: string, includeDescendants: boolean }>, abilities: { __typename?: 'LotteryFarmAssociationAbilities', canEdit: boolean } }> } };
+
+export type LotteryFarmAssociationQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type LotteryFarmAssociationQuery = { __typename?: 'Query', lotteryFarmAssociation: { __typename?: 'LotteryFarmAssociationPayload', item: { __typename?: 'LotteryFarmAssociation', id: string, name?: string | null, address?: string | null, phone?: string | null, status: LotteryFarmAssociationStatus, note?: string | null, boundDealerCount: number, createdAt: string, updatedAt: string, ownerOrgName?: string | null, isShared: boolean, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, shareOrgs: Array<{ __typename?: 'ShareOrg', orgId: string, includeDescendants: boolean }>, abilities: { __typename?: 'LotteryFarmAssociationAbilities', canEdit: boolean } } } };
+
+export type LotteryFarmAssociationSameNamesQueryVariables = Exact<{
+  input: LotteryFarmAssociationSameNamesInput;
+}>;
+
+
+export type LotteryFarmAssociationSameNamesQuery = { __typename?: 'Query', lotteryFarmAssociationSameNames: { __typename?: 'LotteryFarmAssociationSameNamesPayload', totalCount: number, items: Array<{ __typename?: 'LotteryFarmAssociationSameName', id: string, name: string, phone?: string | null }> } };
+
+export type CreateLotteryFarmAssociationMutationVariables = Exact<{
+  input: CreateLotteryFarmAssociationInput;
+}>;
+
+
+export type CreateLotteryFarmAssociationMutation = { __typename?: 'Mutation', createLotteryFarmAssociation: { __typename?: 'LotteryFarmAssociationPayload', item: { __typename?: 'LotteryFarmAssociation', id: string, name?: string | null, address?: string | null, phone?: string | null, status: LotteryFarmAssociationStatus, note?: string | null, boundDealerCount: number, createdAt: string, updatedAt: string, ownerOrgName?: string | null, isShared: boolean, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, shareOrgs: Array<{ __typename?: 'ShareOrg', orgId: string, includeDescendants: boolean }>, abilities: { __typename?: 'LotteryFarmAssociationAbilities', canEdit: boolean } } } };
+
+export type UpdateLotteryFarmAssociationMutationVariables = Exact<{
+  input: UpdateLotteryFarmAssociationInput;
+}>;
+
+
+export type UpdateLotteryFarmAssociationMutation = { __typename?: 'Mutation', updateLotteryFarmAssociation: { __typename?: 'LotteryFarmAssociationPayload', item: { __typename?: 'LotteryFarmAssociation', id: string, name?: string | null, address?: string | null, phone?: string | null, status: LotteryFarmAssociationStatus, note?: string | null, boundDealerCount: number, createdAt: string, updatedAt: string, ownerOrgName?: string | null, isShared: boolean, createdBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, updatedBy?: { __typename?: 'LotteryDealerUserRef', id: string, name: string } | null, shareOrgs: Array<{ __typename?: 'ShareOrg', orgId: string, includeDescendants: boolean }>, abilities: { __typename?: 'LotteryFarmAssociationAbilities', canEdit: boolean } } } };
+
+export type DeleteLotteryFarmAssociationMutationVariables = Exact<{
+  input: DeleteLotteryFarmAssociationInput;
+}>;
+
+
+export type DeleteLotteryFarmAssociationMutation = { __typename?: 'Mutation', deleteLotteryFarmAssociation: { __typename?: 'DeleteLotteryFarmAssociationPayload', success: boolean, deletedId: string } };
+
 export type LotteryInventoryRefFieldsFragment = { __typename?: 'LotteryInventoryRef', id: string, name: string };
 
-export type LotteryInventoryBookFieldsFragment = { __typename?: 'LotteryInventoryBook', id: string, bookKey: string, bookNo: string, gameId: string, gameCode: string, gameName: string, unitPrice: number, standardTickets: number, firstTicketNo: string, lastTicketNo: string, remainingCount: number, unmatchedCount: number, totalCount: number, pendingSkipCount: number, notPurchasedCount: number, requiredSkipCount: number, skippedTicketNos: Array<string>, state: string, wholesaleCustomerName?: string | null, status: string, purchasedAt?: string | null, source: string, openingAt?: string | null, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, holdings: Array<{ __typename?: 'LotteryInventoryHolding', count: number, org: { __typename?: 'LotteryInventoryRef', id: string, name: string } }>, purchaseDealer?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null, openedBy?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null };
+export type LotteryInventoryBookFieldsFragment = { __typename?: 'LotteryInventoryBook', id: string, bookKey: string, bookNo: string, gameId: string, gameCode: string, gameName: string, unitPrice: number, standardTickets: number, firstTicketNo: string, lastTicketNo: string, remainingCount: number, unmatchedCount: number, totalCount: number, pendingSkipCount: number, notPurchasedCount: number, requiredSkipCount: number, skippedTicketNos: Array<string>, state: string, wholesaleCustomerName?: string | null, status: string, discontinuedAt?: string | null, discontinuedState: string, daysToDiscontinued?: number | null, purchasedAt?: string | null, source: string, openingAt?: string | null, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, holdings: Array<{ __typename?: 'LotteryInventoryHolding', count: number, saleEligibility: string, stockedAt?: string | null, stockedDays?: number | null, org: { __typename?: 'LotteryInventoryRef', id: string, name: string } }>, purchaseDealer?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null, openedBy?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null };
 
 export type LotteryInventoryTicketFieldsFragment = { __typename?: 'LotteryInventoryTicket', id: string, ticketNo: string, status: string, locationKind: string, locked: boolean, lockRefType?: string | null, operable: boolean, version: number, unmatched: boolean, openingSold: boolean, cashPoint?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, responsibleOrg?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null };
 
 export type LotteryInventoryPlaceFieldsFragment = { __typename?: 'LotteryInventoryPlace', locationKind: string, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, cashPoint?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null };
 
-export type LotteryInventoryBookDetailFieldsFragment = { __typename?: 'LotteryInventoryBookDetail', countStore: boolean, book: { __typename?: 'LotteryInventoryBook', id: string, bookKey: string, bookNo: string, gameId: string, gameCode: string, gameName: string, unitPrice: number, standardTickets: number, firstTicketNo: string, lastTicketNo: string, remainingCount: number, unmatchedCount: number, totalCount: number, pendingSkipCount: number, notPurchasedCount: number, requiredSkipCount: number, skippedTicketNos: Array<string>, state: string, wholesaleCustomerName?: string | null, status: string, purchasedAt?: string | null, source: string, openingAt?: string | null, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, holdings: Array<{ __typename?: 'LotteryInventoryHolding', count: number, org: { __typename?: 'LotteryInventoryRef', id: string, name: string } }>, purchaseDealer?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null, openedBy?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null }, tickets: Array<{ __typename?: 'LotteryInventoryTicket', id: string, ticketNo: string, status: string, locationKind: string, locked: boolean, lockRefType?: string | null, operable: boolean, version: number, unmatched: boolean, openingSold: boolean, cashPoint?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, responsibleOrg?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null }>, locations: Array<{ __typename?: 'LotteryInventoryLocation', ticketNos: Array<string>, place: { __typename?: 'LotteryInventoryPlace', locationKind: string, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, cashPoint?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null } }>, events: Array<{ __typename?: 'LotteryInventoryEvent', at: string, type: string, reopen: boolean, ticketNos: Array<string>, wholeBook: boolean, refType?: string | null, refId?: string | null, refSerialNo?: string | null, reasonKey?: string | null, reasonNote?: string | null, correctionOfShift?: string | null, customerName?: string | null, voidReasonLabel?: string | null, from?: { __typename?: 'LotteryInventoryPlace', locationKind: string, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, cashPoint?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null } | null, to: { __typename?: 'LotteryInventoryPlace', locationKind: string, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, cashPoint?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null }, by?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null, matchPartner?: { __typename?: 'LotteryInventoryMatchPartner', ticketNo: string, bookNo?: string | null } | null }>, sources: Array<{ __typename?: 'LotteryInventorySource', type: string, refId?: string | null, refSerialNo?: string | null, at?: string | null, ticketNos: Array<string>, wholesaleState?: string | null, customerName?: string | null }>, cost?: { __typename?: 'LotteryInventoryCost', rate: number, cost: number, unitCost: number, batches: Array<{ __typename?: 'LotteryInventoryCostBatch', refId: string, refSerialNo?: string | null, ticketNos: Array<string>, rate: number, cost: number }> } | null, investigation?: { __typename?: 'LotteryInventoryInvestigation', status: string, at?: string | null, refType?: string | null, refSerialNo?: string | null, responsibleOrg?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null } | null, abilities: { __typename?: 'LotteryInventoryBookAbilities', canCorrectSkips: boolean, canMarkSkips: boolean, canSkipNotPurchased: boolean, canRecover: boolean, canScrap: boolean, bookOpened: boolean, canShowCost: boolean, canFixOpening: boolean } };
+export type LotteryInventoryBookDetailFieldsFragment = { __typename?: 'LotteryInventoryBookDetail', countStore: boolean, book: { __typename?: 'LotteryInventoryBook', id: string, bookKey: string, bookNo: string, gameId: string, gameCode: string, gameName: string, unitPrice: number, standardTickets: number, firstTicketNo: string, lastTicketNo: string, remainingCount: number, unmatchedCount: number, totalCount: number, pendingSkipCount: number, notPurchasedCount: number, requiredSkipCount: number, skippedTicketNos: Array<string>, state: string, wholesaleCustomerName?: string | null, status: string, discontinuedAt?: string | null, discontinuedState: string, daysToDiscontinued?: number | null, purchasedAt?: string | null, source: string, openingAt?: string | null, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, holdings: Array<{ __typename?: 'LotteryInventoryHolding', count: number, saleEligibility: string, stockedAt?: string | null, stockedDays?: number | null, org: { __typename?: 'LotteryInventoryRef', id: string, name: string } }>, purchaseDealer?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null, openedBy?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null }, tickets: Array<{ __typename?: 'LotteryInventoryTicket', id: string, ticketNo: string, status: string, locationKind: string, locked: boolean, lockRefType?: string | null, operable: boolean, version: number, unmatched: boolean, openingSold: boolean, cashPoint?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, responsibleOrg?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null }>, locations: Array<{ __typename?: 'LotteryInventoryLocation', ticketNos: Array<string>, place: { __typename?: 'LotteryInventoryPlace', locationKind: string, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, cashPoint?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null } }>, events: Array<{ __typename?: 'LotteryInventoryEvent', at: string, type: string, reopen: boolean, ticketNos: Array<string>, wholeBook: boolean, refType?: string | null, refId?: string | null, refSerialNo?: string | null, reasonKey?: string | null, reasonNote?: string | null, correctionOfShift?: string | null, customerName?: string | null, voidReasonLabel?: string | null, from?: { __typename?: 'LotteryInventoryPlace', locationKind: string, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, cashPoint?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null } | null, to: { __typename?: 'LotteryInventoryPlace', locationKind: string, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, cashPoint?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null }, by?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null, matchPartner?: { __typename?: 'LotteryInventoryMatchPartner', ticketNo: string, bookNo?: string | null } | null }>, sources: Array<{ __typename?: 'LotteryInventorySource', type: string, refId?: string | null, refSerialNo?: string | null, at?: string | null, ticketNos: Array<string>, wholesaleState?: string | null, customerName?: string | null }>, cost?: { __typename?: 'LotteryInventoryCost', rate: number, cost: number, unitCost: number, batches: Array<{ __typename?: 'LotteryInventoryCostBatch', refId: string, refSerialNo?: string | null, ticketNos: Array<string>, rate: number, cost: number }> } | null, investigation?: { __typename?: 'LotteryInventoryInvestigation', status: string, at?: string | null, refType?: string | null, refSerialNo?: string | null, responsibleOrg?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null } | null, abilities: { __typename?: 'LotteryInventoryBookAbilities', canCorrectSkips: boolean, canMarkSkips: boolean, canSkipNotPurchased: boolean, canRecover: boolean, canScrap: boolean, bookOpened: boolean, canShowCost: boolean, canFixOpening: boolean } };
 
 export type LotteryInvestigationRowFieldsFragment = { __typename?: 'LotteryInvestigationRow', bookId: string, bookNo: string, gameCode: string, gameName: string, unitPrice: number, status: string, refType?: string | null, refSerialNo?: string | null, at?: string | null, days?: number | null, cost?: number | null, ticketCount: number, bookSource?: string | null, unmatched: boolean, sourceStocktakeType?: string | null, responsibleOrg?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null, unmatchedBooks: Array<{ __typename?: 'LotteryInvestigationBookTickets', bookId: string, bookNo: string, ticketNos: Array<string> }>, tickets: Array<{ __typename?: 'LotteryInventoryTicket', id: string, ticketNo: string, status: string, locationKind: string, locked: boolean, lockRefType?: string | null, operable: boolean, version: number, unmatched: boolean, openingSold: boolean, cashPoint?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, responsibleOrg?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null }> };
 
@@ -12127,14 +12379,14 @@ export type LotteryInventoryBooksQueryVariables = Exact<{
 }>;
 
 
-export type LotteryInventoryBooksQuery = { __typename?: 'Query', lotteryInventoryBooks: { __typename?: 'LotteryInventoryBooksPayload', totalCount: number, page: number, pageSize: number, items: Array<{ __typename?: 'LotteryInventoryBook', id: string, bookKey: string, bookNo: string, gameId: string, gameCode: string, gameName: string, unitPrice: number, standardTickets: number, firstTicketNo: string, lastTicketNo: string, remainingCount: number, unmatchedCount: number, totalCount: number, pendingSkipCount: number, notPurchasedCount: number, requiredSkipCount: number, skippedTicketNos: Array<string>, state: string, wholesaleCustomerName?: string | null, status: string, purchasedAt?: string | null, source: string, openingAt?: string | null, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, holdings: Array<{ __typename?: 'LotteryInventoryHolding', count: number, org: { __typename?: 'LotteryInventoryRef', id: string, name: string } }>, purchaseDealer?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null, openedBy?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null }> } };
+export type LotteryInventoryBooksQuery = { __typename?: 'Query', lotteryInventoryBooks: { __typename?: 'LotteryInventoryBooksPayload', totalCount: number, page: number, pageSize: number, items: Array<{ __typename?: 'LotteryInventoryBook', id: string, bookKey: string, bookNo: string, gameId: string, gameCode: string, gameName: string, unitPrice: number, standardTickets: number, firstTicketNo: string, lastTicketNo: string, remainingCount: number, unmatchedCount: number, totalCount: number, pendingSkipCount: number, notPurchasedCount: number, requiredSkipCount: number, skippedTicketNos: Array<string>, state: string, wholesaleCustomerName?: string | null, status: string, discontinuedAt?: string | null, discontinuedState: string, daysToDiscontinued?: number | null, purchasedAt?: string | null, source: string, openingAt?: string | null, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, holdings: Array<{ __typename?: 'LotteryInventoryHolding', count: number, saleEligibility: string, stockedAt?: string | null, stockedDays?: number | null, org: { __typename?: 'LotteryInventoryRef', id: string, name: string } }>, purchaseDealer?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null, openedBy?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null }> } };
 
 export type LotteryInventoryBookQueryVariables = Exact<{
   id: Scalars['ID']['input'];
 }>;
 
 
-export type LotteryInventoryBookQuery = { __typename?: 'Query', lotteryInventoryBook: { __typename?: 'LotteryInventoryBookPayload', item: { __typename?: 'LotteryInventoryBookDetail', countStore: boolean, book: { __typename?: 'LotteryInventoryBook', id: string, bookKey: string, bookNo: string, gameId: string, gameCode: string, gameName: string, unitPrice: number, standardTickets: number, firstTicketNo: string, lastTicketNo: string, remainingCount: number, unmatchedCount: number, totalCount: number, pendingSkipCount: number, notPurchasedCount: number, requiredSkipCount: number, skippedTicketNos: Array<string>, state: string, wholesaleCustomerName?: string | null, status: string, purchasedAt?: string | null, source: string, openingAt?: string | null, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, holdings: Array<{ __typename?: 'LotteryInventoryHolding', count: number, org: { __typename?: 'LotteryInventoryRef', id: string, name: string } }>, purchaseDealer?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null, openedBy?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null }, tickets: Array<{ __typename?: 'LotteryInventoryTicket', id: string, ticketNo: string, status: string, locationKind: string, locked: boolean, lockRefType?: string | null, operable: boolean, version: number, unmatched: boolean, openingSold: boolean, cashPoint?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, responsibleOrg?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null }>, locations: Array<{ __typename?: 'LotteryInventoryLocation', ticketNos: Array<string>, place: { __typename?: 'LotteryInventoryPlace', locationKind: string, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, cashPoint?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null } }>, events: Array<{ __typename?: 'LotteryInventoryEvent', at: string, type: string, reopen: boolean, ticketNos: Array<string>, wholeBook: boolean, refType?: string | null, refId?: string | null, refSerialNo?: string | null, reasonKey?: string | null, reasonNote?: string | null, correctionOfShift?: string | null, customerName?: string | null, voidReasonLabel?: string | null, from?: { __typename?: 'LotteryInventoryPlace', locationKind: string, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, cashPoint?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null } | null, to: { __typename?: 'LotteryInventoryPlace', locationKind: string, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, cashPoint?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null }, by?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null, matchPartner?: { __typename?: 'LotteryInventoryMatchPartner', ticketNo: string, bookNo?: string | null } | null }>, sources: Array<{ __typename?: 'LotteryInventorySource', type: string, refId?: string | null, refSerialNo?: string | null, at?: string | null, ticketNos: Array<string>, wholesaleState?: string | null, customerName?: string | null }>, cost?: { __typename?: 'LotteryInventoryCost', rate: number, cost: number, unitCost: number, batches: Array<{ __typename?: 'LotteryInventoryCostBatch', refId: string, refSerialNo?: string | null, ticketNos: Array<string>, rate: number, cost: number }> } | null, investigation?: { __typename?: 'LotteryInventoryInvestigation', status: string, at?: string | null, refType?: string | null, refSerialNo?: string | null, responsibleOrg?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null } | null, abilities: { __typename?: 'LotteryInventoryBookAbilities', canCorrectSkips: boolean, canMarkSkips: boolean, canSkipNotPurchased: boolean, canRecover: boolean, canScrap: boolean, bookOpened: boolean, canShowCost: boolean, canFixOpening: boolean } } } };
+export type LotteryInventoryBookQuery = { __typename?: 'Query', lotteryInventoryBook: { __typename?: 'LotteryInventoryBookPayload', item: { __typename?: 'LotteryInventoryBookDetail', countStore: boolean, book: { __typename?: 'LotteryInventoryBook', id: string, bookKey: string, bookNo: string, gameId: string, gameCode: string, gameName: string, unitPrice: number, standardTickets: number, firstTicketNo: string, lastTicketNo: string, remainingCount: number, unmatchedCount: number, totalCount: number, pendingSkipCount: number, notPurchasedCount: number, requiredSkipCount: number, skippedTicketNos: Array<string>, state: string, wholesaleCustomerName?: string | null, status: string, discontinuedAt?: string | null, discontinuedState: string, daysToDiscontinued?: number | null, purchasedAt?: string | null, source: string, openingAt?: string | null, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, holdings: Array<{ __typename?: 'LotteryInventoryHolding', count: number, saleEligibility: string, stockedAt?: string | null, stockedDays?: number | null, org: { __typename?: 'LotteryInventoryRef', id: string, name: string } }>, purchaseDealer?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null, openedBy?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null }, tickets: Array<{ __typename?: 'LotteryInventoryTicket', id: string, ticketNo: string, status: string, locationKind: string, locked: boolean, lockRefType?: string | null, operable: boolean, version: number, unmatched: boolean, openingSold: boolean, cashPoint?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, responsibleOrg?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null }>, locations: Array<{ __typename?: 'LotteryInventoryLocation', ticketNos: Array<string>, place: { __typename?: 'LotteryInventoryPlace', locationKind: string, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, cashPoint?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null } }>, events: Array<{ __typename?: 'LotteryInventoryEvent', at: string, type: string, reopen: boolean, ticketNos: Array<string>, wholeBook: boolean, refType?: string | null, refId?: string | null, refSerialNo?: string | null, reasonKey?: string | null, reasonNote?: string | null, correctionOfShift?: string | null, customerName?: string | null, voidReasonLabel?: string | null, from?: { __typename?: 'LotteryInventoryPlace', locationKind: string, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, cashPoint?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null } | null, to: { __typename?: 'LotteryInventoryPlace', locationKind: string, org: { __typename?: 'LotteryInventoryRef', id: string, name: string }, cashPoint?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null }, by?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null, matchPartner?: { __typename?: 'LotteryInventoryMatchPartner', ticketNo: string, bookNo?: string | null } | null }>, sources: Array<{ __typename?: 'LotteryInventorySource', type: string, refId?: string | null, refSerialNo?: string | null, at?: string | null, ticketNos: Array<string>, wholesaleState?: string | null, customerName?: string | null }>, cost?: { __typename?: 'LotteryInventoryCost', rate: number, cost: number, unitCost: number, batches: Array<{ __typename?: 'LotteryInventoryCostBatch', refId: string, refSerialNo?: string | null, ticketNos: Array<string>, rate: number, cost: number }> } | null, investigation?: { __typename?: 'LotteryInventoryInvestigation', status: string, at?: string | null, refType?: string | null, refSerialNo?: string | null, responsibleOrg?: { __typename?: 'LotteryInventoryRef', id: string, name: string } | null } | null, abilities: { __typename?: 'LotteryInventoryBookAbilities', canCorrectSkips: boolean, canMarkSkips: boolean, canSkipNotPurchased: boolean, canRecover: boolean, canScrap: boolean, bookOpened: boolean, canShowCost: boolean, canFixOpening: boolean } } } };
 
 export type LotteryTicketLookupQueryVariables = Exact<{
   input: LotteryTicketLookupInput;
@@ -12154,6 +12406,13 @@ export type LotteryAllocationsQueryVariables = Exact<{
 
 
 export type LotteryAllocationsQuery = { __typename?: 'Query', lotteryAllocations: { __typename?: 'LotteryAllocationsPayload', canEdit: boolean, stores: Array<{ __typename?: 'LotteryInventoryRef', id: string, name: string }>, games: Array<{ __typename?: 'LotteryInventoryGame', id: string, gameCode: string, name: string }>, cells: Array<{ __typename?: 'LotteryAllocationCell', orgId: string, gameId: string, plannedBooks?: number | null, note?: string | null, givenBooks: number, givenExtraTickets: number }> } };
+
+export type LotteryInventoryGameStatsQueryVariables = Exact<{
+  input: LotteryInventoryGameStatsInput;
+}>;
+
+
+export type LotteryInventoryGameStatsQuery = { __typename?: 'Query', lotteryInventoryGameStats: { __typename?: 'LotteryInventoryGameStatsPayload', orgName?: string | null, remaining: number, total: number, faceAmount: number, cost?: number | null, items: Array<{ __typename?: 'LotteryInventoryGameStatsRow', gameId: string, gameCode: string, gameName: string, unitPrice: number, bookCount: number, remaining: number, total: number, faceAmount: number, cost?: number | null }> } };
 
 export type LotteryStockOverviewQueryVariables = Exact<{
   input: LotteryStockOverviewInput;
@@ -12269,35 +12528,35 @@ export type CancelLotteryCountModeConversionMutationVariables = Exact<{
 
 export type CancelLotteryCountModeConversionMutation = { __typename?: 'Mutation', cancelLotteryCountModeConversion: { __typename?: 'LotterySettingMutationPayload', settings: { __typename?: 'LotterySettingsPayload', orgId: string, orgName: string, isTenantTop: boolean, isStore: boolean, canEdit: boolean, items: Array<{ __typename?: 'LotterySetting', key: string, options: Array<string>, effective: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null }, parent?: { __typename?: 'LotterySettingValue', option: string, source: string, sourceOrgName?: string | null } | null }>, storeCountMode?: { __typename?: 'LotteryStoreCountMode', mode: string, since?: string | null, lastRenumberAt?: string | null, canCancelConversion: boolean } | null } } };
 
-export type LotteryGameFieldsFragment = { __typename?: 'LotteryGame', id: string, gameCode: string, name: string, unitPrice: number, ticketsPerBook: number, bookPrice: number, defaultRate: number, color?: string | null, status: string, launchedAt?: string | null, discontinuedAt?: string | null, claimDeadline?: string | null, note?: string | null, inUse: boolean, createdAt: string, updatedAt: string, abilities: { __typename?: 'LotteryGameAbilities', canEdit: boolean, canDelete: boolean } };
+export type LotteryGameFieldsFragment = { __typename?: 'LotteryGame', id: string, gameCode: string, name: string, unitPrice: number, ticketsPerBook: number, bookPrice: number, defaultRate: number, color?: string | null, status: string, launchedAt?: string | null, discontinuedAt?: string | null, discontinuedState: string, daysToDiscontinued?: number | null, claimDeadline?: string | null, note?: string | null, inUse: boolean, createdAt: string, updatedAt: string, abilities: { __typename?: 'LotteryGameAbilities', canEdit: boolean, canDelete: boolean } };
 
 export type LotteryGamesQueryVariables = Exact<{
   input: LotteryGamesInput;
 }>;
 
 
-export type LotteryGamesQuery = { __typename?: 'Query', lotteryGames: { __typename?: 'LotteryGamesPayload', totalCount: number, page: number, pageSize: number, items: Array<{ __typename?: 'LotteryGame', id: string, gameCode: string, name: string, unitPrice: number, ticketsPerBook: number, bookPrice: number, defaultRate: number, color?: string | null, status: string, launchedAt?: string | null, discontinuedAt?: string | null, claimDeadline?: string | null, note?: string | null, inUse: boolean, createdAt: string, updatedAt: string, abilities: { __typename?: 'LotteryGameAbilities', canEdit: boolean, canDelete: boolean } }> } };
+export type LotteryGamesQuery = { __typename?: 'Query', lotteryGames: { __typename?: 'LotteryGamesPayload', totalCount: number, page: number, pageSize: number, items: Array<{ __typename?: 'LotteryGame', id: string, gameCode: string, name: string, unitPrice: number, ticketsPerBook: number, bookPrice: number, defaultRate: number, color?: string | null, status: string, launchedAt?: string | null, discontinuedAt?: string | null, discontinuedState: string, daysToDiscontinued?: number | null, claimDeadline?: string | null, note?: string | null, inUse: boolean, createdAt: string, updatedAt: string, abilities: { __typename?: 'LotteryGameAbilities', canEdit: boolean, canDelete: boolean } }> } };
 
 export type LotteryGameQueryVariables = Exact<{
   id: Scalars['ID']['input'];
 }>;
 
 
-export type LotteryGameQuery = { __typename?: 'Query', lotteryGame: { __typename?: 'LotteryGamePayload', item: { __typename?: 'LotteryGame', id: string, gameCode: string, name: string, unitPrice: number, ticketsPerBook: number, bookPrice: number, defaultRate: number, color?: string | null, status: string, launchedAt?: string | null, discontinuedAt?: string | null, claimDeadline?: string | null, note?: string | null, inUse: boolean, createdAt: string, updatedAt: string, abilities: { __typename?: 'LotteryGameAbilities', canEdit: boolean, canDelete: boolean } } } };
+export type LotteryGameQuery = { __typename?: 'Query', lotteryGame: { __typename?: 'LotteryGamePayload', item: { __typename?: 'LotteryGame', id: string, gameCode: string, name: string, unitPrice: number, ticketsPerBook: number, bookPrice: number, defaultRate: number, color?: string | null, status: string, launchedAt?: string | null, discontinuedAt?: string | null, discontinuedState: string, daysToDiscontinued?: number | null, claimDeadline?: string | null, note?: string | null, inUse: boolean, createdAt: string, updatedAt: string, abilities: { __typename?: 'LotteryGameAbilities', canEdit: boolean, canDelete: boolean } } } };
 
 export type CreateLotteryGameMutationVariables = Exact<{
   input: CreateLotteryGameInput;
 }>;
 
 
-export type CreateLotteryGameMutation = { __typename?: 'Mutation', createLotteryGame: { __typename?: 'LotteryGamePayload', item: { __typename?: 'LotteryGame', id: string, gameCode: string, name: string, unitPrice: number, ticketsPerBook: number, bookPrice: number, defaultRate: number, color?: string | null, status: string, launchedAt?: string | null, discontinuedAt?: string | null, claimDeadline?: string | null, note?: string | null, inUse: boolean, createdAt: string, updatedAt: string, abilities: { __typename?: 'LotteryGameAbilities', canEdit: boolean, canDelete: boolean } } } };
+export type CreateLotteryGameMutation = { __typename?: 'Mutation', createLotteryGame: { __typename?: 'LotteryGamePayload', item: { __typename?: 'LotteryGame', id: string, gameCode: string, name: string, unitPrice: number, ticketsPerBook: number, bookPrice: number, defaultRate: number, color?: string | null, status: string, launchedAt?: string | null, discontinuedAt?: string | null, discontinuedState: string, daysToDiscontinued?: number | null, claimDeadline?: string | null, note?: string | null, inUse: boolean, createdAt: string, updatedAt: string, abilities: { __typename?: 'LotteryGameAbilities', canEdit: boolean, canDelete: boolean } } } };
 
 export type UpdateLotteryGameMutationVariables = Exact<{
   input: UpdateLotteryGameInput;
 }>;
 
 
-export type UpdateLotteryGameMutation = { __typename?: 'Mutation', updateLotteryGame: { __typename?: 'LotteryGamePayload', item: { __typename?: 'LotteryGame', id: string, gameCode: string, name: string, unitPrice: number, ticketsPerBook: number, bookPrice: number, defaultRate: number, color?: string | null, status: string, launchedAt?: string | null, discontinuedAt?: string | null, claimDeadline?: string | null, note?: string | null, inUse: boolean, createdAt: string, updatedAt: string, abilities: { __typename?: 'LotteryGameAbilities', canEdit: boolean, canDelete: boolean } } } };
+export type UpdateLotteryGameMutation = { __typename?: 'Mutation', updateLotteryGame: { __typename?: 'LotteryGamePayload', item: { __typename?: 'LotteryGame', id: string, gameCode: string, name: string, unitPrice: number, ticketsPerBook: number, bookPrice: number, defaultRate: number, color?: string | null, status: string, launchedAt?: string | null, discontinuedAt?: string | null, discontinuedState: string, daysToDiscontinued?: number | null, claimDeadline?: string | null, note?: string | null, inUse: boolean, createdAt: string, updatedAt: string, abilities: { __typename?: 'LotteryGameAbilities', canEdit: boolean, canDelete: boolean } } } };
 
 export type DeleteLotteryGameMutationVariables = Exact<{
   input: DeleteLotteryGameInput;
@@ -12358,6 +12617,18 @@ export type CreateLotteryOpeningBookMutationVariables = Exact<{
 
 
 export type CreateLotteryOpeningBookMutation = { __typename?: 'Mutation', createLotteryOpeningBook: { __typename?: 'LotteryOpeningBookPayload', bookId: string, count: number } };
+
+export type LotteryOpeningDealerOptionsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type LotteryOpeningDealerOptionsQuery = { __typename?: 'Query', lotteryOpeningDealerOptions: Array<{ __typename?: 'LotteryInventoryRef', id: string, name: string }> };
+
+export type UpdateLotteryOpeningBookPurchaseMutationVariables = Exact<{
+  input: UpdateLotteryOpeningBookPurchaseInput;
+}>;
+
+
+export type UpdateLotteryOpeningBookPurchaseMutation = { __typename?: 'Mutation', updateLotteryOpeningBookPurchase: { __typename?: 'LotteryOpeningBookPayload', bookId: string, count: number } };
 
 export type VoidLotteryOpeningBookMutationVariables = Exact<{
   bookId: Scalars['ID']['input'];
@@ -12865,7 +13136,7 @@ export type LotteryStoreCounterScanQuery = { __typename?: 'Query', lotteryStoreC
 
 export type LotteryStoreShiftFieldsFragment = { __typename?: 'LotteryStoreShift', id: string, openedAt: string, isMine: boolean, openingFloat: number, expectedCash: number, soldCount: number, soldAmount: number, unmatchedEntry: boolean, cashPoint: { __typename?: 'LotteryAccountsRef', id: string, name: string }, openedBy: { __typename?: 'LotteryAccountsRef', id: string, name: string } };
 
-export type LotteryStoreBoardBookFieldsFragment = { __typename?: 'LotteryStoreBoardBook', bookId: string, gameId: string, gameCode: string, gameName: string, color?: string | null, unitPrice: number, bookNo: string, remaining: number, total: number, soldToday: number, isLowStock: boolean };
+export type LotteryStoreBoardBookFieldsFragment = { __typename?: 'LotteryStoreBoardBook', bookId: string, gameId: string, gameCode: string, gameName: string, color?: string | null, unitPrice: number, bookNo: string, remaining: number, total: number, soldToday: number, isLowStock: boolean, purchaseDealerName?: string | null, saleEligibility: string };
 
 export type LotteryStoreEntryOptionFieldsFragment = { __typename?: 'LotteryStoreEntryOption', id: string, startAt: string, endAt: string, shortName?: string | null, hasStartPunch: boolean, tasks: Array<{ __typename?: 'LotteryStoreEntryTask', role: string, taskKey: string, positionKey: string }>, snapshot?: { __typename?: 'LotteryStoreEntryTask', role: string, taskKey: string, positionKey: string } | null };
 
@@ -12876,7 +13147,7 @@ export type LotteryStoreBoardQueryVariables = Exact<{
 }>;
 
 
-export type LotteryStoreBoardQuery = { __typename?: 'Query', lotteryStoreBoard: { __typename?: 'LotteryStoreBoardPayload', item: { __typename?: 'LotteryStoreBoard', vaultExpected: number, countMode: string, org: { __typename?: 'LotteryAccountsRef', id: string, name: string }, cashPoints: Array<{ __typename?: 'LotteryStoreCashPoint', id: string, name: string, positionKey: string, shift?: { __typename?: 'LotteryStoreShift', id: string, openedAt: string, isMine: boolean, openingFloat: number, expectedCash: number, soldCount: number, soldAmount: number, unmatchedEntry: boolean, cashPoint: { __typename?: 'LotteryAccountsRef', id: string, name: string }, openedBy: { __typename?: 'LotteryAccountsRef', id: string, name: string } } | null, books: Array<{ __typename?: 'LotteryStoreBoardBook', bookId: string, gameId: string, gameCode: string, gameName: string, color?: string | null, unitPrice: number, bookNo: string, remaining: number, total: number, soldToday: number, isLowStock: boolean }>, gameTotals: Array<{ __typename?: 'LotteryStoreGameTotal', gameId: string, gameCode: string, gameName: string, remaining: number, bookCount: number }> }>, myOpenShifts: Array<{ __typename?: 'LotteryStoreShift', id: string, openedAt: string, isMine: boolean, openingFloat: number, expectedCash: number, soldCount: number, soldAmount: number, unmatchedEntry: boolean, cashPoint: { __typename?: 'LotteryAccountsRef', id: string, name: string }, openedBy: { __typename?: 'LotteryAccountsRef', id: string, name: string } }>, movePauses: Array<{ __typename?: 'LotteryStoreMovePause', gameId?: string | null }>, renumber?: { __typename?: 'LotteryStoreRenumber', due: boolean, lastRenumberAt?: string | null } | null } } };
+export type LotteryStoreBoardQuery = { __typename?: 'Query', lotteryStoreBoard: { __typename?: 'LotteryStoreBoardPayload', item: { __typename?: 'LotteryStoreBoard', vaultExpected: number, countMode: string, org: { __typename?: 'LotteryAccountsRef', id: string, name: string }, cashPoints: Array<{ __typename?: 'LotteryStoreCashPoint', id: string, name: string, positionKey: string, shift?: { __typename?: 'LotteryStoreShift', id: string, openedAt: string, isMine: boolean, openingFloat: number, expectedCash: number, soldCount: number, soldAmount: number, unmatchedEntry: boolean, cashPoint: { __typename?: 'LotteryAccountsRef', id: string, name: string }, openedBy: { __typename?: 'LotteryAccountsRef', id: string, name: string } } | null, books: Array<{ __typename?: 'LotteryStoreBoardBook', bookId: string, gameId: string, gameCode: string, gameName: string, color?: string | null, unitPrice: number, bookNo: string, remaining: number, total: number, soldToday: number, isLowStock: boolean, purchaseDealerName?: string | null, saleEligibility: string }>, gameTotals: Array<{ __typename?: 'LotteryStoreGameTotal', gameId: string, gameCode: string, gameName: string, remaining: number, bookCount: number }> }>, myOpenShifts: Array<{ __typename?: 'LotteryStoreShift', id: string, openedAt: string, isMine: boolean, openingFloat: number, expectedCash: number, soldCount: number, soldAmount: number, unmatchedEntry: boolean, cashPoint: { __typename?: 'LotteryAccountsRef', id: string, name: string }, openedBy: { __typename?: 'LotteryAccountsRef', id: string, name: string } }>, movePauses: Array<{ __typename?: 'LotteryStoreMovePause', gameId?: string | null }>, renumber?: { __typename?: 'LotteryStoreRenumber', due: boolean, lastRenumberAt?: string | null } | null } } };
 
 export type LotteryStoreOpenShiftFormQueryVariables = Exact<{
   cashPointId: Scalars['ID']['input'];
@@ -13084,7 +13355,7 @@ export type ScheduleAttendanceExportQueryVariables = Exact<{
 }>;
 
 
-export type ScheduleAttendanceExportQuery = { __typename?: 'Query', scheduleAttendanceExport: { __typename?: 'ScheduleAttendanceExportPayload', month: string, sheets: Array<{ __typename?: 'ScheduleAttendanceExportSheet', orgId: string, orgName: string, rows: Array<{ __typename?: 'ScheduleAttendanceRow', entryId: string, userId: string, userName: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, clockIn?: string | null, clockOut?: string | null, status: string, lateMinutes: number, earlyLeaveMinutes: number, workedMinutes?: number | null, scheduledMinutes: number, missing: Array<string>, specialDayName?: string | null, specialDayCategory?: string | null, hasMakeup: boolean, punches: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean }> }> }> } };
+export type ScheduleAttendanceExportQuery = { __typename?: 'Query', scheduleAttendanceExport: { __typename?: 'ScheduleAttendanceExportPayload', orgs: Array<{ __typename?: 'ScheduleAttendanceExportOrg', orgId: string, orgName: string, isSupport: boolean, rows: Array<{ __typename?: 'ScheduleAttendanceRow', entryId: string, userId: string, userName: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, clockIn?: string | null, clockOut?: string | null, status: string, lateMinutes: number, earlyLeaveMinutes: number, workedMinutes?: number | null, scheduledMinutes: number, missing: Array<string>, specialDayName?: string | null, specialDayCategory?: string | null, hasMakeup: boolean, punches: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean }> }> }> } };
 
 export type ScheduleAttendancePunchEntryOptionsQueryVariables = Exact<{
   punchId: Scalars['ID']['input'];
@@ -14388,6 +14659,12 @@ export const LotteryDealerFieldsFragmentDoc = `
   coSalesDealer {
     ...LotteryDealerRefFields
   }
+  farmAssociation {
+    id
+    name
+    phone
+    status
+  }
   agents {
     ...LotteryDealerContactRefFields
   }
@@ -14520,6 +14797,36 @@ export const LotteryWholesaleCustomerFieldsFragmentDoc = `
   }
 }
     `;
+export const LotteryFarmAssociationFieldsFragmentDoc = `
+    fragment LotteryFarmAssociationFields on LotteryFarmAssociation {
+  id
+  name
+  address
+  phone
+  status
+  note
+  boundDealerCount
+  createdBy {
+    id
+    name
+  }
+  createdAt
+  updatedAt
+  updatedBy {
+    id
+    name
+  }
+  ownerOrgName
+  shareOrgs {
+    orgId
+    includeDescendants
+  }
+  isShared
+  abilities {
+    canEdit
+  }
+}
+    `;
 export const LotteryInventoryRefFieldsFragmentDoc = `
     fragment LotteryInventoryRefFields on LotteryInventoryRef {
   id
@@ -14546,6 +14853,9 @@ export const LotteryInventoryBookFieldsFragmentDoc = `
       ...LotteryInventoryRefFields
     }
     count
+    saleEligibility
+    stockedAt
+    stockedDays
   }
   remainingCount
   unmatchedCount
@@ -14557,6 +14867,9 @@ export const LotteryInventoryBookFieldsFragmentDoc = `
   state
   wholesaleCustomerName
   status
+  discontinuedAt
+  discontinuedState
+  daysToDiscontinued
   purchasedAt
   purchaseDealer {
     ...LotteryInventoryRefFields
@@ -14791,6 +15104,8 @@ export const LotteryGameFieldsFragmentDoc = `
   status
   launchedAt
   discontinuedAt
+  discontinuedState
+  daysToDiscontinued
   claimDeadline
   note
   inUse
@@ -15316,6 +15631,8 @@ export const LotteryStoreBoardBookFieldsFragmentDoc = `
   total
   soldToday
   isLowStock
+  purchaseDealerName
+  saleEligibility
 }
     `;
 export const LotteryStoreEntryOptionFieldsFragmentDoc = `
@@ -24003,6 +24320,200 @@ export const useDeleteLotteryWholesaleCustomerMutation = <
 
 useDeleteLotteryWholesaleCustomerMutation.fetcher = (client: GraphQLClient, variables: DeleteLotteryWholesaleCustomerMutationVariables, headers?: RequestInit['headers']) => fetcher<DeleteLotteryWholesaleCustomerMutation, DeleteLotteryWholesaleCustomerMutationVariables>(client, DeleteLotteryWholesaleCustomerDocument, variables, headers);
 
+export const LotteryFarmAssociationsDocument = `
+    query LotteryFarmAssociations($input: LotteryFarmAssociationsInput!) {
+  lotteryFarmAssociations(input: $input) {
+    items {
+      ...LotteryFarmAssociationFields
+    }
+    totalCount
+    page
+    pageSize
+  }
+}
+    ${LotteryFarmAssociationFieldsFragmentDoc}`;
+
+export const useLotteryFarmAssociationsQuery = <
+      TData = LotteryFarmAssociationsQuery,
+      TError = unknown
+    >(
+      client: GraphQLClient,
+      variables: LotteryFarmAssociationsQueryVariables,
+      options?: Omit<UseQueryOptions<LotteryFarmAssociationsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<LotteryFarmAssociationsQuery, TError, TData>['queryKey'] },
+      headers?: RequestInit['headers']
+    ) => {
+    
+    return useQuery<LotteryFarmAssociationsQuery, TError, TData>(
+      {
+    queryKey: ['LotteryFarmAssociations', variables],
+    queryFn: fetcher<LotteryFarmAssociationsQuery, LotteryFarmAssociationsQueryVariables>(client, LotteryFarmAssociationsDocument, variables, headers),
+    ...options
+  }
+    )};
+
+useLotteryFarmAssociationsQuery.getKey = (variables: LotteryFarmAssociationsQueryVariables) => ['LotteryFarmAssociations', variables];
+
+
+useLotteryFarmAssociationsQuery.fetcher = (client: GraphQLClient, variables: LotteryFarmAssociationsQueryVariables, headers?: RequestInit['headers']) => fetcher<LotteryFarmAssociationsQuery, LotteryFarmAssociationsQueryVariables>(client, LotteryFarmAssociationsDocument, variables, headers);
+
+export const LotteryFarmAssociationDocument = `
+    query LotteryFarmAssociation($id: ID!) {
+  lotteryFarmAssociation(id: $id) {
+    item {
+      ...LotteryFarmAssociationFields
+    }
+  }
+}
+    ${LotteryFarmAssociationFieldsFragmentDoc}`;
+
+export const useLotteryFarmAssociationQuery = <
+      TData = LotteryFarmAssociationQuery,
+      TError = unknown
+    >(
+      client: GraphQLClient,
+      variables: LotteryFarmAssociationQueryVariables,
+      options?: Omit<UseQueryOptions<LotteryFarmAssociationQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<LotteryFarmAssociationQuery, TError, TData>['queryKey'] },
+      headers?: RequestInit['headers']
+    ) => {
+    
+    return useQuery<LotteryFarmAssociationQuery, TError, TData>(
+      {
+    queryKey: ['LotteryFarmAssociation', variables],
+    queryFn: fetcher<LotteryFarmAssociationQuery, LotteryFarmAssociationQueryVariables>(client, LotteryFarmAssociationDocument, variables, headers),
+    ...options
+  }
+    )};
+
+useLotteryFarmAssociationQuery.getKey = (variables: LotteryFarmAssociationQueryVariables) => ['LotteryFarmAssociation', variables];
+
+
+useLotteryFarmAssociationQuery.fetcher = (client: GraphQLClient, variables: LotteryFarmAssociationQueryVariables, headers?: RequestInit['headers']) => fetcher<LotteryFarmAssociationQuery, LotteryFarmAssociationQueryVariables>(client, LotteryFarmAssociationDocument, variables, headers);
+
+export const LotteryFarmAssociationSameNamesDocument = `
+    query LotteryFarmAssociationSameNames($input: LotteryFarmAssociationSameNamesInput!) {
+  lotteryFarmAssociationSameNames(input: $input) {
+    items {
+      id
+      name
+      phone
+    }
+    totalCount
+  }
+}
+    `;
+
+export const useLotteryFarmAssociationSameNamesQuery = <
+      TData = LotteryFarmAssociationSameNamesQuery,
+      TError = unknown
+    >(
+      client: GraphQLClient,
+      variables: LotteryFarmAssociationSameNamesQueryVariables,
+      options?: Omit<UseQueryOptions<LotteryFarmAssociationSameNamesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<LotteryFarmAssociationSameNamesQuery, TError, TData>['queryKey'] },
+      headers?: RequestInit['headers']
+    ) => {
+    
+    return useQuery<LotteryFarmAssociationSameNamesQuery, TError, TData>(
+      {
+    queryKey: ['LotteryFarmAssociationSameNames', variables],
+    queryFn: fetcher<LotteryFarmAssociationSameNamesQuery, LotteryFarmAssociationSameNamesQueryVariables>(client, LotteryFarmAssociationSameNamesDocument, variables, headers),
+    ...options
+  }
+    )};
+
+useLotteryFarmAssociationSameNamesQuery.getKey = (variables: LotteryFarmAssociationSameNamesQueryVariables) => ['LotteryFarmAssociationSameNames', variables];
+
+
+useLotteryFarmAssociationSameNamesQuery.fetcher = (client: GraphQLClient, variables: LotteryFarmAssociationSameNamesQueryVariables, headers?: RequestInit['headers']) => fetcher<LotteryFarmAssociationSameNamesQuery, LotteryFarmAssociationSameNamesQueryVariables>(client, LotteryFarmAssociationSameNamesDocument, variables, headers);
+
+export const CreateLotteryFarmAssociationDocument = `
+    mutation CreateLotteryFarmAssociation($input: CreateLotteryFarmAssociationInput!) {
+  createLotteryFarmAssociation(input: $input) {
+    item {
+      ...LotteryFarmAssociationFields
+    }
+  }
+}
+    ${LotteryFarmAssociationFieldsFragmentDoc}`;
+
+export const useCreateLotteryFarmAssociationMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(
+      client: GraphQLClient,
+      options?: UseMutationOptions<CreateLotteryFarmAssociationMutation, TError, CreateLotteryFarmAssociationMutationVariables, TContext>,
+      headers?: RequestInit['headers']
+    ) => {
+    
+    return useMutation<CreateLotteryFarmAssociationMutation, TError, CreateLotteryFarmAssociationMutationVariables, TContext>(
+      {
+    mutationKey: ['CreateLotteryFarmAssociation'],
+    mutationFn: (variables?: CreateLotteryFarmAssociationMutationVariables) => fetcher<CreateLotteryFarmAssociationMutation, CreateLotteryFarmAssociationMutationVariables>(client, CreateLotteryFarmAssociationDocument, variables, headers)(),
+    ...options
+  }
+    )};
+
+
+useCreateLotteryFarmAssociationMutation.fetcher = (client: GraphQLClient, variables: CreateLotteryFarmAssociationMutationVariables, headers?: RequestInit['headers']) => fetcher<CreateLotteryFarmAssociationMutation, CreateLotteryFarmAssociationMutationVariables>(client, CreateLotteryFarmAssociationDocument, variables, headers);
+
+export const UpdateLotteryFarmAssociationDocument = `
+    mutation UpdateLotteryFarmAssociation($input: UpdateLotteryFarmAssociationInput!) {
+  updateLotteryFarmAssociation(input: $input) {
+    item {
+      ...LotteryFarmAssociationFields
+    }
+  }
+}
+    ${LotteryFarmAssociationFieldsFragmentDoc}`;
+
+export const useUpdateLotteryFarmAssociationMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(
+      client: GraphQLClient,
+      options?: UseMutationOptions<UpdateLotteryFarmAssociationMutation, TError, UpdateLotteryFarmAssociationMutationVariables, TContext>,
+      headers?: RequestInit['headers']
+    ) => {
+    
+    return useMutation<UpdateLotteryFarmAssociationMutation, TError, UpdateLotteryFarmAssociationMutationVariables, TContext>(
+      {
+    mutationKey: ['UpdateLotteryFarmAssociation'],
+    mutationFn: (variables?: UpdateLotteryFarmAssociationMutationVariables) => fetcher<UpdateLotteryFarmAssociationMutation, UpdateLotteryFarmAssociationMutationVariables>(client, UpdateLotteryFarmAssociationDocument, variables, headers)(),
+    ...options
+  }
+    )};
+
+
+useUpdateLotteryFarmAssociationMutation.fetcher = (client: GraphQLClient, variables: UpdateLotteryFarmAssociationMutationVariables, headers?: RequestInit['headers']) => fetcher<UpdateLotteryFarmAssociationMutation, UpdateLotteryFarmAssociationMutationVariables>(client, UpdateLotteryFarmAssociationDocument, variables, headers);
+
+export const DeleteLotteryFarmAssociationDocument = `
+    mutation DeleteLotteryFarmAssociation($input: DeleteLotteryFarmAssociationInput!) {
+  deleteLotteryFarmAssociation(input: $input) {
+    success
+    deletedId
+  }
+}
+    `;
+
+export const useDeleteLotteryFarmAssociationMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(
+      client: GraphQLClient,
+      options?: UseMutationOptions<DeleteLotteryFarmAssociationMutation, TError, DeleteLotteryFarmAssociationMutationVariables, TContext>,
+      headers?: RequestInit['headers']
+    ) => {
+    
+    return useMutation<DeleteLotteryFarmAssociationMutation, TError, DeleteLotteryFarmAssociationMutationVariables, TContext>(
+      {
+    mutationKey: ['DeleteLotteryFarmAssociation'],
+    mutationFn: (variables?: DeleteLotteryFarmAssociationMutationVariables) => fetcher<DeleteLotteryFarmAssociationMutation, DeleteLotteryFarmAssociationMutationVariables>(client, DeleteLotteryFarmAssociationDocument, variables, headers)(),
+    ...options
+  }
+    )};
+
+
+useDeleteLotteryFarmAssociationMutation.fetcher = (client: GraphQLClient, variables: DeleteLotteryFarmAssociationMutationVariables, headers?: RequestInit['headers']) => fetcher<DeleteLotteryFarmAssociationMutation, DeleteLotteryFarmAssociationMutationVariables>(client, DeleteLotteryFarmAssociationDocument, variables, headers);
+
 export const LotteryInventoryBooksDocument = `
     query LotteryInventoryBooks($input: LotteryInventoryBooksInput!) {
   lotteryInventoryBooks(input: $input) {
@@ -24189,6 +24700,52 @@ useLotteryAllocationsQuery.getKey = (variables: LotteryAllocationsQueryVariables
 
 
 useLotteryAllocationsQuery.fetcher = (client: GraphQLClient, variables: LotteryAllocationsQueryVariables, headers?: RequestInit['headers']) => fetcher<LotteryAllocationsQuery, LotteryAllocationsQueryVariables>(client, LotteryAllocationsDocument, variables, headers);
+
+export const LotteryInventoryGameStatsDocument = `
+    query LotteryInventoryGameStats($input: LotteryInventoryGameStatsInput!) {
+  lotteryInventoryGameStats(input: $input) {
+    orgName
+    items {
+      gameId
+      gameCode
+      gameName
+      unitPrice
+      bookCount
+      remaining
+      total
+      faceAmount
+      cost
+    }
+    remaining
+    total
+    faceAmount
+    cost
+  }
+}
+    `;
+
+export const useLotteryInventoryGameStatsQuery = <
+      TData = LotteryInventoryGameStatsQuery,
+      TError = unknown
+    >(
+      client: GraphQLClient,
+      variables: LotteryInventoryGameStatsQueryVariables,
+      options?: Omit<UseQueryOptions<LotteryInventoryGameStatsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<LotteryInventoryGameStatsQuery, TError, TData>['queryKey'] },
+      headers?: RequestInit['headers']
+    ) => {
+    
+    return useQuery<LotteryInventoryGameStatsQuery, TError, TData>(
+      {
+    queryKey: ['LotteryInventoryGameStats', variables],
+    queryFn: fetcher<LotteryInventoryGameStatsQuery, LotteryInventoryGameStatsQueryVariables>(client, LotteryInventoryGameStatsDocument, variables, headers),
+    ...options
+  }
+    )};
+
+useLotteryInventoryGameStatsQuery.getKey = (variables: LotteryInventoryGameStatsQueryVariables) => ['LotteryInventoryGameStats', variables];
+
+
+useLotteryInventoryGameStatsQuery.fetcher = (client: GraphQLClient, variables: LotteryInventoryGameStatsQueryVariables, headers?: RequestInit['headers']) => fetcher<LotteryInventoryGameStatsQuery, LotteryInventoryGameStatsQueryVariables>(client, LotteryInventoryGameStatsDocument, variables, headers);
 
 export const LotteryStockOverviewDocument = `
     query LotteryStockOverview($input: LotteryStockOverviewInput!) {
@@ -25129,6 +25686,67 @@ export const useCreateLotteryOpeningBookMutation = <
 
 
 useCreateLotteryOpeningBookMutation.fetcher = (client: GraphQLClient, variables: CreateLotteryOpeningBookMutationVariables, headers?: RequestInit['headers']) => fetcher<CreateLotteryOpeningBookMutation, CreateLotteryOpeningBookMutationVariables>(client, CreateLotteryOpeningBookDocument, variables, headers);
+
+export const LotteryOpeningDealerOptionsDocument = `
+    query LotteryOpeningDealerOptions {
+  lotteryOpeningDealerOptions {
+    id
+    name
+  }
+}
+    `;
+
+export const useLotteryOpeningDealerOptionsQuery = <
+      TData = LotteryOpeningDealerOptionsQuery,
+      TError = unknown
+    >(
+      client: GraphQLClient,
+      variables?: LotteryOpeningDealerOptionsQueryVariables,
+      options?: Omit<UseQueryOptions<LotteryOpeningDealerOptionsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<LotteryOpeningDealerOptionsQuery, TError, TData>['queryKey'] },
+      headers?: RequestInit['headers']
+    ) => {
+    
+    return useQuery<LotteryOpeningDealerOptionsQuery, TError, TData>(
+      {
+    queryKey: variables === undefined ? ['LotteryOpeningDealerOptions'] : ['LotteryOpeningDealerOptions', variables],
+    queryFn: fetcher<LotteryOpeningDealerOptionsQuery, LotteryOpeningDealerOptionsQueryVariables>(client, LotteryOpeningDealerOptionsDocument, variables, headers),
+    ...options
+  }
+    )};
+
+useLotteryOpeningDealerOptionsQuery.getKey = (variables?: LotteryOpeningDealerOptionsQueryVariables) => variables === undefined ? ['LotteryOpeningDealerOptions'] : ['LotteryOpeningDealerOptions', variables];
+
+
+useLotteryOpeningDealerOptionsQuery.fetcher = (client: GraphQLClient, variables?: LotteryOpeningDealerOptionsQueryVariables, headers?: RequestInit['headers']) => fetcher<LotteryOpeningDealerOptionsQuery, LotteryOpeningDealerOptionsQueryVariables>(client, LotteryOpeningDealerOptionsDocument, variables, headers);
+
+export const UpdateLotteryOpeningBookPurchaseDocument = `
+    mutation UpdateLotteryOpeningBookPurchase($input: UpdateLotteryOpeningBookPurchaseInput!) {
+  updateLotteryOpeningBookPurchase(input: $input) {
+    bookId
+    count
+  }
+}
+    `;
+
+export const useUpdateLotteryOpeningBookPurchaseMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(
+      client: GraphQLClient,
+      options?: UseMutationOptions<UpdateLotteryOpeningBookPurchaseMutation, TError, UpdateLotteryOpeningBookPurchaseMutationVariables, TContext>,
+      headers?: RequestInit['headers']
+    ) => {
+    
+    return useMutation<UpdateLotteryOpeningBookPurchaseMutation, TError, UpdateLotteryOpeningBookPurchaseMutationVariables, TContext>(
+      {
+    mutationKey: ['UpdateLotteryOpeningBookPurchase'],
+    mutationFn: (variables?: UpdateLotteryOpeningBookPurchaseMutationVariables) => fetcher<UpdateLotteryOpeningBookPurchaseMutation, UpdateLotteryOpeningBookPurchaseMutationVariables>(client, UpdateLotteryOpeningBookPurchaseDocument, variables, headers)(),
+    ...options
+  }
+    )};
+
+
+useUpdateLotteryOpeningBookPurchaseMutation.fetcher = (client: GraphQLClient, variables: UpdateLotteryOpeningBookPurchaseMutationVariables, headers?: RequestInit['headers']) => fetcher<UpdateLotteryOpeningBookPurchaseMutation, UpdateLotteryOpeningBookPurchaseMutationVariables>(client, UpdateLotteryOpeningBookPurchaseDocument, variables, headers);
 
 export const VoidLotteryOpeningBookDocument = `
     mutation VoidLotteryOpeningBook($bookId: ID!) {
@@ -28911,10 +29529,10 @@ useScheduleAttendanceByStoreQuery.fetcher = (client: GraphQLClient, variables: S
 export const ScheduleAttendanceExportDocument = `
     query ScheduleAttendanceExport($input: ScheduleAttendanceExportInput!) {
   scheduleAttendanceExport(input: $input) {
-    month
-    sheets {
+    orgs {
       orgId
       orgName
+      isSupport
       rows {
         ...ScheduleAttendanceRowFields
       }
