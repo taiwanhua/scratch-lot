@@ -10,6 +10,10 @@ export const RECEIVE_REASONS = [
   "PURCHASE_WRONG_STORE",
   "PURCHASE_BOOK_NOT_ON_PURCHASE",
   "BOOK_KEY_DUPLICATE",
+  "PURCHASE_SCATTERED_END",
+  "PURCHASE_SCATTERED_NOT_END",
+  "PURCHASE_SCATTERED_WHOLE_EXISTS",
+  "PURCHASE_SCATTERED_OVERLAP",
 ] as const;
 
 export type ReceiveReason = (typeof RECEIVE_REASONS)[number] | "UNEXPECTED";
@@ -23,11 +27,20 @@ export interface WrongStoreInfo {
   bookNo: string;
 }
 
+/** 零散列只刷了一端(`PURCHASE_SCATTERED_END`):哪一列、刷到的張號、要再刷的那一端。 */
+export interface ScatteredEndInfo {
+  rowId: string;
+  ticketNo: number;
+  otherEnd: number;
+}
+
 export interface ReceiveError {
   reason: ReceiveReason;
   wrongStore: WrongStoreInfo | null;
   /** 正面的碼對到好幾款遊戲同本號(`PURCHASE_SCAN_AMBIGUOUS_GAME`):要選的遊戲;其他 = 空 */
   gameIds: string[];
+  /** 零散列只刷了一端;其他 = null */
+  scatteredEnd: ScatteredEndInfo | null;
 }
 
 /** `extensions.gameIds` → 字串陣列(其他型別略過)。 */
@@ -39,10 +52,20 @@ export const gameIdsOf = (value: unknown): string[] =>
 const text = (value: unknown): string =>
   typeof value === "string" ? value : "";
 
+const numberOf = (value: unknown): number =>
+  typeof value === "number" ? value : 0;
+
+const UNEXPECTED: ReceiveError = {
+  reason: "UNEXPECTED",
+  wrongStore: null,
+  gameIds: [],
+  scatteredEnd: null,
+};
+
 /** 點收的錯誤 → 原因 + (送錯分店時)那張單的資訊;認不得 → `UNEXPECTED`。 */
 export const receiveErrorOf = (error: unknown): ReceiveError => {
   if (!(error instanceof ClientError)) {
-    return { reason: "UNEXPECTED", wrongStore: null, gameIds: [] };
+    return UNEXPECTED;
   }
   const { errors } = error.response as {
     errors?: { extensions?: Record<string, unknown> }[];
@@ -50,11 +73,19 @@ export const receiveErrorOf = (error: unknown): ReceiveError => {
   const extensions = errors?.[0]?.extensions ?? {};
   const reason = RECEIVE_REASONS.find((item) => item === extensions.reason);
   if (reason === undefined) {
-    return { reason: "UNEXPECTED", wrongStore: null, gameIds: [] };
+    return UNEXPECTED;
   }
   return {
     reason,
     gameIds: gameIdsOf(extensions.gameIds),
+    scatteredEnd:
+      reason === "PURCHASE_SCATTERED_END"
+        ? {
+            rowId: text(extensions.rowId),
+            ticketNo: numberOf(extensions.ticketNo),
+            otherEnd: numberOf(extensions.otherEnd),
+          }
+        : null,
     wrongStore:
       reason === "PURCHASE_WRONG_STORE"
         ? {

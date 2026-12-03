@@ -2,7 +2,10 @@ import { type ReactNode, useMemo, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { DEFAULT_TENANT_TIMEZONE, type StoredValues } from "@repo/domain/form";
-import { purchaseRedemptionTotalsOf } from "@repo/domain/project/lottery";
+import {
+  displayBookNo,
+  purchaseRedemptionTotalsOf,
+} from "@repo/domain/project/lottery";
 import { useLotteryPurchaseOptionsQuery } from "@repo/graphql";
 import { Alert } from "@repo/ui/alert";
 import { Box } from "@repo/ui/box";
@@ -12,12 +15,7 @@ import { Typography } from "@repo/ui/typography";
 import { FormActions } from "@/components/base/FormActions/FormActions";
 import { AllocationWarnings } from "@/components/project/lottery/AllocationWarnings/AllocationWarnings";
 import type { AllocationWarningItem } from "@/components/project/lottery/AllocationWarnings/allocation-warnings";
-import {
-  BookGroupList,
-  type BookListGroup,
-  type BookListLabels,
-} from "@/components/project/lottery/BookGroupList/BookGroupList";
-import { useBookProgressLabel } from "@/components/project/lottery/BookGroupList/useBookProgressLabel";
+import { BookGroupList } from "@/components/project/lottery/BookGroupList/BookGroupList";
 import { BookScanBar } from "@/components/project/lottery/BookScanBar/BookScanBar";
 import { useAdminErrorText } from "@/hooks/base/useAdminErrorText";
 import { useSession } from "@/hooks/base/useSession";
@@ -29,7 +27,7 @@ import {
 } from "@/lib/base/form-engine/local-day";
 
 import { LineErrorAlerts } from "../../shared/LineErrorAlerts";
-import { PURCHASE_FIELD_KEYS, formatMoney } from "../purchase-keys";
+import { PURCHASE_FIELD_KEYS } from "../purchase-keys";
 import {
   type PurchaseHeaderDraft,
   PurchaseHeaderFields,
@@ -48,7 +46,10 @@ import {
   storedOnlyForLocked,
   toggleRedemption,
 } from "./purchase-form";
+import { wholeRowsOf } from "./purchase-scattered";
+import { usePurchaseBookList } from "./usePurchaseBookList";
 import { usePurchaseBooks } from "./usePurchaseBooks";
+import { usePurchaseScattered } from "./usePurchaseScattered";
 
 /** 掃描用途(B10;新增 / 編輯頁刷條碼加一本)。 */
 export const PURCHASE_CREATE_SCAN_PURPOSE = "purchase-create";
@@ -99,8 +100,6 @@ export const PurchaseForm = ({
 }: PurchaseFormProps) => {
   const t = useTranslations("admin.lotteryPurchasing.purchase.create");
   const tEdit = useTranslations("admin.lotteryPurchasing.purchase.edit");
-  const tReceive = useTranslations("admin.lotteryPurchasing.receive");
-  const progressLabel = useBookProgressLabel();
   const errorText = useAdminErrorText("admin.formEngine.errors");
   const { session } = useSession();
   const timezone = useTenantTimezone() ?? DEFAULT_TENANT_TIMEZONE;
@@ -147,13 +146,25 @@ export const PurchaseForm = ({
     redemptions.reduce((sum, item) => sum + item.prizeAmount, 0),
   );
   const hasLocked = books.some((book) => lockedRowIds.has(book.rowId));
+  const scattered = usePurchaseScattered({
+    allowed: data?.scatteredAllowed ?? false,
+    branchId,
+    submissionId,
+    dealerId: header.dealerId,
+    books,
+    displayBookNo,
+    onKeepSingle: purchaseBooks.keepSingle,
+    disabled: branchId === "",
+  });
   // 超過進貨分店的預計要給本數只警告(規格 7.6)
   const allocationOf = new Map(
     (data?.allocations ?? []).map((item) => [item.gameId, item]),
   );
   const allocationItems: AllocationWarningItem[] = groups.flatMap((group) => {
     const allocation = allocationOf.get(group.game.id);
-    return allocation === undefined || group.rows.length === 0
+    // 預計要給的是本:只算整本列
+    const wholeBooks = wholeRowsOf(group.rows).length;
+    return allocation === undefined || wholeBooks === 0
       ? []
       : [
           {
@@ -162,7 +173,7 @@ export const PurchaseForm = ({
             plannedBooks: allocation.plannedBooks ?? null,
             givenBooks: allocation.givenBooks,
             inTransitBooks: allocation.inTransitBooks,
-            books: group.rows.length,
+            books: wholeBooks,
           },
         ];
   });
@@ -171,83 +182,36 @@ export const PurchaseForm = ({
     if (branchId === "") {
       return false;
     }
-    const result = purchaseBooks.add(raw, games, fallbackGameId);
-    if (result.kind === "added") {
+    const result = purchaseBooks.add(
+      raw,
+      games,
+      fallbackGameId,
+      scattered.mode,
+    );
+    if (result.kind === "added" || result.kind === "waiting") {
       setScanError(null);
       return true;
     }
     setScanError(
       t(`scanErrors.${result.kind}`, {
         gameCode: result.kind === "unknown_game" ? result.gameCode : "",
-        bookNo: result.kind === "duplicate" ? result.bookNo : "",
+        bookNo:
+          result.kind === "duplicate" || result.kind === "overlap"
+            ? result.bookNo
+            : "",
       }),
     );
     return false;
   };
 
-  const listGroups: BookListGroup[] = groups.map((group) => {
-    return {
-      key: group.game.id,
-      title: t("groupTitle", {
-        code: group.game.gameCode,
-        name: group.game.name,
-        price: group.game.unitPrice,
-        books: group.rows.length,
-        subtotal: formatMoney(group.subtotal),
-      }),
-      requestedBooks: group.requestedBooks,
-      rows: group.rows.map((row) => {
-        const isLocked = lockedRowIds.has(row.rowId);
-        return {
-          rowId: row.rowId,
-          bookNo: row.displayBookNo,
-          ticketText: String(row.lastTicketNo).padStart(3, "0"),
-          tickets: row.tickets,
-          bookPrice: row.bookPrice,
-          rate: row.rate,
-          amount: row.amount,
-          isRateEdited: row.isRateEdited,
-          isLocked,
-          status: isLocked ? "received" : null,
-        };
-      }),
-      groupRate: {
-        value:
-          purchaseBooks.groupRates.get(group.game.id) ?? group.game.defaultRate,
-        label: t("groupRateOf", { code: group.game.gameCode }),
-        onChange: (rate: number) => {
-          purchaseBooks.setGroupRate(group.game.id, rate);
-        },
-      },
-    };
+  const { listGroups, labels } = usePurchaseBookList({
+    groups,
+    lockedRowIds,
+    errorOf: scattered.errorOf,
+    groupRates: purchaseBooks.groupRates,
+    onGroupRate: purchaseBooks.setGroupRate,
+    branchId,
   });
-  const labels: BookListLabels = {
-    columns: {
-      bookNo: t("columns.bookNo"),
-      ticket: t("columns.lastTicketNo"),
-      tickets: t("columns.tickets"),
-      bookPrice: t("columns.bookPrice"),
-      rate: t("columns.rate"),
-      amount: t("columns.amount"),
-      status: tReceive("columns.status"),
-    },
-    status: {
-      received: tReceive("received"),
-      notReceived: tReceive("notReceived"),
-      inTransit: tReceive("inTransit"),
-      partial: tReceive("partial"),
-    },
-    remove: t("remove"),
-    rateOf: (row) => t("rateOf", { bookNo: row.bookNo }),
-    groupRate: t("groupRate"),
-    progress: progressLabel,
-    cardFacts: (row) =>
-      t("cardFacts", {
-        lastTicketNo: row.ticketText,
-        amount: formatMoney(row.amount),
-      }),
-    empty: branchId === "" ? t("pickBranch") : t("empty"),
-  };
 
   const valuesOf = () =>
     purchaseValuesOf(
@@ -319,6 +283,7 @@ export const PurchaseForm = ({
                 label={t("scan")}
                 disabled={branchId === ""}
                 onScan={scan}
+                leading={scattered.modeField}
                 gamePicker={{
                   label: t("fallbackGame"),
                   noneLabel: t("fallbackGameNone"),
@@ -331,7 +296,7 @@ export const PurchaseForm = ({
                 }}
                 message={
                   scanError === null
-                    ? null
+                    ? scattered.waitingMessage
                     : { severity: "warning", text: scanError }
                 }
               />
@@ -351,6 +316,7 @@ export const PurchaseForm = ({
                   error={error}
                   fieldKey={PURCHASE_FIELD_KEYS.lines}
                 />
+                {scattered.footer}
               </>
             }
             onRate={purchaseBooks.setRate}
@@ -388,7 +354,12 @@ export const PurchaseForm = ({
         {...(canSaveDraft && {
           draft: {
             label: t("saveDraft"),
-            disabled: isPending || branchId === "" || data === null,
+            // 有零散列在等另一端:先刷另一端或按 [只要這一張]
+            disabled:
+              isPending ||
+              branchId === "" ||
+              data === null ||
+              scattered.hasWaiting,
             onClick: () => {
               onSaveDraft(valuesOf());
             },
@@ -398,7 +369,12 @@ export const PurchaseForm = ({
           label: t("submit"),
           // 選項讀到之前不能存:叫貨單要在選項裡找得到才寫入,太早按會把引用存成空的
           disabled:
-            isPending || branchId === "" || data === null || books.length === 0,
+            isPending ||
+            branchId === "" ||
+            data === null ||
+            books.length === 0 ||
+            scattered.hasWaiting ||
+            scattered.blocksSubmit,
           onClick: () => {
             onSubmit(valuesOf());
           },

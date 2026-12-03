@@ -13,6 +13,12 @@ export const PURCHASE_REASONS = {
   gameDiscontinued: "PURCHASE_GAME_DISCONTINUED",
   /** 本號和這張單的其他列、其他有效進貨單或既有的本重複:送出擋下 */
   bookDuplicate: "PURCHASE_BOOK_DUPLICATE",
+  /** 零散列:這本已經整本在系統裡(沒有未進貨的張),不能再零散進貨:送出擋下 */
+  scatteredWholeExists: "PURCHASE_SCATTERED_WHOLE_EXISTS",
+  /** 零散列:張號和系統裡已進貨的張、或其他有效進貨單的零散列重疊:送出擋下 */
+  scatteredOverlap: "PURCHASE_SCATTERED_OVERLAP",
+  /** 零散列:這本之前由別位甲類進貨(同一本要同一位批購甲類):送出擋下 */
+  scatteredDealerMismatch: "PURCHASE_SCATTERED_DEALER_MISMATCH",
   /** 已點收的列被改或刪(rowId 比對):送出擋下 */
   receivedRowChanged: "PURCHASE_RECEIVED_ROW_CHANGED",
   /** 有已點收的本時改了批購甲類或批購日期(本上的進貨快照會和單據對不上) */
@@ -45,6 +51,13 @@ export const PURCHASE_REASONS = {
   alreadyReceived: "PURCHASE_ALREADY_RECEIVED",
   /** 點收:刷到的最後張號和單上不同 → 請退回更正 */
   lastTicketMismatch: "PURCHASE_LAST_TICKET_MISMATCH",
+  /**
+   * 點收零散列:只刷了這段的一端(`extensions`:`rowId`、`ticketNo` 刷到的、`otherEnd` 要再刷的那一端)。
+   * 畫面記住這一端,下一次刷另一端時以 `pairCode` 一起送;不是錯誤,是「等另一端」
+   */
+  scatteredEnd: "PURCHASE_SCATTERED_END",
+  /** 點收零散列:刷到這段中間的張(要刷頭尾兩端)(`extensions.rowId`) */
+  scatteredNotEnd: "PURCHASE_SCATTERED_NOT_END",
   /** 點收:這本屬於別家分店的進貨單(送錯分店) */
   wrongStore: "PURCHASE_WRONG_STORE",
   /** 點收:這本不在這張單上(也不是別家分店的) */

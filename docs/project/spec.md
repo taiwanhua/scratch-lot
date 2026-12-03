@@ -906,6 +906,7 @@ pnpm --filter @repo/db-migrator demo --environment=<env> --mode=<create|purge|re
 | 調出 / 在途 / 調入 | 調貨單(第 8.4 節)                                                                                                                    |
 | 待查 / 遺失 / 尋回 | 第 7.4 節                                                                                                                            |
 | 成本調整           | 只改單張成本(狀態、位置、分店不變):調貨單少張處理後,已點收張的單張成本改成縮小後那一列的批購金額 ÷ 張數(第 8.4 節);時間 = 重送那一刻 |
+| 改成跳號           | 零散本的「未進貨」張其實是這本沒有的號碼:本的詳情 [改成跳號](原因必填,「更正跳號原因」),迄號往後加同樣張數(2026-12 客戶回饋 M-4)     |
 
 ### 7.3 頁面
 
@@ -1143,9 +1144,18 @@ pnpm --filter @repo/db-migrator demo --environment=<env> --mode=<create|purge|re
 
 - **沒有權限時**:沒有 `purchasing.purchase.settle` 看不到結算區塊的 [付款] [收到退款] [沖正]。
 
+**零散進貨**(2026-12 客戶回饋 P8–P14;進貨單定義 r6;Figma PU-05-2、PU-05-3、PU-06-2;細節見 `docs/modules/project/purchasing.md`「零散進貨」):明細一列可以是一本裡連號的一段張號(進貨方式「零散」),金額 = 面額 × 張數。
+
+- 建本:本照標準張數建 001 到迄號,這張單進的段是未售,其他張是「未進貨」(不算總張數、剩餘、持有、成本;待標註也扣掉未進貨)。本上的進貨快照 = 第一批
+- 新增 / 編輯頁:刷條碼列前選「進貨方式」;零散刷這段的兩端(哪端先刷都可以,[只要這一張] = 只進一張;刷別本另起一列),有列在等另一端時不能存草稿 / 送出。加列時先查三種擋下:這本已整本在系統、張號和已進貨或其他有效進貨單重疊、這本之前由別位甲類進貨(同一本要同一位甲類);不能進的列標紅字、不能送出,api 送出前再驗
+- 點收:刷這段頭尾兩張(只刷一端 → 等另一端);進度分開寫「整本 X / M、零散 Y / Z 張」;進貨點收單零散一段一行「本號 #061–100(40 張)」
+- 作廢:只看這張單進的張;作廢後回到未進貨,整本都回到未進貨時本撤銷、釋出本號
+- 在途、叫貨單進度、超過預計要給本數:只算整本列;甲類批購紀錄「3 本 + 40 張」
+- 舊版次(r5 以前)的草稿 / 退回單一直綁在原版次,畫面不提供零散
+
 ### 8.3 進貨點收 `lottery_purchase_receipts`
 
-`{submissionId, rowId, bookId, receivedBy, receivedAt, orgId}`;唯一 `(submissionId, rowId)`。
+`{submissionId, rowId, bookId, receivedBy, receivedAt, orgId, ticketNos, rate, amount}`;唯一 `(submissionId, rowId)`。`ticketNos` / `rate` / `amount` = 零散列的這一批(整本列 = 空 / null);零散本的成本卡依它列每一批。
 
 ### 8.4 調貨單 `purchasing.transfer`
 

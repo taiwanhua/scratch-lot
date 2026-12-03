@@ -33,11 +33,12 @@ import { MarkSkipsDialog } from "./MarkSkipsDialog";
 import { ScrapTicketsDialog } from "./ScrapTicketsDialog";
 import { SelectionBar } from "./SelectionBar";
 import { SkipCorrectionDialog } from "./SkipCorrectionDialog";
+import { SkipNotPurchasedSlot } from "./SkipNotPurchasedDialog";
 import { UndoScrapDialog } from "./UndoScrapDialog";
 import {
-  BOOK_SELECTABLE,
   bookCellsOf,
   bookLegendOf,
+  bookSelectableOf,
   hasUnmatched,
   isRecoverable,
   isSelectable,
@@ -90,6 +91,7 @@ export const BookPage = ({ routeParam }: ModulePageProps) => {
     | "recoverAll"
     | "fixToUnsold"
     | "fixToOpeningSold"
+    | "skipNotPurchased"
     | null
   >(null);
   const query = useLotteryInventoryBookQuery(
@@ -191,12 +193,18 @@ export const BookPage = ({ routeParam }: ModulePageProps) => {
           onFixToOpeningSold={() => {
             setDialog("fixToOpeningSold");
           }}
+          canSkipNotPurchased={
+            actions.canSkipNotPurchased && abilities.canSkipNotPurchased
+          }
+          onSkipNotPurchased={() => {
+            setDialog("skipNotPurchased");
+          }}
           onClear={clearSelection}
         />
         <Box sx={{ mt: 1.5, maxWidth: 640 }}>
           <TicketGrid
             cells={bookCellsOf(detail.tickets, opening.cells)}
-            selectableStates={BOOK_SELECTABLE}
+            selectableStates={bookSelectableOf(abilities.canSkipNotPurchased)}
             selected={selectedNos}
             onSelectedChange={setSelected}
             legendItems={bookLegendOf(detail.tickets)}
@@ -241,6 +249,15 @@ export const BookPage = ({ routeParam }: ModulePageProps) => {
           setDialog(null);
         }}
         onFixed={clearSelection}
+      />
+      <SkipNotPurchasedSlot
+        open={dialog === "skipNotPurchased"}
+        detail={detail}
+        tickets={selectedTickets}
+        onClose={() => {
+          setDialog(null);
+        }}
+        onSkipped={clearSelection}
       />
       {dialog === "undoScrap" ? (
         <UndoScrapDialog

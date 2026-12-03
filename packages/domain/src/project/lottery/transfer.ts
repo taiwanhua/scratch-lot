@@ -8,7 +8,7 @@ import {
 } from "../lottery-accounts/settlement";
 import { type ScanBookFacts, matchBookScan } from "./book-scan";
 import { purchaseAmountOf } from "./purchase";
-import { formatTicketNo, parseTicketInput } from "./ticket-code";
+import { parseTicketInput, parseTicketNos } from "./ticket-code";
 
 /**
  * 調貨單(專案規格 8.4、第 9 章;正本 `docs/modules/project/purchasing.md`「調貨單」):api 的掛接點 / 點收 /
@@ -127,68 +127,6 @@ function numberOf(value: unknown): number {
   const number =
     typeof value === "number" ? value : Number(value ?? Number.NaN);
   return Number.isFinite(number) ? number : 0;
-}
-
-const RANGE_PATTERN = /^#?(\d{1,3})(?:\s*[-–~]\s*#?(\d{1,3}))?$/;
-
-/**
- * 張號區段文字 → 張號(3 位、排序去重):`012-016,020`、`#012–016、#020`、`12~16 20` 都可以。
- * 看不懂的片段或 0 號 → null(整串不收)。
- */
-export function parseTicketNos(text: string): string[] | null {
-  const parts = text
-    .split(/[,、，\s]+/)
-    .map((part) => part.trim())
-    .filter((part) => part !== "");
-  const numbers = new Set<number>();
-  for (const part of parts) {
-    const match = RANGE_PATTERN.exec(part);
-    if (!match) {
-      return null;
-    }
-    const from = Number(match[1]);
-    const to = match[2] === undefined ? from : Number(match[2]);
-    if (from < 1 || to < from) {
-      return null;
-    }
-    for (let value = from; value <= to; value += 1) {
-      numbers.add(value);
-    }
-  }
-  return [...numbers]
-    .toSorted((left, right) => left - right)
-    .map((value) => formatTicketNo(value));
-}
-
-/** 張號 → 存值的區段文字(`["012","013","014","020"]` → `012-014,020`)。 */
-export function ticketNosText(ticketNos: readonly string[]): string {
-  const numbers = [...new Set(ticketNos.map(Number))]
-    .filter((value) => Number.isInteger(value) && value > 0)
-    .toSorted((left, right) => left - right);
-  const ranges: string[] = [];
-  let start: number | undefined;
-  let previous: number | undefined;
-  const flush = (): void => {
-    if (start === undefined || previous === undefined) {
-      return;
-    }
-    ranges.push(
-      start === previous
-        ? formatTicketNo(start)
-        : `${formatTicketNo(start)}-${formatTicketNo(previous)}`,
-    );
-  };
-  for (const value of numbers) {
-    if (previous !== undefined && value === previous + 1) {
-      previous = value;
-      continue;
-    }
-    flush();
-    start = value;
-    previous = value;
-  }
-  flush();
-  return ranges.join(",");
 }
 
 /** 一列的金額:整本 = 整本金額;選張 = 面額 × 張數(規格 8.4 明細)。 */

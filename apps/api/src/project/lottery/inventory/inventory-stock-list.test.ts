@@ -883,6 +883,54 @@ describe("庫存列表:停售日、合格銷售、入庫天數、依遊戲統計
       });
       expect(all.lotteryInventoryGameStats.remaining).toBe(600);
     });
+
+    it("零散本(2026-12 客戶回饋批次 6):未進貨的張不算剩餘、總張數、持有,也不算入庫;未進貨也不變成待標註", async () => {
+      // 新竹店一本 5150、迄號 101:#001–060 在庫存,#061–101 未進貨(41 張)→ 待標註 = 101 − 100 − 0 − 41 → 0
+      await openBook("scattered", "none", storeB, "0071009", {
+        lastTicketNo: 101,
+      });
+      const bookId = new Types.ObjectId(books.scattered);
+      await api.connection
+        .collection("lottery_tickets")
+        .updateMany(
+          { bookId, ticketNo: { $in: range(61, 101) } },
+          { $set: { status: "not_purchased" } },
+        );
+      await api.connection.collection("lottery_books").updateOne(
+        { _id: bookId },
+        {
+          $inc: {
+            "ticketCounts.stock": -41,
+            "ticketCounts.notPurchased": 41,
+          },
+        },
+      );
+      const data = await ok<GameStatsData>(api, hq, GAME_STATS, {
+        input: { orgId: String(storeB) },
+      });
+      expect(
+        data.lotteryInventoryGameStats.items.find(
+          (row) => row.gameCode === "5150",
+        ),
+      ).toEqual({
+        gameCode: "5150",
+        bookCount: 1,
+        remaining: 60,
+        total: 60,
+        faceAmount: 12_000,
+        cost: 11_040,
+      });
+      const rows = await list(hq, { orgId: String(storeB) });
+      const scattered = rows.items.find((row) => row.bookNo === "0071009");
+      // 持有只算未售的 60 張;入庫天數照期初建檔(今天)算
+      expect(
+        scattered?.holdings.map((holding) => [
+          holding.org.name,
+          holding.count,
+          holding.stockedDays,
+        ]),
+      ).toEqual([["新竹店", 60, 0]]);
+    });
   });
 
   describe("看板卡片", () => {

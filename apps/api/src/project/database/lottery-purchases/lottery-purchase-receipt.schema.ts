@@ -32,6 +32,21 @@ export class LotteryPurchaseReceipt {
   @Prop({ type: MongooseSchema.Types.ObjectId, required: true })
   bookId!: Types.ObjectId;
 
+  /**
+   * 零散列點收的張號(三位數字串,由小到大;2026-12 客戶回饋 P11 / H-2)。整本列 = 空陣列。
+   * 一本零散本可能由好幾張進貨單分批進,每一批的張號、批購金額率與批購金額記在這裡;本上的進貨快照是第一批。
+   */
+  @Prop({ type: [String], default: [] })
+  ticketNos!: string[];
+
+  /** 這一批的批購金額率(零散列;整本列以本上的快照為準 = null)。 */
+  @Prop({ type: Number, default: null })
+  rate!: number | null;
+
+  /** 這一批的批購金額(零散列 = 面額 × 張數 × 率;整本列 = null)。 */
+  @Prop({ type: Number, default: null })
+  amount!: number | null;
+
   /** 點收人。 */
   @Prop({ type: MongooseSchema.Types.ObjectId, required: true })
   receivedBy!: Types.ObjectId;
@@ -68,6 +83,8 @@ LotteryPurchaseReceiptSchema.index(
   { unique: true, partialFilterExpression: { deletedAt: { $type: "null" } } },
 );
 LotteryPurchaseReceiptSchema.index({ orgId: 1, receivedAt: 1 });
+// 零散本的分批(本的詳情成本卡、作廢時找這張單進的張)
+LotteryPurchaseReceiptSchema.index({ bookId: 1 });
 LotteryPurchaseReceiptSchema.plugin(baseFieldsPlugin);
 // 資料共用 private(ADR-0014):總部看得到分店的點收靠可見範圍「包含下層」
 LotteryPurchaseReceiptSchema.plugin(tenantScopePlugin, {

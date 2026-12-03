@@ -550,7 +550,8 @@
         "unmatchedSold": "已售·未對號",
         "unmatchedLost": "待查·遺失·未對號",
         "wholesaling": "批售中",
-        "wholesaled": "已批售"
+        "wholesaled": "已批售",
+        "notPurchased": "未進貨"
       },
       "quickSelect": {
         "label": "連號快選",
@@ -609,7 +610,8 @@
       "scrapped": "報廢",
       "investigating": "待查",
       "lost": "遺失",
-      "wholesaled": "已批售"
+      "wholesaled": "已批售",
+      "not_purchased": "未進貨"
     },
     "bookStates": {
       "revoked": "已撤銷",
@@ -657,7 +659,8 @@
       "scrap_undo": "撤銷報廢",
       "opening": "期初建檔",
       "opening_fix": "期初更正",
-      "opening_void": "期初建檔作廢"
+      "opening_void": "期初建檔作廢",
+      "not_purchased_skip": "改成跳號"
     },
     "sources": {
       "purchase": "進貨單",
@@ -706,6 +709,7 @@
       "preExisting": "導入前既有",
       "openingEntry": "期初建檔",
       "wholesaledHolding": "{customer}(已批售)",
+      "scatteredTag": "零散 {purchased} / {standard}",
       "stockedDays": "{days} 天"
     },
     "lookup": {
@@ -799,6 +803,10 @@
       "wholesaleShippedTo": "{serial}({date} 出貨 · {customer})",
       "wholesaledLocation": "{customer}(已批售)",
       "remainingWholesaling": " · 剩 {remaining} 張(批售中,不能賣)",
+      "costBatch": "{serial} #{ticketNos}",
+      "costBatchValue": "{tickets} 張 · {rate}% · {cost}",
+      "costTotalLabel": "合計 / 平均單張成本",
+      "skipNotPurchased": "改成跳號",
       "purchasedAt": "批購日"
     },
     "timeline": {
@@ -1031,6 +1039,14 @@
         "submit": "改成導入前已賣出",
         "success": "已改成導入前已賣出 {count} 張"
       }
+    },
+    "skipNotPurchased": {
+      "title": "改成跳號",
+      "selected": "已選 {count} 張未進貨:{ranges}",
+      "hint": "這本實際沒有這幾個號碼時改成跳號。改好後這本的最後張號往後加 {count} 張(#{from}–{to},未進貨)。",
+      "reason": "原因",
+      "submit": "確認改成跳號",
+      "success": "已把 {count} 張改成跳號"
     },
     "saleEligibility": {
       "qualified": "合格",
@@ -3065,7 +3081,8 @@
           "invalid": "看不懂這個碼,請刷這本最後一張的背面編號或正面條碼",
           "no_game": "正面條碼沒有遊戲代號,請先選「正面條碼的遊戲」",
           "unknown_game": "遊戲代號 {gameCode} 不是販售中的遊戲",
-          "duplicate": "本號 {bookNo} 已經在這張單上"
+          "duplicate": "本號 {bookNo} 已經在這張單上",
+          "overlap": "本號 {bookNo} 這一張和這張單同一本的另一段重疊"
         },
         "pickBranch": "請先選進貨分店",
         "empty": "還沒刷任何一本:刷這本最後一張的條碼加入",
@@ -3075,7 +3092,9 @@
           "tickets": "張數",
           "bookPrice": "整本金額",
           "rate": "批購金額率",
-          "amount": "批購金額"
+          "amount": "批購金額",
+          "ticketOrSegment": "最後張號 / 張號",
+          "faceAmount": "面額金額"
         },
         "rateOf": "本號 {bookNo} 的批購金額率",
         "groupTitle": "{code} {name} · {price} 元({books} 本)小計 {subtotal}",
@@ -3089,7 +3108,26 @@
         "saveDraft": "存草稿",
         "submit": "送出",
         "draftSaved": "已存草稿",
-        "submitted": "進貨單已送出"
+        "submitted": "進貨單已送出",
+        "groupTitleScattered": "{code} {name} · {price} 元({books} 本 + 零散 {tickets} 張)小計 {subtotal}",
+        "scattered": {
+          "mode": "進貨方式",
+          "modes": {
+            "whole": "整本",
+            "scattered": "零散(不是整本)"
+          },
+          "detail": "零散",
+          "waiting": "等另一端:{bookNo} 已刷 #{ticketNo},刷這段的另一端,或按 [只要這一張]",
+          "keepSingle": "只要這一張",
+          "waitingRow": "已刷 #{ticketNo} · 等另一端",
+          "waitingFooter": "還有 {count} 列在等另一端:刷這段的另一端,或按 [只要這一張]",
+          "problems": {
+            "whole_exists": "{bookNo} 整本已在系統({store}),不能再進",
+            "overlap": "#{ticketNos} 已經進過貨{documents},同一張不能再進,請改刷別的張",
+            "dealer_mismatch": "這本之前由{dealer}進貨,同一本要同一位批購甲類"
+          },
+          "problemsFooter": "有 {count} 列零散不能進,請移除或改刷後再送出"
+        }
       },
       "view": {
         "title": "進貨單",
@@ -3107,7 +3145,8 @@
         "purchaseTotal": "批購合計",
         "status": "狀態",
         "aria": "批購紀錄",
-        "empty": "還沒有批購紀錄"
+        "empty": "還沒有批購紀錄",
+        "booksWithScattered": "{books} 本 + {tickets} 張"
       },
       "redemption": {
         "title": "兌獎(勾選這次拿去兌獎的兌獎紀錄)",
@@ -3175,7 +3214,11 @@
         "PURCHASE_SCAN_AMBIGUOUS_GAME": "這個本號有多款遊戲,請刷背面編號或選遊戲",
         "TRANSFER_SCAN_AMBIGUOUS_GAME": "這個本號有多款遊戲,請刷背面編號或選遊戲",
         "ticketAlreadyReceived": "{count, plural, =1 {這張已經點收} other {{tickets} 已經點收}}",
-        "TRANSFER_WHOLE_ROW_TICKETS": "整本的列請刷一張,整本一起點收"
+        "TRANSFER_WHOLE_ROW_TICKETS": "整本的列請刷一張,整本一起點收",
+        "PURCHASE_SCATTERED_END": "等另一端",
+        "PURCHASE_SCATTERED_NOT_END": "刷到這段中間的張,請刷這段頭尾的其中一張",
+        "PURCHASE_SCATTERED_WHOLE_EXISTS": "這本已整本在系統,不能點收這段,請退回更正",
+        "PURCHASE_SCATTERED_OVERLAP": "這段有張已經進過貨,請退回更正"
       },
       "wrongStore": {
         "title": "這本不是送到這家店",
@@ -3195,7 +3238,18 @@
         "received": "已點收 {received} / {total}",
         "separator": ","
       },
-      "partial": "部分點收"
+      "partial": "部分點收",
+      "scattered": {
+        "waiting": "等另一端:{bookNo} 已刷 #{ticketNo},請刷這段的另一端 #{otherEnd}",
+        "detail": "零散",
+        "ticketColumn": "最後張號 / 張號",
+        "amountColumn": "金額",
+        "progress": "整本 {wholeReceived} / {wholeTotal}、零散 {scatteredReceived} / {scatteredTotal} 張",
+        "completeAmount": "完成這次點收({amount})",
+        "completedAmount": "這次點收了 {amount}",
+        "amountSegments": "{segments} 段",
+        "amountBooksAndSegments": "{books} 本 + {segments} 段"
+      }
     },
     "transfer": {
       "badgeDescription": "點收關卡(第二關)在你手上的調貨單",
@@ -3301,7 +3355,8 @@
           "wholesaled": "#{ticketNo} 已批售,不能調",
           "inTransit": "#{ticketNo} 在調貨途中,不能調",
           "skipped": "#{ticketNo} 記為跳號,不能調",
-          "elsewhere": "#{ticketNo} 在別家店,不能調"
+          "elsewhere": "#{ticketNo} 在別家店,不能調",
+          "notPurchased": "#{ticketNo} 未進貨,不能調"
         },
         "cellStates": {
           "counter": "在檯面上",
@@ -3314,7 +3369,8 @@
           "wholesaled": "已批售",
           "inTransit": "在途",
           "skipped": "跳號",
-          "elsewhere": "在別家店"
+          "elsewhere": "在別家店",
+          "notPurchased": "未進貨"
         },
         "blockedHandling": {
           "counter": "請先收回到庫存,",
@@ -3327,7 +3383,8 @@
           "wholesaled": "",
           "inTransit": "",
           "skipped": "",
-          "elsewhere": ""
+          "elsewhere": "",
+          "notPurchased": ""
         },
         "blockedRow": "{game} · {bookNo}:{ranges} 現在是「{state}」,不能調。{handling}或從這一列移除後再送出。"
       },
@@ -3442,9 +3499,9 @@
         },
         "branch": "進貨分店",
         "dealer": "甲類",
-        "thisTime": "第 {no} 次點收({count} 本)",
-        "receivedSoFar": "已點收({count} 本)",
-        "missing": "尚未到的本({count} 本)",
+        "thisTime": "第 {no} 次點收({amount})",
+        "receivedSoFar": "已點收({amount})",
+        "missing": "尚未到的本({amount})",
         "noneMissing": "尚未到的本:無",
         "columns": {
           "game": "遊戲",
@@ -3454,7 +3511,10 @@
         "progress": "{received} / {total}",
         "bookNos": "本號:",
         "receiverSign": "點收人簽名",
-        "courierSign": "送貨人簽名"
+        "courierSign": "送貨人簽名",
+        "bookCount": "{books} 本",
+        "booksAndTickets": "{books} 本 + {tickets} 張",
+        "scatteredLine": "{bookNo} {segment}({tickets} 張)"
       },
       "transferShipment": {
         "title": "調貨出貨單",
@@ -3638,7 +3698,8 @@
           "transferring": "{bookNo} 調貨中({serialNo}),不能批售",
           "wholesaling": "{bookNo} 批售中({serialNo}),不能批售",
           "locked": "{bookNo} 被其他單據鎖住,不能批售",
-          "not_in_stock": "{bookNo} 不是整本在庫存未售,不能批售"
+          "not_in_stock": "{bookNo} 不是整本在庫存未售,不能批售",
+          "scattered": "{bookNo} 是零散本(還有未進貨的張),不能整本批售"
         },
         "columns": {
           "book": "遊戲 / 本號",

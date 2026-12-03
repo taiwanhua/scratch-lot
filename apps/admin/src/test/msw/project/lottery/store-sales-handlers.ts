@@ -209,7 +209,7 @@ export const storeSalesWorld = ({
       lockSerialNo: "W-0001",
       soldAt: ticket.soldAt,
       pendingSkipCount: unopened
-        ? pendingSkipCountOf(book.lastTicketNo, book.standardTickets, 0)
+        ? pendingSkipCountOf(book.lastTicketNo, book.standardTickets, 0, 0)
         : 0,
       unmatched: ticket.unmatched === true,
       match: decision.match,

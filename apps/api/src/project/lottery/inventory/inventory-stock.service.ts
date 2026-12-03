@@ -3,6 +3,7 @@ import { Types } from "mongoose";
 
 import { COLLATION_LOCALE } from "@repo/domain/collation";
 import {
+  ABSENT_TICKET_STATUSES,
   type BookTicketCounts,
   INVENTORY_PERMISSIONS,
   TICKET_LOCATION_KIND,
@@ -246,7 +247,7 @@ export class InventoryStockService {
           ...notRevoked,
           ...(onlyOrg === null ? {} : { orgId: onlyOrg.id }),
           ...(onlyGame === null ? {} : { gameId: onlyGame.id }),
-          status: { $ne: TICKET_STATUS.skipped },
+          status: { $nin: [...ABSENT_TICKET_STATUSES] },
         },
       },
       {

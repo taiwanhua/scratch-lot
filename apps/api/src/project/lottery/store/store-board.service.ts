@@ -4,6 +4,7 @@ import { Types } from "mongoose";
 import { COLLATION_LOCALE, compareDisplayName } from "@repo/domain/collation";
 import { localDateOf, startOfLocalDay } from "@repo/domain/form";
 import {
+  ABSENT_TICKET_STATUSES,
   TICKET_LOCATION_KIND,
   TICKET_STATUS,
   boardRemainingOf,
@@ -195,7 +196,7 @@ export class StoreBoardService {
         $match: {
           ...onCounter,
           bookId: { $in: open.map((row) => row._id as Types.ObjectId) },
-          status: { $ne: TICKET_STATUS.skipped },
+          status: { $nin: [...ABSENT_TICKET_STATUSES] },
         },
       },
       {

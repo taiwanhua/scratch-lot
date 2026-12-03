@@ -20,6 +20,7 @@ import {
   earliestStockedAt,
   holdingsOf,
   holdingsWithoutPendingSkips,
+  isAbsentTicketStatus,
   isExpiryFilterState,
   isMatchingCountMode,
   isOpeningSold,
@@ -55,6 +56,7 @@ import {
   LotteryTicketsRepository,
 } from "../../database/lottery-inventory/lottery-inventory.repository";
 import type { TicketStateSnapshot } from "../../database/lottery-inventory/lottery-ticket-event.schema";
+import { LotteryPurchaseReceiptsRepository } from "../../database/lottery-purchases/lottery-purchase-receipts.repository";
 import { LotteryShiftsRepository } from "../../database/lottery-store/lottery-shifts.repository";
 import { parseId } from "../accounts/accounts-util";
 import { daysSince, localDayOf } from "../dealers/dealer-dates";
@@ -76,6 +78,7 @@ import type {
   LotteryInventoryBookDetailModel,
   LotteryInventoryBookModel,
   LotteryInventoryBooksPayload,
+  LotteryInventoryCostModel,
   LotteryInventoryEventModel,
   LotteryInventoryLocationModel,
   LotteryInventoryMatchPartnerModel,
@@ -278,6 +281,7 @@ export class InventoryViewService {
     private readonly names: InventoryNames,
     private readonly access: InventoryAccess,
     private readonly countModes: StoreCountModeService,
+    private readonly receipts: LotteryPurchaseReceiptsRepository,
     private readonly relationships: LotteryRelationshipsRepository,
   ) {}
 
@@ -483,7 +487,7 @@ export class InventoryViewService {
       throw notFoundError("本不存在");
     }
     const usable = sortedTickets.filter(
-      (ticket) => ticket.status !== TICKET_STATUS.skipped,
+      (ticket) => !isAbsentTicketStatus(ticket.status),
     );
     // 能不能操作某一張 = 它的所在分店在操作者的可見範圍內(別店的張只能看)
     const operable = (ticket: TicketRecord) =>
@@ -522,11 +526,7 @@ export class InventoryViewService {
       ),
       sources: this.sourcesOf(sortedTickets, events, ticketNos, names),
       cost: grant.canShowCost
-        ? {
-            rate: record.rate,
-            cost: record.cost,
-            unitCost: record.cost / record.standardTickets,
-          }
+        ? await this.costOf(whole, record, sortedTickets, names)
         : null,
       investigation: this.investigationOf(usable, events, names),
       abilities: {
@@ -541,6 +541,13 @@ export class InventoryViewService {
               ticket.status === TICKET_STATUS.unsold &&
               ticket.lockedBy === null &&
               operable(ticket),
+          ),
+        // 零散本的未進貨張其實不存在 → 改成跳號(M-4)
+        canSkipNotPurchased:
+          grant.has(INVENTORY_PERMISSIONS.markSkipped) &&
+          sortedTickets.some(
+            (ticket) =>
+              ticket.status === TICKET_STATUS.notPurchased && operable(ticket),
           ),
         canRecover: grant.has(INVENTORY_PERMISSIONS.recover),
         canScrap: grant.has(INVENTORY_PERMISSIONS.scrap),
@@ -904,6 +911,7 @@ export class InventoryViewService {
           (lostUnmatched.get(String(record._id)) ?? 0),
         totalCount: totalOfCounts(counts, pendingSkipCount),
         pendingSkipCount,
+        notPurchasedCount: counts.notPurchased,
         requiredSkipCount: requiredSkipCountOf(
           lastTicketNo,
           record.standardTickets,
@@ -1316,6 +1324,56 @@ export class InventoryViewService {
         labelOf.get(String(shiftId)) ?? "",
       ]),
     );
+  }
+
+  /**
+   * 成本卡:整本 = 本上的快照(成本 ÷ 標準張數)。零散本(有零散點收紀錄的本)= 每一批的張號、率與金額
+   * (點收紀錄;H-2),成本 = 各批加總、單張成本 = 加總 ÷ 進貨張數(平均)。作廢的批(張已回到未進貨)不列。
+   */
+  private async costOf(
+    reader: OperatorContext,
+    record: BookRecord,
+    tickets: readonly TicketRecord[],
+    names: Names,
+  ): Promise<LotteryInventoryCostModel> {
+    const receipts = await this.receipts.findMany(
+      reader,
+      { bookId: record._id, "ticketNos.0": { $exists: true } },
+      {
+        select: "submissionId ticketNos rate amount receivedAt",
+        sort: { receivedAt: 1 },
+      },
+    );
+    const statusOf = new Map(
+      tickets.map((ticket) => [ticket.ticketNo, ticket.status]),
+    );
+    const batches = receipts
+      .filter((receipt) =>
+        receipt.ticketNos.some(
+          (no) => statusOf.get(no) !== TICKET_STATUS.notPurchased,
+        ),
+      )
+      .map((receipt) => ({
+        refId: String(receipt.submissionId),
+        refSerialNo: names.serials.get(String(receipt.submissionId)) ?? null,
+        ticketNos: receipt.ticketNos,
+        rate: receipt.rate ?? record.rate,
+        cost: receipt.amount ?? 0,
+      }));
+    if (batches.length === 0) {
+      return {
+        rate: record.rate,
+        cost: record.cost,
+        unitCost: record.cost / record.standardTickets,
+        batches: [],
+      };
+    }
+    const cost = batches.reduce((sum, batch) => sum + batch.cost, 0);
+    const count = batches.reduce(
+      (sum, batch) => sum + batch.ticketNos.length,
+      0,
+    );
+    return { rate: record.rate, cost, unitCost: cost / count, batches };
   }
 
   /**

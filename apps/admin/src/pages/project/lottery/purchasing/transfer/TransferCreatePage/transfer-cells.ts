@@ -26,7 +26,7 @@ const textStateOf = (cell: TransferCell): string =>
   isWholesaleLock(cell) ? "lockedWholesale" : cell.state;
 
 /**
- * api 的格子狀態 → 格子變體:可以調 = 未售;被其他單鎖住的未售 = 調貨中 / 批售中;已批售;跳號;張數店系統預設帶入的張
+ * api 的格子狀態 → 格子變體:可以調 = 未售;被其他單鎖住的未售 = 調貨中 / 批售中;已批售;跳號;未進貨;張數店系統預設帶入的張
  * 畫虛線(已售 / 待查·遺失·未對號);其他(已售、在檯面上、待查、報廢、在別家店…)= 不能選。
  */
 export const transferCellStateOf = (
@@ -47,6 +47,9 @@ export const transferCellStateOf = (
     }
     case "skipped": {
       return "skipped";
+    }
+    case "not_purchased": {
+      return "notPurchased";
     }
     default: {
       return "sold";
@@ -70,6 +73,7 @@ const PROBLEM_KEYS: Partial<Record<string, string>> = {
   scrapped: "cellProblems.scrapped",
   in_transit: "cellProblems.inTransit",
   skipped: "cellProblems.skipped",
+  not_purchased: "cellProblems.notPurchased",
   elsewhere: "cellProblems.elsewhere",
 };
 
