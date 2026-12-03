@@ -226,6 +226,18 @@ CS-22 原本沒有手機框,CS-22-2 手機和 CS-22-2b 抽屜沒有張數店底�
 
 11/24 用 `scripts/figma-audit/` 原檔(設定與腳本全文、內容雜湊和 repo 一致,只改 `PAGE_ID` / `SECTION_ID` / `ONLY_PAGES`)逐頁跑 audit-layout / audit-legend / audit.js / audit-sync:13 個 Screen 頁、班表時間軸、刮刮樂元件頁的檢查項全部 0;店面兩頁、班表管理依 Section 分段跑,audit-sync 分兩批。既有豁免照列:audit-sync 28 筆、班表管理 legendExempted 142 筆(電腦 31、平板 45、手機 66)。前一版寫的「重跑完整的」不實(那次是濃縮重打的腳本),以本段為準。audit-roster 沒跑(班表沒改)。稽核後看圖又修了稽核抓不到的問題(報表表格寬度 0 的儲存格,含既有 RE-04、CS-40a;CS-40a-3「期末批售中」說明;CS-22-2 狀態選單),並重跑受影響的 `829:20482`、`829:20484`、`94:14`,仍全部 0。
 
+### 零散進貨畫面(2026-12 客戶回饋)
+
+在「叫貨與進貨 · 編號店」(`69:14`),電腦 / 平板 / 手機各一張(框名加「 · 平板」「 · 手機」),節點 id 以 Figma 搜尋編號為準(電腦 PU-05-2 = `1071:76777`)。
+
+| 編號    | 畫面                                                           | 實作                                                            |
+| ------- | -------------------------------------------------------------- | --------------------------------------------------------------- |
+| PU-05-2 | 進貨單 新增:整本 / 零散切換、零散列                            | `PurchaseForm`(`usePurchaseScattered`、`purchase-scattered.ts`) |
+| PU-05-3 | 進貨單 新增:零散進貨擋下(整本已在系統、張號重疊、批購甲類不同) | `lotteryPurchaseScatteredChecks`、列上紅字                      |
+| PU-06-2 | 進貨單 點收:零散列(刷這段第一張和最後一張)                     | `PurchaseReceivingSection`、`ScatteredProgress`                 |
+
+「庫存管理 · 編號店」(`91:14`):IN-03-7 本的詳情:零散本(未進貨的格子、分批成本、[改成跳號…])→ `BookPage`、`BookInfoCards`;IN-04-7 零散本:未進貨改成跳號(電腦 `1072:54744`)→ `SkipNotPurchasedDialog`。未進貨的格子是 `Draft/TicketCell` 的 `State=NotPurchased`。
+
 ### 稽核
 
 `scripts/figma-audit/project/config.js` 是本專案的稽核設定,做法見 [figma-audit README](../../scripts/figma-audit/README.md)。班表另有 `scripts/figma-audit/project/audit-roster.js`:以 SC-03 電腦的班表(`290:83686`)為基準,逐格比對同月同店的所有班表(含背景複本、三種尺寸),`total` 要是 0;它和其他稽核腳本一樣整份貼進 use_figma 執行,不需要先貼設定檔。
