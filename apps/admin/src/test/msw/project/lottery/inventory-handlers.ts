@@ -152,7 +152,14 @@ export const inventoryWorld = ({
               ? book.pendingSkipCount > 0
               : book.state === input.state)) &&
           (!input.bookNo || book.bookNo.includes(input.bookNo)) &&
-          (!input.source || book.source === input.source),
+          (!input.source || book.source === input.source) &&
+          // 合格銷售:有一家持有分店符合就列(同 api E3)
+          (!input.saleEligibility ||
+            book.holdings.some(
+              (holding) => holding.saleEligibility === input.saleEligibility,
+            )) &&
+          (!input.discontinued ||
+            book.discontinuedState === input.discontinued),
       );
       return HttpResponse.json({
         data: {

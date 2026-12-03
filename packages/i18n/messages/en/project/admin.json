@@ -30,18 +30,22 @@
         "bookPrice": "Book price",
         "defaultRate": "Default rate",
         "status": "Status",
-        "launchedAt": "Launch date"
+        "launchedAt": "Launch date",
+        "discontinuedAt": "End of sale",
+        "claimDeadline": "Claim deadline"
       },
       "filters": {
         "status": "Status",
         "unitPrice": "Price",
         "keyword": "Keyword",
-        "all": "All"
+        "all": "All",
+        "discontinued": "End of sale"
       },
       "empty": "No games match the filters",
       "total": "{total} in total",
       "rate": "{rate}%",
-      "listAria": "Game list"
+      "listAria": "Game list",
+      "cardClaimDeadline": "Claim deadline {date}"
     },
     "gameForm": {
       "createTitle": "New game",
@@ -147,6 +151,14 @@
       "NAME_DUPLICATE": "This branch already has a cash point with this name",
       "CASH_POINT_IN_USE": "This cash point has an open shift or tickets on the counter and cannot be disabled",
       "UNEXPECTED": "Something went wrong, please try again later"
+    },
+    "discontinued": {
+      "expiring": "Ending soon · {days} days left",
+      "expired": "Past end-of-sale date",
+      "filterOptions": {
+        "expiring": "Ending within 30 days",
+        "expired": "Past end-of-sale date"
+      }
     }
   },
   "lotteryDealers": {
@@ -612,7 +624,10 @@
         "pendingSkip": "To mark",
         "purchasedAt": "Purchased",
         "dealer": "Class A dealer",
-        "remainingEstimated": "Left / total (approx.)"
+        "remainingEstimated": "Left / total (approx.)",
+        "discontinuedAt": "End of sale",
+        "stockedDays": "Days in stock",
+        "saleEligibility": "Sale eligibility"
       },
       "remaining": "{remaining} / {total}",
       "none": "—",
@@ -625,7 +640,9 @@
         "purchasedFrom": "Purchased from",
         "purchasedTo": "Purchased to",
         "bookNo": "Book no.",
-        "source": "Source"
+        "source": "Source",
+        "saleEligibility": "Sale eligibility",
+        "discontinued": "End of sale"
       },
       "listAria": "Stock (by book)",
       "wholesaledHolding": "{customer} (wholesaled)",
@@ -638,7 +655,8 @@
         "opening": "Opening entry"
       },
       "preExisting": "Before adoption",
-      "openingEntry": "Opening entry"
+      "openingEntry": "Opening entry",
+      "stockedDays": "{days} days"
     },
     "lookup": {
       "open": "Find ticket",
@@ -961,6 +979,11 @@
         "submit": "Mark sold before adoption",
         "success": "Marked {count} tickets sold before adoption"
       }
+    },
+    "saleEligibility": {
+      "qualified": "Eligible",
+      "unqualified": "Not eligible",
+      "unknown": "Unknown"
     }
   },
   "lotteryReports": {

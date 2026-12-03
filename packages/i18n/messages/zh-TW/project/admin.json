@@ -30,18 +30,22 @@
         "bookPrice": "整本金額",
         "defaultRate": "預設批購金額率",
         "status": "狀態",
-        "launchedAt": "上市日"
+        "launchedAt": "上市日",
+        "discontinuedAt": "停售日",
+        "claimDeadline": "兌獎截止日"
       },
       "filters": {
         "status": "狀態",
         "unitPrice": "面額",
         "keyword": "關鍵字",
-        "all": "全部"
+        "all": "全部",
+        "discontinued": "停售日"
       },
       "empty": "沒有符合條件的遊戲",
       "total": "共 {total} 筆",
       "rate": "{rate}%",
-      "listAria": "遊戲列表"
+      "listAria": "遊戲列表",
+      "cardClaimDeadline": "兌獎截止日 {date}"
     },
     "gameForm": {
       "createTitle": "新增遊戲",
@@ -147,6 +151,14 @@
       "NAME_DUPLICATE": "這家分店已有同名的收銀點",
       "CASH_POINT_IN_USE": "這個收銀點有開著的班或檯面上還有張數,不能停用",
       "UNEXPECTED": "發生錯誤,請稍後再試"
+    },
+    "discontinued": {
+      "expiring": "即將停售 · 剩 {days} 天",
+      "expired": "已過停售日",
+      "filterOptions": {
+        "expiring": "30 天內停售",
+        "expired": "已過停售日"
+      }
     }
   },
   "lotteryDealers": {
@@ -612,7 +624,10 @@
         "pendingSkip": "待標註",
         "purchasedAt": "批購日",
         "dealer": "批購甲類",
-        "remainingEstimated": "剩餘 / 總張數(約)"
+        "remainingEstimated": "剩餘 / 總張數(約)",
+        "discontinuedAt": "停售日",
+        "stockedDays": "已入庫天數",
+        "saleEligibility": "合格銷售"
       },
       "remaining": "{remaining} / {total}",
       "none": "—",
@@ -625,7 +640,9 @@
         "purchasedFrom": "批購日起",
         "purchasedTo": "批購日迄",
         "bookNo": "本號",
-        "source": "來源"
+        "source": "來源",
+        "saleEligibility": "合格銷售",
+        "discontinued": "停售日"
       },
       "listAria": "庫存(以本為單位)",
       "pickOrg": "請先選分店",
@@ -638,7 +655,8 @@
       },
       "preExisting": "導入前既有",
       "openingEntry": "期初建檔",
-      "wholesaledHolding": "{customer}(已批售)"
+      "wholesaledHolding": "{customer}(已批售)",
+      "stockedDays": "{days} 天"
     },
     "lookup": {
       "open": "查刮刮樂",
@@ -961,6 +979,11 @@
         "submit": "改成導入前已賣出",
         "success": "已改成導入前已賣出 {count} 張"
       }
+    },
+    "saleEligibility": {
+      "qualified": "合格",
+      "unqualified": "不合格",
+      "unknown": "不確定"
     }
   },
   "lotteryReports": {

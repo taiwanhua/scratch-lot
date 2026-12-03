@@ -121,6 +121,8 @@ export const masterDataWorld = ({
         (row) =>
           (!input.status || row.status === input.status) &&
           (input.unitPrice == null || row.unitPrice === input.unitPrice) &&
+          (!input.discontinued ||
+            row.discontinuedState === input.discontinued) &&
           (keyword === "" ||
             row.gameCode.includes(keyword) ||
             row.name.includes(keyword)),
