@@ -43,6 +43,24 @@ export class LotteryInventoryBooksInput {
   /** 來源(`purchase` 進貨 / `opening` 期初建檔;不給 = 全部;期初建檔規格 5.3)。 */
   @Field(() => String, { nullable: true })
   source?: string | null;
+
+  /**
+   * 合格銷售(`qualified` / `unqualified` / `unknown`):只列有未售張的本;看多家分店時有一家符合就列(E3)。
+   * 以持有分店(`holderOrgIds`)判斷,其他值不篩。
+   */
+  @Field(() => String, { nullable: true })
+  saleEligibility?: string | null;
+
+  /** 停售日(`expiring` 30 天內停售 / `expired` 已過停售日;只算販售中的遊戲)。其他值不篩。 */
+  @Field(() => String, { nullable: true })
+  discontinued?: string | null;
+}
+
+/** 依遊戲統計(庫存分頁 [依遊戲統計]):分店選擇器選的組織(含下層分店);缺席 = 看得到的全部。 */
+@InputType()
+export class LotteryInventoryGameStatsInput {
+  @Field(() => ID, { nullable: true })
+  orgId?: string | null;
 }
 
 /** 查刮刮樂:解析後的編號(`parseTicketInput`);沒有遊戲代號時列出本號對到的每一款。 */

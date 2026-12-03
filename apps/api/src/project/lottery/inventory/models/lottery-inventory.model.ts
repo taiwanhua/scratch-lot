@@ -25,6 +25,21 @@ export class LotteryInventoryHoldingModel {
 
   @Field(() => Int)
   count!: number;
+
+  /**
+   * 合格銷售(這家店):`qualified` 合格 / `unqualified` 不合格 / `unknown` 不確定(分店沒對應乙類,或本沒有批購甲類)。
+   * 依現在的關係,不看經銷商狀態。
+   */
+  @Field(() => String)
+  saleEligibility!: string;
+
+  /** 入庫時間:這本在這家店的張最早一次進到這家店(進貨點收、調貨點收、期初建檔);找不到 = null。 */
+  @Field(() => GraphQLISODateTime, { nullable: true })
+  stockedAt!: Date | null;
+
+  /** 已入庫天數(租戶時區的日曆天);沒有入庫時間 = null。 */
+  @Field(() => Int, { nullable: true })
+  stockedDays!: number | null;
 }
 
 /**
@@ -112,6 +127,18 @@ export class LotteryInventoryBookModel {
   status!: string;
 
   /** 批購日。 */
+  /** 遊戲的停售日。 */
+  @Field(() => GraphQLISODateTime, { nullable: true })
+  discontinuedAt!: Date | null;
+
+  /** 停售日的狀態(同遊戲列表):`expiring` 即將停售 / `expired` 已過停售日 / `ok`;只在遊戲販售中時標。 */
+  @Field(() => String)
+  discontinuedState!: string;
+
+  /** 距停售日幾天(今天 = 0,已過為負數);沒有停售日 = null。 */
+  @Field(() => Int, { nullable: true })
+  daysToDiscontinued!: number | null;
+
   @Field(() => GraphQLISODateTime, { nullable: true })
   purchasedAt!: Date | null;
 
@@ -690,4 +717,60 @@ export class LotteryInventoryActionPayload {
 export class LotteryInventoryStoresPayload {
   @Field(() => [LotteryInventoryRefModel])
   items!: LotteryInventoryRefModel[];
+}
+
+/** 依遊戲統計的一列(一款遊戲;只算範圍內還有剩餘的本)。 */
+@ObjectType("LotteryInventoryGameStatsRow")
+export class LotteryInventoryGameStatsRowModel {
+  @Field(() => ID)
+  gameId!: string;
+
+  @Field(() => String)
+  gameCode!: string;
+
+  @Field(() => String)
+  gameName!: string;
+
+  @Field(() => Int)
+  unitPrice!: number;
+
+  /** 幾本(範圍內還有剩餘的)。 */
+  @Field(() => Int)
+  bookCount!: number;
+
+  /** 剩餘:範圍內的未售張(庫存 + 檯面 + 在途),扣待標註。 */
+  @Field(() => Int)
+  remaining!: number;
+
+  /** 總張數:這些本的整本總張數(同庫存列表;D4)。 */
+  @Field(() => Int)
+  total!: number;
+
+  /** 庫存金額(面額)= 剩餘 × 單張金額。 */
+  @Field(() => Int)
+  faceAmount!: number;
+
+  /** 批購成本 = 剩餘張的單張成本加總,四捨五入到元;沒有 `inventory.show-cost` = null。 */
+  @Field(() => Int, { nullable: true })
+  cost!: number | null;
+}
+
+/** 依遊戲統計(庫存分頁 [依遊戲統計];依遊戲代號排序,上方合計)。 */
+@ObjectType("LotteryInventoryGameStatsPayload")
+export class LotteryInventoryGameStatsPayload {
+  @Field(() => [LotteryInventoryGameStatsRowModel])
+  items!: LotteryInventoryGameStatsRowModel[];
+
+  @Field(() => Int)
+  remaining!: number;
+
+  @Field(() => Int)
+  total!: number;
+
+  @Field(() => Int)
+  faceAmount!: number;
+
+  /** 沒有 `inventory.show-cost` = null。 */
+  @Field(() => Int, { nullable: true })
+  cost!: number | null;
 }

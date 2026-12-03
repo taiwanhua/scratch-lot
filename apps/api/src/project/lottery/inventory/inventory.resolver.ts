@@ -7,6 +7,7 @@ import { RequireTenant } from "../../tenant-scope/require-tenant.decorator";
 import {
   LotteryAllocationsInput,
   LotteryInventoryBooksInput,
+  LotteryInventoryGameStatsInput,
   LotteryStockOverviewInput,
   LotteryTicketLookupInput,
   MarkLotterySkippedTicketsInput,
@@ -26,6 +27,7 @@ import {
   LotteryInventoryBookModel,
   LotteryInventoryBookPayload,
   LotteryInventoryBooksPayload,
+  LotteryInventoryGameStatsPayload,
   LotteryInventoryStoresPayload,
   LotteryInvestigationsPayload,
   LotteryStockOverviewPayload,
@@ -84,6 +86,16 @@ export class LotteryInventoryResolver {
     @CurrentOperator() operator: OperatorContext,
   ): Promise<LotteryAllocationsPayload> {
     return this.stock.allocationsOf(operator, input);
+  }
+
+  @Query(() => LotteryInventoryGameStatsPayload, {
+    name: "lotteryInventoryGameStats",
+  })
+  lotteryInventoryGameStats(
+    @Args("input") input: LotteryInventoryGameStatsInput,
+    @CurrentOperator() operator: OperatorContext,
+  ): Promise<LotteryInventoryGameStatsPayload> {
+    return this.stock.gameStats(operator, input);
   }
 
   @Query(() => LotteryStockOverviewPayload, { name: "lotteryStockOverview" })
