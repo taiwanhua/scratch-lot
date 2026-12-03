@@ -29,6 +29,7 @@ import {
   sampleInventoryBooks,
   sampleInvestigatingBookDetail,
 } from "./inventory-fixtures";
+import { gameStatsHandler } from "./inventory-game-stats-handler";
 import {
   sampleAllocationCells,
   sampleInvestigations,
@@ -152,7 +153,14 @@ export const inventoryWorld = ({
               ? book.pendingSkipCount > 0
               : book.state === input.state)) &&
           (!input.bookNo || book.bookNo.includes(input.bookNo)) &&
-          (!input.source || book.source === input.source),
+          (!input.source || book.source === input.source) &&
+          // 合格銷售:有一家持有分店符合就列(同 api E3)
+          (!input.saleEligibility ||
+            book.holdings.some(
+              (holding) => holding.saleEligibility === input.saleEligibility,
+            )) &&
+          (!input.discontinued ||
+            book.discontinuedState === input.discontinued),
       );
       return HttpResponse.json({
         data: {
@@ -165,6 +173,7 @@ export const inventoryWorld = ({
         },
       });
     }),
+    gameStatsHandler(books, has(PERMISSIONS.showCost)),
     api.query("LotteryInventoryBook", ({ variables }) => {
       const { id } = variables as LotteryInventoryBookQueryVariables;
       const item = detailState.find((detail) => detail.book.id === id);

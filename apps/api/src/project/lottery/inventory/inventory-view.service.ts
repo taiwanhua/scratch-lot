@@ -1,26 +1,36 @@
 import { Injectable } from "@nestjs/common";
-import type { Types } from "mongoose";
+import { Types } from "mongoose";
 
 import { COLLATION_LOCALE } from "@repo/domain/collation";
+import type { LocalDate } from "@repo/domain/form";
 import {
   INVENTORY_BOOK_FILTER_STATES,
   INVENTORY_PERMISSIONS,
   type InventoryBookFilterState,
+  STOCK_ENTRY_EVENT_TYPES,
+  type SaleEligibility,
   TICKET_EVENT_TYPE,
   TICKET_LOCATION_KIND,
   TICKET_STATUS,
   type TicketEventType,
   WHOLESALE_REF_TYPE,
   bookDisplayStateOf,
+  discontinuedFilterOf,
+  discontinuedStateOf,
+  earliestStockedAt,
   holdingsOf,
   holdingsWithoutPendingSkips,
+  isExpiryFilterState,
   isMatchingCountMode,
   isOpeningSold,
+  isSaleEligibility,
   normalizeBookNo,
   remainingOfCounts,
   requiredSkipCountOf,
+  saleEligibilityOf,
   totalOfCounts,
 } from "@repo/domain/project/lottery";
+import { GAME_STATUS } from "@repo/domain/project/lottery-master-data";
 
 import type { Persisted } from "../../../database/base.repository";
 import { OrgsRepository } from "../../../database/database.module";
@@ -30,6 +40,7 @@ import {
 } from "../../../database/operator-context";
 import { tenantBoundaryContext } from "../../../database/tenant-boundary-context";
 import { tenantTimezoneOf } from "../../../database/tenant-timezone";
+import { LotteryRelationshipsRepository } from "../../database/lottery-dealers/lottery-dealers.repository";
 import { LotteryGamesRepository } from "../../database/lottery-games/lottery-games.repository";
 import {
   BOOK_SOURCES,
@@ -47,6 +58,7 @@ import type { TicketStateSnapshot } from "../../database/lottery-inventory/lotte
 import { LotteryShiftsRepository } from "../../database/lottery-store/lottery-shifts.repository";
 import { parseId } from "../accounts/accounts-util";
 import { daysSince, localDayOf } from "../dealers/dealer-dates";
+import { coSellersOfStores } from "../dealers/sale-eligibility";
 import { tenantOfOperator } from "../master-data-tenant";
 import { StoreCountModeService } from "../settings/store-count-mode.service";
 import { countsOfBook, pendingSkipCountOfBook } from "../tickets/books.service";
@@ -174,6 +186,86 @@ function sourceFilterOf(
   return { source: source === "purchase" ? { $ne: "opening" } : source };
 }
 
+/**
+ * 遊戲依停售日的名次(庫存分頁排序;M-6):停售日由近到遠,同一停售日同一名次,沒有停售日的排最後(L2)。
+ * 回傳遊戲 id 與名次兩個平行陣列(給 `$indexOfArray` / `$arrayElemAt`),以及不在清單裡的遊戲的名次。
+ */
+export function gameRanksOf(
+  games: readonly { _id: Types.ObjectId; discontinuedAt?: Date | null }[],
+): { ids: Types.ObjectId[]; ranks: number[]; last: number } {
+  const times = [
+    ...new Set(
+      games.flatMap((game) =>
+        game.discontinuedAt instanceof Date
+          ? [game.discontinuedAt.getTime()]
+          : [],
+      ),
+    ),
+  ].toSorted((a, b) => a - b);
+  const rankOf = new Map(times.map((time, index) => [time, index]));
+  const last = times.length;
+  return {
+    ids: games.map((game) => game._id),
+    ranks: games.map((game) =>
+      game.discontinuedAt instanceof Date
+        ? (rankOf.get(game.discontinuedAt.getTime()) ?? last)
+        : last,
+    ),
+    last,
+  };
+}
+
+/** 有未售的張(售完的本合格欄「—」,不進合格銷售篩選;E2)。 */
+const HAS_UNSOLD: Record<string, unknown> = {
+  $or: [
+    { "ticketCounts.stock": { $gt: 0 } },
+    { "ticketCounts.counter": { $gt: 0 } },
+    { "ticketCounts.inTransit": { $gt: 0 } },
+  ],
+};
+
+/**
+ * 合格銷售篩選 → 本的資料庫條件(要 `$and`)。範圍內任何一家持有的店符合就列(E3);持有以 `holderOrgIds` 判斷。
+ * 合格 = 持有店對應乙類的共同銷售人含批購甲類;不合格 = 有批購甲類但不在其中;不確定 = 沒有批購甲類,或持有店沒有對應乙類。
+ */
+export function saleEligibilityConditionsOf(
+  eligibility: SaleEligibility,
+  scope: readonly Types.ObjectId[],
+  coSellers: ReadonlyMap<string, ReadonlySet<string>>,
+): Record<string, unknown>[] {
+  const mapped = scope.filter((id) => coSellers.has(String(id)));
+  const unmapped = scope.filter((id) => !coSellers.has(String(id)));
+  const dealersOf = (id: Types.ObjectId): Types.ObjectId[] =>
+    [...(coSellers.get(String(id)) ?? [])].map(
+      (dealerId) => new Types.ObjectId(dealerId),
+    );
+  let any: Record<string, unknown>[];
+  switch (eligibility) {
+    case "qualified": {
+      any = mapped.map((id) => ({
+        holderOrgIds: id,
+        purchaseDealerId: { $in: dealersOf(id) },
+      }));
+      break;
+    }
+    case "unqualified": {
+      any = mapped.map((id) => ({
+        holderOrgIds: id,
+        purchaseDealerId: { $nin: [...dealersOf(id), null] },
+      }));
+      break;
+    }
+    case "unknown": {
+      any = [
+        { purchaseDealerId: null, holderOrgIds: { $in: [...scope] } },
+        ...(unmapped.length === 0 ? [] : [{ holderOrgIds: { $in: unmapped } }]),
+      ];
+      break;
+    }
+  }
+  return any.length === 0 ? [{ _id: { $in: [] } }] : [HAS_UNSOLD, { $or: any }];
+}
+
 @Injectable()
 export class InventoryViewService {
   constructor(
@@ -186,6 +278,7 @@ export class InventoryViewService {
     private readonly names: InventoryNames,
     private readonly access: InventoryAccess,
     private readonly countModes: StoreCountModeService,
+    private readonly relationships: LotteryRelationshipsRepository,
   ) {}
 
   // ---- 庫存分頁 ----
@@ -196,7 +289,10 @@ export class InventoryViewService {
   ): Promise<LotteryInventoryBooksPayload> {
     await this.access.assertModule(operator);
     const filter: Record<string, unknown> = { status: "normal" };
+    const tenantId = tenantOfOperator(operator)?.tenantId ?? null;
     const orgId = parseId(input.orgId);
+    // 範圍內的組織(合格銷售篩選要逐店判斷):選了組織 = 它與下層;沒選 = 看得到的全部
+    let scope: Types.ObjectId[] | null = null;
     if (input.orgId != null) {
       if (orgId === null || !isOrgVisible(operator, orgId)) {
         throw notFoundError("分店不存在");
@@ -209,7 +305,8 @@ export class InventoryViewService {
             org.ancestors.some((ancestor) => ancestor.equals(orgId)),
         )
         .map((org) => org.id);
-      filter.holderOrgIds = { $in: subtree.length === 0 ? [orgId] : subtree };
+      scope = subtree.length === 0 ? [orgId] : subtree;
+      filter.holderOrgIds = { $in: scope };
     }
     const gameId = parseId(input.gameId);
     if (input.gameId != null) {
@@ -237,6 +334,38 @@ export class InventoryViewService {
       state !== "" && isFilterState(state)
         ? await this.stateConditionsOf(operator, state)
         : [];
+    if (isExpiryFilterState(input.discontinued)) {
+      // 停售日:先找符合的遊戲(只算販售中),再篩本
+      const clock = await this.clockOf(operator, tenantId);
+      const games = await this.games.findMany(
+        operator,
+        discontinuedFilterOf(
+          input.discontinued,
+          clock.today,
+          clock.timezone,
+          GAME_STATUS.onSale,
+        ),
+        { select: "_id" },
+      );
+      conditions.push({ gameId: { $in: games.map((game) => game._id) } });
+    }
+    if (isSaleEligibility(input.saleEligibility)) {
+      const stores = scope ?? (await this.visibleOrgIdsOf(operator));
+      const coSellers = await coSellersOfStores(
+        this.relationships,
+        this.orgs,
+        operator,
+        tenantId,
+        stores,
+      );
+      conditions.push(
+        ...saleEligibilityConditionsOf(
+          input.saleEligibility,
+          stores,
+          coSellers,
+        ),
+      );
+    }
     const where =
       conditions.length === 0 ? filter : { $and: [filter, ...conditions] };
     const page = Math.max(1, input.page ?? 1);
@@ -245,15 +374,84 @@ export class InventoryViewService {
       Math.max(1, input.pageSize ?? INVENTORY_BOOKS_PAGE_SIZE),
     );
     const [records, totalCount] = await Promise.all([
-      this.books.findMany(operator, where, {
-        sort: { purchasedAt: -1, bookKey: 1 },
-        skip: (page - 1) * pageSize,
-        limit: pageSize,
-      }),
+      this.pageOfBooks(operator, where, (page - 1) * pageSize, pageSize),
       this.books.count(operator, where),
     ]);
     const items = await this.toBookModels(operator, records);
     return { items, totalCount, page, pageSize };
+  }
+
+  /**
+   * 庫存分頁的一頁(M-6):先把遊戲依停售日由近到遠排好(同一停售日同一名次,沒有停售日的排最後),資料庫依
+   * 「這本的遊戲排第幾」排序,同一名次依批購日新到舊(沒有批購日的排最後)、本編號。不在本上存停售日、不用 migration;
+   * 遊戲名次以 `$indexOfArray` 對照(資料庫不允許 `$lookup`)。
+   */
+  private async pageOfBooks(
+    operator: OperatorContext,
+    where: Record<string, unknown>,
+    skip: number,
+    limit: number,
+  ): Promise<BookRecord[]> {
+    const games = await this.games.findMany(
+      operator,
+      {},
+      {
+        select: "_id discontinuedAt",
+      },
+    );
+    const ranks = gameRanksOf(games);
+    const rows = await this.books.aggregate(operator, [
+      { $match: where },
+      {
+        $addFields: {
+          gameRank: {
+            $let: {
+              vars: { index: { $indexOfArray: [ranks.ids, "$gameId"] } },
+              in: {
+                $cond: [
+                  { $lt: ["$$index", 0] },
+                  ranks.last,
+                  { $arrayElemAt: [ranks.ranks, "$$index"] },
+                ],
+              },
+            },
+          },
+        },
+      },
+      { $sort: { gameRank: 1, purchasedAt: -1, bookKey: 1 } },
+      { $skip: skip },
+      { $limit: limit },
+      { $project: { _id: 1 } },
+    ]);
+    const ids = rows.map((row) => row._id as Types.ObjectId);
+    if (ids.length === 0) {
+      return [];
+    }
+    const found = await this.books.findMany(operator, { _id: { $in: ids } });
+    const byId = new Map(found.map((record) => [String(record._id), record]));
+    return ids.flatMap((id) => {
+      const record = byId.get(String(id));
+      return record === undefined ? [] : [record];
+    });
+  }
+
+  /** 操作者看得到的組織(沒選分店時合格銷售篩選的範圍)。 */
+  private async visibleOrgIdsOf(
+    operator: OperatorContext,
+  ): Promise<Types.ObjectId[]> {
+    const tenantOrgs = await this.names.tenantOrgs(operator);
+    return tenantOrgs
+      .filter((org) => isOrgVisible(operator, org.id))
+      .map((org) => org.id);
+  }
+
+  /** 租戶時區與今天(停售日、已入庫天數)。 */
+  private async clockOf(
+    operator: OperatorContext,
+    tenantId: Types.ObjectId | null,
+  ): Promise<{ timezone: string; today: LocalDate }> {
+    const timezone = await tenantTimezoneOf(this.orgs, operator, tenantId);
+    return { timezone, today: localDayOf(new Date(), timezone) };
   }
 
   // ---- 本的詳情 ----
@@ -634,6 +832,20 @@ export class InventoryViewService {
     ]);
     const gameOf = new Map(games.map((game) => [String(game._id), game]));
     const customers = await this.wholesaleCustomersOf(operator, records);
+    const tenantId = records[0]?.tenantId ?? null;
+    const [clock, coSellers, stockedAt] = await Promise.all([
+      this.clockOf(operator, tenantId),
+      coSellersOfStores(
+        this.relationships,
+        this.orgs,
+        operator,
+        tenantId,
+        [...new Set(tickets.map((ticket) => String(ticket.orgId)))].map(
+          (id) => new Types.ObjectId(id),
+        ),
+      ),
+      this.stockedAtOf(operator, tenantId, tickets),
+    ]);
     return records.map((record) => {
       const snapshots = snapshotsOf.get(String(record._id)) ?? [];
       const game = gameOf.get(String(record.gameId));
@@ -648,11 +860,30 @@ export class InventoryViewService {
           pendingSkipCount,
         ),
       ]
-        .map(([orgId, count]) => ({
-          org: { id: orgId, name: orgNames.get(orgId) ?? "" },
-          count,
-        }))
+        .map(([orgId, count]) => {
+          const at = stockedAt.get(`${String(record._id)}|${orgId}`) ?? null;
+          return {
+            org: { id: orgId, name: orgNames.get(orgId) ?? "" },
+            count,
+            saleEligibility: saleEligibilityOf(
+              record.purchaseDealerId == null
+                ? null
+                : String(record.purchaseDealerId),
+              coSellers.get(orgId) ?? null,
+            ),
+            stockedAt: at,
+            stockedDays: daysSince(at, clock.today, clock.timezone),
+          };
+        })
         .toSorted((a, b) => b.count - a.count);
+      const discontinued = discontinuedStateOf(
+        {
+          onSale: game?.status === GAME_STATUS.onSale,
+          discontinuedAt: game?.discontinuedAt ?? null,
+        },
+        clock.today,
+        clock.timezone,
+      );
       return {
         id: String(record._id),
         bookKey: record.bookKey,
@@ -685,6 +916,9 @@ export class InventoryViewService {
         }),
         wholesaleCustomerName: customers.get(String(record._id)) ?? null,
         status: record.status,
+        discontinuedAt: game?.discontinuedAt ?? null,
+        discontinuedState: discontinued.state,
+        daysToDiscontinued: discontinued.days,
         purchasedAt: record.purchasedAt,
         purchaseDealer: ref(record.purchaseDealerId, dealerNames),
         source: record.source,
@@ -692,6 +926,61 @@ export class InventoryViewService {
         openedBy: ref(record.openedBy, userNames),
       };
     });
+  }
+
+  /**
+   * 入庫時間(D1–D2、M-5):每本 × 分店,這本在這家店的未售張最早一次進到這家店的時間(`本id|分店id` → 時間)。
+   * 只讀這些張的進貨、調入、期初建檔事件(走 `(ticketId, at)` 索引);調入只算分店 = 那張調貨單收貨店的。
+   * 事件可能是別店寫的,以租戶邊界讀。
+   */
+  private async stockedAtOf(
+    operator: OperatorContext,
+    tenantId: Types.ObjectId | null,
+    tickets: readonly TicketRecord[],
+  ): Promise<Map<string, Date>> {
+    const result = new Map<string, Date>();
+    if (tickets.length === 0 || tenantId === null) {
+      return result;
+    }
+    const reader = await tenantBoundaryContext(this.orgs, operator, tenantId);
+    const events = await this.events.findMany(
+      reader,
+      {
+        ticketId: { $in: tickets.map((ticket) => ticket._id) },
+        type: { $in: [...STOCK_ENTRY_EVENT_TYPES] },
+      },
+      { select: "ticketId type at to refId" },
+    );
+    const receivers = await this.names.transferReceivers(
+      operator,
+      tenantId,
+      events
+        .filter((event) => event.type === TICKET_EVENT_TYPE.transferIn)
+        .map((event) => event.refId),
+    );
+    const eventsOf = new Map<string, EventRecord[]>();
+    for (const event of events) {
+      const key = String(event.ticketId);
+      eventsOf.set(key, [...(eventsOf.get(key) ?? []), event]);
+    }
+    for (const ticket of tickets) {
+      const orgId = String(ticket.orgId);
+      const at = earliestStockedAt(
+        (eventsOf.get(String(ticket._id)) ?? []).map((event) => ({
+          type: event.type,
+          at: event.at,
+          toOrgId: String(event.to.orgId),
+          transferReceiverOrgId: receivers.get(String(event.refId)) ?? null,
+        })),
+        orgId,
+      );
+      const key = `${String(ticket.bookId)}|${orgId}`;
+      const current = result.get(key);
+      if (at !== null && (current === undefined || at < current)) {
+        result.set(key, at);
+      }
+    }
+    return result;
   }
 
   /** 已批售的本賣給誰:這本最近一筆批售事件的批售單(看不到批售單的不回)。 */

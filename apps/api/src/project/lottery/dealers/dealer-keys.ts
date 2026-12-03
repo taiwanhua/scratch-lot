@@ -63,8 +63,8 @@ export const CONTACT_LIMITS = {
 /** 乙類的共同銷售人超過幾位時只警告(規格 5.2)。 */
 export const CO_SELLER_WARNING_OVER = 6;
 
-/** 證照到期前幾天起算「即將到期」(警告色、側欄計數)。 */
-export const LICENSE_EXPIRING_DAYS = 30;
+/** 證照到期前幾天起算「即將到期」(警告色、側欄計數);和遊戲的即將停售共用 `@repo/domain` 的到期狀態。 */
+export { EXPIRY_WARNING_DAYS as LICENSE_EXPIRING_DAYS } from "@repo/domain/project/lottery";
 
 /** 批購日的兩級標籤:超過 150 天警告、超過 180 天錯誤(錯誤那一級算進側欄計數)。 */
 export const PURCHASE_WARNING_DAYS = 150;

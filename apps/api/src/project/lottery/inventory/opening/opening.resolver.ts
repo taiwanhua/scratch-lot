@@ -4,12 +4,16 @@ import { CurrentOperator } from "../../../../auth/decorators";
 import type { OperatorContext } from "../../../../database/operator-context";
 import { RequirePermission } from "../../../../permission/require-permission.decorator";
 import { RequireTenant } from "../../../tenant-scope/require-tenant.decorator";
-import { LotteryInventoryActionPayload } from "../models/lottery-inventory.model";
+import {
+  LotteryInventoryActionPayload,
+  LotteryInventoryRefModel,
+} from "../models/lottery-inventory.model";
 import {
   CreateLotteryOpeningBookInput,
   FixLotteryOpeningTicketsInput,
   LotteryOpeningScanInput,
   ReopenLotteryStoreOpeningInput,
+  UpdateLotteryOpeningBookPurchaseInput,
 } from "./opening.input";
 import {
   LotteryOpeningBookPayload,
@@ -53,6 +57,25 @@ export class LotteryOpeningResolver {
     @CurrentOperator() operator: OperatorContext,
   ): Promise<LotteryOpeningBookPayload> {
     return this.openings.create(operator, input);
+  }
+
+  @RequirePermission("inventory.opening")
+  @Query(() => [LotteryInventoryRefModel], {
+    name: "lotteryOpeningDealerOptions",
+  })
+  lotteryOpeningDealerOptions(
+    @CurrentOperator() operator: OperatorContext,
+  ): Promise<LotteryInventoryRefModel[]> {
+    return this.openings.dealerOptions(operator);
+  }
+
+  @RequirePermission("inventory.opening")
+  @Mutation(() => LotteryOpeningBookPayload)
+  updateLotteryOpeningBookPurchase(
+    @Args("input") input: UpdateLotteryOpeningBookPurchaseInput,
+    @CurrentOperator() operator: OperatorContext,
+  ): Promise<LotteryOpeningBookPayload> {
+    return this.openings.updatePurchase(operator, input);
   }
 
   @RequirePermission("inventory.opening")

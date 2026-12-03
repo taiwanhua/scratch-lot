@@ -104,6 +104,8 @@ registerGameUsageChecker(name, (tenantId, gameId) => Promise<boolean>): () => vo
 
 只提供狀態;「停售的遊戲不能出現在新的叫貨單與進貨單」由 P17 / P18 送出前檢查,調貨、銷售、盤點照常。
 
+停售日的標示(2026-12 客戶回饋 L1、L2、L4;Figma MD-01-2 1067:21720):api 每款遊戲回 `discontinuedState`(`ok` / `expiring` / `expired`)與 `daysToDiscontinued`。只有**販售中**的遊戲會標;30 天內(含當天)= 即將停售、過了 = 已過停售日,以租戶時區日曆日算(`@repo/domain` `expiry.ts`,與經銷商證照到期共用同一份規則與色調)。列表排序不變(代號大到小);已過停售日的遊戲照常列,要排除用狀態篩選。篩選 `discontinued` 在資料庫以 `status: on_sale` + `discontinuedAt` 區間查(`discontinuedFilterOf`;同時選了「停售」狀態 = 查無)。
+
 ### 收銀點
 
 | 操作                             | 結果                                                                        |
@@ -127,17 +129,17 @@ registerGameUsageChecker(name, (tenantId, gameId) => Promise<boolean>): () => vo
 
 形式見 GQL-02 / GQL-03;operation 文件 `packages/graphql/src/documents/project/lottery/master-data.graphql`。
 
-| 端點                                                                                    | 守門                             | 說明                                                                              |
-| --------------------------------------------------------------------------------------- | -------------------------------- | --------------------------------------------------------------------------------- |
-| `lotteryGames(input: LotteryGamesInput!): LotteryGamesPayload!`                         | 綁 `master-data.games`           | 操作者租戶的遊戲;`status?`、`unitPrice?`、`keyword?`(代號或名稱)+ 分頁;代號大到小 |
-| `lotteryGame(id: ID!): LotteryGamePayload!`                                             | 綁 `master-data.games`           | 別租戶、已刪除 → `NOT_FOUND`                                                      |
-| `createLotteryGame(input: CreateLotteryGameInput!): LotteryGamePayload!`                | `master-data.games.create`       | `status` 缺席 = 販售中                                                            |
-| `updateLotteryGame(input: UpdateLotteryGameInput!): LotteryGamePayload!`                | `master-data.games.edit`         | 見下方缺席 / null                                                                 |
-| `deleteLotteryGame(input: { id }): DeleteLotteryGamePayload!`                           | `master-data.games.delete`       | 有庫存 → `GAME_IN_USE`                                                            |
-| `lotteryCashPoints(input: LotteryCashPointsInput!): LotteryCashPointsPayload!`          | 綁 `master-data.cash-points`     | 可見範圍內;`orgId?`、`enabled?`、`keyword?`(名稱)+ 分頁;依分店、排序              |
-| `lotteryPositionOptions(orgId: ID!): LotteryPositionOptionsPayload!`                    | 綁 `master-data.cash-points`     | 崗位選單 `{ value, label }`;分店不在可見範圍 → 空清單                             |
-| `createLotteryCashPoint(input: CreateLotteryCashPointInput!): LotteryCashPointPayload!` | `master-data.cash-points.create` | 新增一律啟用                                                                      |
-| `updateLotteryCashPoint(input: UpdateLotteryCashPointInput!): LotteryCashPointPayload!` | `master-data.cash-points.edit`   | 見下方缺席 / null                                                                 |
+| 端點                                                                                    | 守門                             | 說明                                                                                                                                  |
+| --------------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `lotteryGames(input: LotteryGamesInput!): LotteryGamesPayload!`                         | 綁 `master-data.games`           | 操作者租戶的遊戲;`status?`、`unitPrice?`、`discontinued?`(`expiring` / `expired`,只算販售中)、`keyword?`(代號或名稱)+ 分頁;代號大到小 |
+| `lotteryGame(id: ID!): LotteryGamePayload!`                                             | 綁 `master-data.games`           | 別租戶、已刪除 → `NOT_FOUND`                                                                                                          |
+| `createLotteryGame(input: CreateLotteryGameInput!): LotteryGamePayload!`                | `master-data.games.create`       | `status` 缺席 = 販售中                                                                                                                |
+| `updateLotteryGame(input: UpdateLotteryGameInput!): LotteryGamePayload!`                | `master-data.games.edit`         | 見下方缺席 / null                                                                                                                     |
+| `deleteLotteryGame(input: { id }): DeleteLotteryGamePayload!`                           | `master-data.games.delete`       | 有庫存 → `GAME_IN_USE`                                                                                                                |
+| `lotteryCashPoints(input: LotteryCashPointsInput!): LotteryCashPointsPayload!`          | 綁 `master-data.cash-points`     | 可見範圍內;`orgId?`、`enabled?`、`keyword?`(名稱)+ 分頁;依分店、排序                                                                  |
+| `lotteryPositionOptions(orgId: ID!): LotteryPositionOptionsPayload!`                    | 綁 `master-data.cash-points`     | 崗位選單 `{ value, label }`;分店不在可見範圍 → 空清單                                                                                 |
+| `createLotteryCashPoint(input: CreateLotteryCashPointInput!): LotteryCashPointPayload!` | `master-data.cash-points.create` | 新增一律啟用                                                                                                                          |
+| `updateLotteryCashPoint(input: UpdateLotteryCashPointInput!): LotteryCashPointPayload!` | `master-data.cash-points.edit`   | 見下方缺席 / null                                                                                                                     |
 
 **缺席與 null**(GQL-06):
 
@@ -169,13 +171,13 @@ registerGameUsageChecker(name, (tenantId, gameId) => Promise<boolean>): () => vo
 
 ## admin 頁面
 
-| 頁面              | 檔案                                                | 重點                                                                                                                                                                                                                     |
-| ----------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 列表(兩個分頁)    | `pages/project/lottery/master-data/MasterDataPage/` | 分頁依綁的模組出現;右上按鈕跟著分頁換(新增遊戲導向新增頁、新增收銀點開彈窗)                                                                                                                                              |
-| 遊戲分頁          | `GamesTab/`                                         | 篩選(狀態,預設販售中;面額)用 `FilterDrawer`:電腦是篩選列,平板 / 手機是 [篩選 (N)] 抽屜;關鍵字一直在外面;放網址 `?games=`;點列進詳情;手機改卡片                                                                           |
-| 遊戲新增 / 編輯   | `GameFormPage/`                                     | 三個可收合區塊(遊戲資訊 / 顏色 / 備註);單張金額是可輸入的下拉(`Autocomplete` 的 `freeSolo`),不是 100 的倍數時邊打邊提示(送出前也擋),選預設面額帶入張數、非標準提示;整本金額即時算;有庫存時提示並唯讀;儲存列固定底部      |
-| 遊戲詳情          | `GameViewPage/`                                     | 頂部列([← 返回列表] …… [編輯],REACT-16)+ 標題卡 + 分頁(`game-detail-tabs.ts`,本票只有「基本資料」);[編輯] 看 `abilities.canEdit`                                                                                         |
-| 收銀點分頁 + 彈窗 | `CashPointsTab/`、`CashPointDialog/`                | 每列 [編輯] 看 `abilities.canEdit`,記在網址 `?edit=`;選崗位自動帶入名稱;「找不到?到欄位管理新增」只在有欄位管理時出現;印表機選單只在有 `api.printing.print` 時出現;分店用 `OrgTreeSelect` 的 `scope="visible"`(可見範圍) |
+| 頁面              | 檔案                                                | 重點                                                                                                                                                                                                                                                                                                                    |
+| ----------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 列表(兩個分頁)    | `pages/project/lottery/master-data/MasterDataPage/` | 分頁依綁的模組出現;右上按鈕跟著分頁換(新增遊戲導向新增頁、新增收銀點開彈窗)                                                                                                                                                                                                                                             |
+| 遊戲分頁          | `GamesTab/`                                         | 欄位加停售日(日期 + 即將停售 / 已過停售日標籤,共用元件 `components/project/lottery/DiscontinuedDate`)、兌獎截止日;手機卡片多一行停售日(標籤在日期前)· 兌獎截止日。篩選(狀態,預設販售中;面額;停售日)用 `FilterDrawer`:電腦是篩選列,平板 / 手機是 [篩選 (N)] 抽屜;關鍵字一直在外面;放網址 `?games=`;點列進詳情;手機改卡片 |
+| 遊戲新增 / 編輯   | `GameFormPage/`                                     | 三個可收合區塊(遊戲資訊 / 顏色 / 備註);單張金額是可輸入的下拉(`Autocomplete` 的 `freeSolo`),不是 100 的倍數時邊打邊提示(送出前也擋),選預設面額帶入張數、非標準提示;整本金額即時算;有庫存時提示並唯讀;儲存列固定底部                                                                                                     |
+| 遊戲詳情          | `GameViewPage/`                                     | 頂部列([← 返回列表] …… [編輯],REACT-16)+ 標題卡 + 分頁(`game-detail-tabs.ts`,本票只有「基本資料」);[編輯] 看 `abilities.canEdit`                                                                                                                                                                                        |
+| 收銀點分頁 + 彈窗 | `CashPointsTab/`、`CashPointDialog/`                | 每列 [編輯] 看 `abilities.canEdit`,記在網址 `?edit=`;選崗位自動帶入名稱;「找不到?到欄位管理新增」只在有欄位管理時出現;印表機選單只在有 `api.printing.print` 時出現;分店用 `OrgTreeSelect` 的 `scope="visible"`(可見範圍)                                                                                                |
 
 文案 namespace `admin.lotteryMasterData`;錯誤解讀 `master-data-error.ts`。
 
@@ -199,8 +201,8 @@ registerGameUsageChecker(name, (tenantId, gameId) => Promise<boolean>): () => vo
 
 ## 測試
 
-- api:`apps/api/src/project/lottery/games/games.test.ts`(面額每列 + 非標準、代號格式與唯一、範圍、權限、有庫存鎖定與刪除)、`game-lookup.test.ts`(lookup 只列販售中)、`cash-points/cash-points.test.ts`(重複、不能刪除、停用守門、範圍)。專案模組不在 api 測試的底座 seed 裡,模組樹與權限由 `test-support/master-data-fixtures.ts` 寫進測試資料庫。
-- admin:`MasterDataPage.test.tsx`(分頁與按鈕依權限、收銀點彈窗)、`GameFormPage.test.tsx`(帶入張數、非標準提示、鎖定、刪除、詳情的 [編輯])。MSW world `apps/admin/src/test/msw/project/lottery/`(mock 模式共用)。
+- api:`apps/api/src/project/lottery/games/games.test.ts`(面額每列 + 非標準、代號格式與唯一、範圍、權限、有庫存鎖定與刪除、停售日標示與篩選)、`game-lookup.test.ts`(lookup 只列販售中)、`cash-points/cash-points.test.ts`(重複、不能刪除、停用守門、範圍)。專案模組不在 api 測試的底座 seed 裡,模組樹與權限由 `test-support/master-data-fixtures.ts` 寫進測試資料庫。
+- admin:`MasterDataPage.test.tsx`(分頁與按鈕依權限、收銀點彈窗)、`GamesTab.test.tsx`(篩選、停售日標籤與篩選、手機卡片)、`GameFormPage.test.tsx`(帶入張數、非標準提示、鎖定、刪除、詳情的 [編輯])。MSW world `apps/admin/src/test/msw/project/lottery/`(mock 模式共用)。
 - 開通 / 示範:`apps/db-migrator/seeds/project/onboarding/onboarding-api.test.ts`、`demo/demo-data.test.ts`。
 
 ## 使用者說明(help.md)

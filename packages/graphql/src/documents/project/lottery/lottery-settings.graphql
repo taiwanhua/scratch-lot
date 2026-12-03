@@ -60,6 +60,15 @@ query LotteryCountModeChangeCheck($input: LotteryCountModeChangeCheckInput!) {
       stocktake
       rescan
       renumber
+      sessions {
+        sessionId
+        type
+        wholeStore
+        cashPointName
+        byName
+        startedAt
+        minutesLeft
+      }
     }
     canSave
   }

@@ -15,6 +15,8 @@ export const PURCHASE_REASONS = {
   bookDuplicate: "PURCHASE_BOOK_DUPLICATE",
   /** 已點收的列被改或刪(rowId 比對):送出擋下 */
   receivedRowChanged: "PURCHASE_RECEIVED_ROW_CHANGED",
+  /** 有已點收的本時改了批購甲類或批購日期(本上的進貨快照會和單據對不上) */
+  receivedHeaderChanged: "PURCHASE_RECEIVED_HEADER_CHANGED",
   /** 叫貨單不是同一家分店的待購買叫貨單:送出擋下 */
   requisitionInvalid: "PURCHASE_REQUISITION_INVALID",
   /** 批購甲類不是營業中的甲類:送出擋下 */

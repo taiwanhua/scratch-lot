@@ -37,6 +37,7 @@ import {
 import { tenantBoundaryContext } from "../../../../database/tenant-boundary-context";
 import { TransactionService } from "../../../../database/transaction";
 import { FieldOptionsService } from "../../../../fields/field-options.service";
+import { LotteryDealersRepository } from "../../../database/lottery-dealers/lottery-dealers.repository";
 import { LotteryGamesRepository } from "../../../database/lottery-games/lottery-games.repository";
 import {
   LotteryBooksRepository,
@@ -59,6 +60,7 @@ import {
 import { TicketLedgerService } from "../../tickets/ticket-ledger.service";
 import { InventoryAccess } from "../inventory-access";
 import { InventoryNames } from "../inventory-names";
+import type { LotteryInventoryRefModel } from "../models/lottery-inventory.model";
 import { isStoreOrg } from "../store-orgs";
 import {
   type CreateLotteryOpeningBookInput,
@@ -67,6 +69,7 @@ import {
   OPENING_FIX_DIRECTIONS,
   type OpeningFixDirection,
   type ReopenLotteryStoreOpeningInput,
+  type UpdateLotteryOpeningBookPurchaseInput,
 } from "./opening.input";
 import type {
   LotteryOpeningBookModel,
@@ -146,6 +149,7 @@ export class InventoryOpeningService {
     private readonly transactions: TransactionService,
     private readonly audit: AuditService,
     private readonly fieldOptions: FieldOptionsService,
+    private readonly dealers: LotteryDealersRepository,
   ) {}
 
   // ---- 讀取 ----
@@ -348,6 +352,12 @@ export class InventoryOpeningService {
       });
     }
     const rate = Math.round(input.rate);
+    const purchase = await this.purchaseValuesOf(
+      operator,
+      input.purchaseDealerId ?? null,
+      input.purchasedAt ?? null,
+      null,
+    );
     return this.transactions.withTransaction(async (session) => {
       await this.touchOpen(operator, store, session);
       const { book } = await this.bookService.createBook(session, operator, {
@@ -357,6 +367,8 @@ export class InventoryOpeningService {
         lastTicketNo: input.lastTicketNo,
         rate,
         cost: purchaseAmountOf(game.bookPrice, rate),
+        purchaseDealerId: purchase.purchaseDealerId,
+        purchasedAt: purchase.purchasedAt,
         opening: {
           soldTicketNos: input.soldTicketNos,
           skippedTicketNos: input.skippedTicketNos,
@@ -378,6 +390,11 @@ export class InventoryOpeningService {
             orgId: String(store.orgId),
             bookKey: book.bookKey,
             rate,
+            purchaseDealerId:
+              purchase.purchaseDealerId === null
+                ? null
+                : String(purchase.purchaseDealerId),
+            purchasedAt: purchase.purchasedAt,
             soldTicketNos: input.soldTicketNos.length,
             skippedTicketNos: [...input.skippedTicketNos],
           },
@@ -385,6 +402,118 @@ export class InventoryOpeningService {
       ]);
       return { bookId: String(book._id), count: input.lastTicketNo };
     });
+  }
+
+  /**
+   * 編輯期初建檔的本的批購資料(本的詳情 [編輯批購資料];期初建檔規格 5.3):只限期初建檔、正常的本,
+   * 所在分店要在可見範圍內;期初建檔結束後也可以改。只改本上的批購甲類與批購日(不更新甲類的最近一次批購日、
+   * 不列入批購紀錄),留稽核(改前 / 改後)。進貨的本以進貨單為準,不能改。
+   */
+  async updatePurchase(
+    operator: OperatorContext,
+    input: UpdateLotteryOpeningBookPurchaseInput,
+  ): Promise<LotteryOpeningBookPayload> {
+    const bookId = parseObjectId(input.bookId);
+    const book =
+      bookId === null ? null : await this.books.findById(operator, bookId);
+    if (book === null) {
+      throw notFoundError("本不存在");
+    }
+    if (!isOrgVisible(operator, book.orgId)) {
+      throw authError("FORBIDDEN", "store not visible");
+    }
+    if (book.source !== "opening" || book.status !== "normal") {
+      throw validationError("只有期初建檔的本可以改批購資料", ["bookId"]);
+    }
+    const next = await this.purchaseValuesOf(
+      operator,
+      input.purchaseDealerId ?? null,
+      input.purchasedAt ?? null,
+      book.purchaseDealerId ?? null,
+    );
+    const before = {
+      purchaseDealerId:
+        book.purchaseDealerId == null ? null : String(book.purchaseDealerId),
+      purchasedAt: book.purchasedAt ?? null,
+    };
+    const after = {
+      purchaseDealerId:
+        next.purchaseDealerId === null ? null : String(next.purchaseDealerId),
+      purchasedAt: next.purchasedAt,
+    };
+    return this.transactions.withTransaction(async (session) => {
+      await this.books.updateMany(
+        operator,
+        { _id: book._id, source: "opening", status: "normal" },
+        {
+          $set: {
+            purchaseDealerId: next.purchaseDealerId,
+            purchasedAt: next.purchasedAt,
+          },
+        },
+        { session },
+      );
+      await this.audit.recordMany(operator, [
+        {
+          action: "inventory.opening-purchase-edit",
+          targetType: "lottery_book",
+          targetId: book._id,
+          before,
+          after,
+        },
+      ]);
+      return { bookId: String(book._id), count: 0 };
+    });
+  }
+
+  /**
+   * 期初建檔挑選「批購甲類」的選項:操作者看得到的甲類(甲類預設不共用;店長要看得到,總部先「共用給」那家店)。
+   * 顯示「姓名 #證號」,依證號排序;不看狀態(導入前的本可能是已解約的甲類批的)。
+   */
+  async dealerOptions(
+    operator: OperatorContext,
+  ): Promise<LotteryInventoryRefModel[]> {
+    const dealers = await this.dealers.findMany(
+      operator,
+      { type: "a" },
+      { select: "name licenseNo", sort: { licenseNo: 1, _id: 1 } },
+    );
+    return dealers.map((dealer) => ({
+      id: String(dealer._id),
+      name: `${dealer.name} #${dealer.licenseNo}`,
+    }));
+  }
+
+  /**
+   * 批購甲類、批購日的檢查:甲類要是操作者看得到的甲類(沿用原本的值不必看得到 —— 改批購日時保留總部填的甲類);
+   * 批購日不能晚於現在。
+   */
+  private async purchaseValuesOf(
+    operator: OperatorContext,
+    dealerIdText: string | null,
+    purchasedAt: Date | null,
+    current: Types.ObjectId | null,
+  ): Promise<{
+    purchaseDealerId: Types.ObjectId | null;
+    purchasedAt: Date | null;
+  }> {
+    let purchaseDealerId: Types.ObjectId | null = null;
+    if (dealerIdText !== null && dealerIdText !== "") {
+      const dealerId = parseObjectId(dealerIdText);
+      const unchanged = dealerId !== null && current?.equals(dealerId) === true;
+      const dealer =
+        dealerId === null || unchanged
+          ? null
+          : await this.dealers.findOne(operator, { _id: dealerId, type: "a" });
+      if (dealerId === null || (!unchanged && dealer === null)) {
+        throw validationError("批購甲類不存在", ["purchaseDealerId"]);
+      }
+      purchaseDealerId = dealerId;
+    }
+    if (purchasedAt !== null && purchasedAt.getTime() > Date.now()) {
+      throw validationError("批購日不能晚於今天", ["purchasedAt"]);
+    }
+    return { purchaseDealerId, purchasedAt };
   }
 
   /**
