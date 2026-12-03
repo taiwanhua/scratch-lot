@@ -247,10 +247,10 @@ export function pendingStoreOf(
 /**
  * 未對號兩格(已售·未對號、待查·未對號)已分別算在「已售」「待查」內,加總張數時不能再加一次。
  */
-const OVERLAPPING_COUNT_KEYS: readonly BookCountKey[] = [
+const OVERLAPPING_COUNT_KEYS: ReadonlySet<BookCountKey> = new Set([
   "unmatchedSold",
   "unmatchedInvestigating",
-];
+]);
 
 /**
  * 總張數(不算跳號)= 紀錄張數 − 待標註:還沒標的跳號一定還是紀錄裡的張(未售、待查…),實體不存在
@@ -262,7 +262,7 @@ export function totalOfCounts(
   pendingSkipCount: number,
 ): number {
   const total = BOOK_COUNT_KEYS.filter(
-    (key) => !OVERLAPPING_COUNT_KEYS.includes(key),
+    (key) => !OVERLAPPING_COUNT_KEYS.has(key),
   ).reduce((sum, key) => sum + counts[key], 0);
   return Math.max(0, total - pendingSkipCount);
 }
