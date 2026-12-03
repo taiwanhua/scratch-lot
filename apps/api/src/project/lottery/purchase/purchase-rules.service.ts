@@ -224,6 +224,18 @@ export class PurchaseRules {
         "Received rows cannot be changed or removed",
       );
     }
+    if (
+      await this.receivedHeaderChanged(
+        reader,
+        purchaseHeaderOf(record),
+        received.map((receipt) => receipt.bookId),
+      )
+    ) {
+      return block(
+        PURCHASE_REASONS.receivedHeaderChanged,
+        "Dealer and purchase date cannot change after books are received",
+      );
+    }
     const codeOf = (gameId: string) => games.get(gameId)?.gameCode;
     if (duplicateBookKeysOf(lines, codeOf).length > 0) {
       return block(PURCHASE_REASONS.bookDuplicate, "Duplicate book numbers");
@@ -525,6 +537,35 @@ export class PurchaseRules {
         book.cost !== Math.round(line.amount)
       );
     });
+  }
+
+  /**
+   * 有已點收的本時,單頭的批購甲類與批購日期要和點收時寫在本上的進貨快照相同(`purchaseDealerId`、
+   * `purchasedAt`):本上的快照只在建本時寫一次,退回後改了單頭兩邊會對不上(2026-12 客戶回饋:
+   * 進貨的本不開放改批購甲類,以進貨單為準)。
+   */
+  private async receivedHeaderChanged(
+    reader: OperatorContext,
+    header: ReturnType<typeof purchaseHeaderOf>,
+    bookIds: readonly Types.ObjectId[],
+  ): Promise<boolean> {
+    if (bookIds.length === 0) {
+      return false;
+    }
+    const books = await this.books.findMany(
+      reader,
+      { _id: { $in: [...bookIds] } },
+      { select: "purchaseDealerId purchasedAt" },
+    );
+    const dealerId = header.dealerId ?? null;
+    const dateMs = header.purchaseDate?.getTime() ?? null;
+    return books.some(
+      (book) =>
+        (book.purchaseDealerId === null
+          ? null
+          : String(book.purchaseDealerId)) !== dealerId ||
+        (book.purchasedAt?.getTime() ?? null) !== dateMs,
+    );
   }
 
   /** 本號已在其他有效進貨單上,或已有這本(這張單自己點收建的本不算)。 */

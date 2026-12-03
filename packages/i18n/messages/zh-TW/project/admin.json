@@ -3002,7 +3002,7 @@
       "edit": {
         "title": "編輯進貨單",
         "titleWithNo": "編輯進貨單 {serialNo}",
-        "lockedHint": "已點收的本不能修改;送出後會回到點收,由進貨分店點收剩下的本",
+        "lockedHint": "已點收的本不能修改,進貨分店、批購甲類、批購日期也不能改;送出後會回到點收,由進貨分店點收剩下的本",
         "loadFailed": "讀不到這張進貨單的點收狀態,請重新整理",
         "keptLines": "有 {count} 列明細讀不到內容,畫面沒有列出,會照原樣保留"
       }
@@ -3590,6 +3590,7 @@
     "PURCHASE_GAME_DISCONTINUED": "明細有已停售的遊戲,請拿掉後再送出",
     "PURCHASE_BOOK_DUPLICATE": "有本號和其他進貨單或既有的本重複",
     "PURCHASE_RECEIVED_ROW_CHANGED": "已點收的本不能修改或刪除",
+    "PURCHASE_RECEIVED_HEADER_CHANGED": "已有點收的本,批購甲類與批購日期不能改",
     "PURCHASE_REQUISITION_INVALID": "叫貨單要是同一家分店、待購買的叫貨單",
     "PURCHASE_DEALER_INVALID": "批購甲類要是營業中的甲類",
     "PURCHASE_TRUSTEE_INVALID": "本人批購為否時,要選這位甲類啟用中的受託人",
@@ -5372,6 +5373,9 @@
       "pendingSkipBook": "{cashPoint} · {gameCode} {gameName} · 本號 {bookNo}",
       "pendingSkipCount": "待標註 {count} 張",
       "busy": "{org}有進行中的盤點/重刷,完成或結束後再改",
+      "busySessionsTitle": "進行中的盤點:",
+      "busySession": "{org} · {scope} · {name} · {time} 開始 · 剩 {minutes} 分鐘自動結束",
+      "endFailed": "結束不了這個盤點(可能已經送出或被別人結束),已重新檢查。",
       "toConverting": "{org}會進入轉換中,直到補點編號核准;轉換中不能依張數標記售出、依張數移櫃。",
       "toNumbered": "沒有系統預設帶入的張號,直接改成編號盤點。",
       "followingToCount": "會跟著改成張數的分店",
