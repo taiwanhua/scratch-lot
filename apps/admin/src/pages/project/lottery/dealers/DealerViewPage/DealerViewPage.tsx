@@ -33,6 +33,7 @@ import {
 } from "../dealer-labels";
 import { dealersErrorKey, dealersErrorOf } from "../dealers-error";
 import { DEALERS_PERMISSIONS, SECTION_PAGE_IDS } from "../dealers-keys";
+import { farmAssociationNameOf } from "../farm-association-labels";
 import { rentSummaryOf } from "../rent-summary";
 import { useDealersAccess } from "../useDealersAccess";
 import { DEALER_DETAIL_TABS } from "./dealer-detail-tabs";
@@ -94,21 +95,32 @@ const DealerView = ({ dealer }: { dealer: LotteryDealerFieldsFragment }) => {
     dueDay: dealer.rentDueDay ?? null,
   });
 
+  const farmAssociation =
+    dealer.farmAssociation == null
+      ? null
+      : farmAssociationNameOf(dealer.farmAssociation, t("farm.unnamed"));
+  // 甲類綁了農會:標頭與「經銷商資訊」摘要後面加「農會:X」(Figma DE-04-2)
+  const withFarm = (text: string) =>
+    farmAssociation === null
+      ? text
+      : `${text} · ${t("summary.farmAssociation", { name: farmAssociation })}`;
   const header = isClassA
-    ? t("summary.classAHeader", {
-        store:
-          dealer.coSalesDealer?.storeName ??
-          dealer.coSalesDealer?.name ??
-          t("summary.notSelected"),
-        lastPurchase: daysText(
-          dealer.lastPurchaseDate,
-          dealer.daysSinceLastPurchase,
-        ),
-        lastSelfPurchase: daysText(
-          dealer.lastSelfPurchaseDate,
-          dealer.daysSinceLastSelfPurchase,
-        ),
-      })
+    ? withFarm(
+        t("summary.classAHeader", {
+          store:
+            dealer.coSalesDealer?.storeName ??
+            dealer.coSalesDealer?.name ??
+            t("summary.notSelected"),
+          lastPurchase: daysText(
+            dealer.lastPurchaseDate,
+            dealer.daysSinceLastPurchase,
+          ),
+          lastSelfPurchase: daysText(
+            dealer.lastSelfPurchaseDate,
+            dealer.daysSinceLastSelfPurchase,
+          ),
+        }),
+      )
     : t("summary.classBHeader", {
         name: dealer.name,
         store: dealer.storeOrg?.name ?? t("summary.notSelected"),
@@ -174,11 +186,13 @@ const DealerView = ({ dealer }: { dealer: LotteryDealerFieldsFragment }) => {
           pageId={pageId}
           sectionKey="dealer"
           title={t("sections.dealer")}
-          summary={t("summary.contacts", {
-            agents: String(dealer.agents.length),
-            trustees: String(dealer.trustees.length),
-            expiresOn: date(dealer.licenseExpiresAt),
-          })}
+          summary={withFarm(
+            t("summary.contacts", {
+              agents: String(dealer.agents.length),
+              trustees: String(dealer.trustees.length),
+              expiresOn: date(dealer.licenseExpiresAt),
+            }),
+          )}
           defaultCollapsed
         >
           <FieldGrid>
@@ -207,6 +221,11 @@ const DealerView = ({ dealer }: { dealer: LotteryDealerFieldsFragment }) => {
                 {dealer.coSalesDealer?.storeName ??
                   dealer.coSalesDealer?.name ??
                   none}
+              </DealerInfoField>
+            )}
+            {isClassA && (
+              <DealerInfoField label={t("fields.farmAssociationId")}>
+                {farmAssociation ?? none}
               </DealerInfoField>
             )}
             <DealerInfoField label={t("fields.agentIds")}>

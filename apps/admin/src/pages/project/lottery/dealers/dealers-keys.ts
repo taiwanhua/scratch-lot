@@ -7,6 +7,7 @@
 export const DEALERS_KEY = "dealers";
 export const DEALERS_CONTACTS_KEY = `${DEALERS_KEY}.contacts`;
 export const DEALERS_WHOLESALE_CUSTOMERS_KEY = `${DEALERS_KEY}.wholesale-customers`;
+export const DEALERS_FARM_ASSOCIATIONS_KEY = `${DEALERS_KEY}.farm-associations`;
 
 export const DEALERS_MODULE_KEYS = {
   list: DEALERS_KEY,
@@ -21,6 +22,10 @@ export const DEALERS_MODULE_KEYS = {
   wholesaleCustomerViewPage: `${DEALERS_WHOLESALE_CUSTOMERS_KEY}.view-page`,
   wholesaleCustomerCreatePage: `${DEALERS_WHOLESALE_CUSTOMERS_KEY}.create-page`,
   wholesaleCustomerEditPage: `${DEALERS_WHOLESALE_CUSTOMERS_KEY}.edit-page`,
+  farmAssociations: DEALERS_FARM_ASSOCIATIONS_KEY,
+  farmAssociationViewPage: `${DEALERS_FARM_ASSOCIATIONS_KEY}.view-page`,
+  farmAssociationCreatePage: `${DEALERS_FARM_ASSOCIATIONS_KEY}.create-page`,
+  farmAssociationEditPage: `${DEALERS_FARM_ASSOCIATIONS_KEY}.edit-page`,
 } as const;
 
 export const DEALERS_PERMISSIONS = {
@@ -36,6 +41,8 @@ export const DEALERS_PERMISSIONS = {
   contactsShowContactInfo: `${DEALERS_CONTACTS_KEY}.show-contact-info`,
   wholesaleCustomersCreate: `${DEALERS_WHOLESALE_CUSTOMERS_KEY}.create`,
   wholesaleCustomersEdit: `${DEALERS_WHOLESALE_CUSTOMERS_KEY}.edit`,
+  farmAssociationsCreate: `${DEALERS_FARM_ASSOCIATIONS_KEY}.create`,
+  farmAssociationsEdit: `${DEALERS_FARM_ASSOCIATIONS_KEY}.edit`,
 } as const;
 
 /** 列表分頁(`?tab=`)。 */
@@ -44,10 +51,14 @@ export const DEALERS_TABS = {
   classB: "class-b",
   contacts: "contacts",
   wholesaleCustomers: "wholesale-customers",
+  farmAssociations: "farm-associations",
 } as const;
 
 /** 列表每頁筆數(api 上限 100)。 */
 export const DEALERS_PAGE_SIZE = 20;
+
+/** 篩選下拉一次讀的筆數(api 上限;例:甲類清單的農會篩選)。 */
+export const MAX_PICKER_PAGE_SIZE = 100;
 
 /** 距批購 N 天的兩級標籤(規格 5.2):超過 150 天警告、超過 180 天錯誤。 */
 export const PURCHASE_WARNING_DAYS = 150;
@@ -67,4 +78,7 @@ export const SECTION_PAGE_IDS = {
   wholesaleCustomerCreate: `${DEALERS_WHOLESALE_CUSTOMERS_KEY}.create`,
   wholesaleCustomerEdit: `${DEALERS_WHOLESALE_CUSTOMERS_KEY}.edit`,
   wholesaleCustomerDetail: `${DEALERS_WHOLESALE_CUSTOMERS_KEY}.detail`,
+  farmAssociationCreate: `${DEALERS_FARM_ASSOCIATIONS_KEY}.create`,
+  farmAssociationEdit: `${DEALERS_FARM_ASSOCIATIONS_KEY}.edit`,
+  farmAssociationDetail: `${DEALERS_FARM_ASSOCIATIONS_KEY}.detail`,
 } as const;

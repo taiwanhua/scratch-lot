@@ -37,6 +37,11 @@ export const useDealersAccess = () => {
     wholesaleCustomerEdit: routeOf(
       DEALERS_MODULE_KEYS.wholesaleCustomerEditPage,
     ),
+    farmAssociationView: routeOf(DEALERS_MODULE_KEYS.farmAssociationViewPage),
+    farmAssociationCreate: routeOf(
+      DEALERS_MODULE_KEYS.farmAssociationCreatePage,
+    ),
+    farmAssociationEdit: routeOf(DEALERS_MODULE_KEYS.farmAssociationEditPage),
   };
 
   /** 到某一頁(帶 id = 詳情 / 編輯);沒綁那一頁的模組 → 不動。回列表帶回列表頁籤記下的條件。 */
@@ -59,6 +64,13 @@ export const useDealersAccess = () => {
     hasWholesaleCustomers: modules.some(
       (module) => module.key === DEALERS_MODULE_KEYS.wholesaleCustomers,
     ),
+    /**
+     * 農會分頁:綁了 `dealers.farm-associations` 才看得到;甲類的農會挑選器、甲類清單的農會篩選也要它
+     * (要讀得到農會清單)
+     */
+    hasFarmAssociations: modules.some(
+      (module) => module.key === DEALERS_MODULE_KEYS.farmAssociations,
+    ),
     /** 經銷商的「基本資訊」(個資,欄位級):看得到、搜得到身分證字號、填得了 */
     canSeePersonalInfo: hasPermission(DEALERS_PERMISSIONS.showPersonalInfo),
     /** 關係人的「聯絡資訊」(個資,欄位級):看得到、搜得到手機與身分證字號、填得了 */
@@ -77,6 +89,9 @@ export const useDealersAccess = () => {
     canCreateWholesaleCustomer:
       routes.wholesaleCustomerCreate !== null &&
       hasPermission(DEALERS_PERMISSIONS.wholesaleCustomersCreate),
+    canCreateFarmAssociation:
+      routes.farmAssociationCreate !== null &&
+      hasPermission(DEALERS_PERMISSIONS.farmAssociationsCreate),
     canEditContact: hasPermission(DEALERS_PERMISSIONS.contactsEdit),
   };
 };

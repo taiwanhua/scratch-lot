@@ -135,9 +135,14 @@ export const useDealerForm = (
     : dealer.abilities.canEdit;
   // 基本資訊(個資):沒有 `show-personal-info` 不顯示也不送(api 會擋 FIELD_FORBIDDEN)
   const canSeePersonalInfo = access.canSeePersonalInfo;
+  // 農會挑選器要讀得到農會清單(綁了 `dealers.farm-associations`);沒有就不顯示、不送(原本綁的不動)
+  const canPickFarmAssociation = access.hasFarmAssociations;
   const writable = (key: DealerFormKey): boolean => {
     if (key === "shareOrgs") {
       return canShare;
+    }
+    if (key === "farmAssociation") {
+      return canPickFarmAssociation;
     }
     if (PERSONAL_KEYS.has(key)) {
       return canSeePersonalInfo;
@@ -199,6 +204,7 @@ export const useDealerForm = (
   return {
     canShare,
     canSeePersonalInfo,
+    canPickFarmAssociation,
     values,
     change,
     touched,

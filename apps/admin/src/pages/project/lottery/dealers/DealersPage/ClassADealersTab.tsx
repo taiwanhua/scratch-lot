@@ -4,6 +4,7 @@ import {
   type LotteryDealerFieldsFragment,
   LotteryDealerType,
   useLotteryDealersQuery,
+  useLotteryFarmAssociationsQuery,
 } from "@repo/graphql";
 import { Box } from "@repo/ui/box";
 import { Button } from "@repo/ui/button";
@@ -22,13 +23,14 @@ import {
   DEALER_STATUS_TONES,
   purchaseTone,
 } from "../dealer-labels";
-import { DEALERS_PAGE_SIZE } from "../dealers-keys";
+import { DEALERS_PAGE_SIZE, MAX_PICKER_PAGE_SIZE } from "../dealers-keys";
 import {
   type ClassAListFilters,
   DEALERS_LIST_KEY,
   LICENSE_FILTER,
   classAListSchema,
 } from "../dealers-list";
+import { farmAssociationNameOf } from "../farm-association-labels";
 import type { DealersAccess } from "../useDealersAccess";
 import { DealersPager } from "./DealersPager";
 import { LicenseExpiryTag } from "./LicenseExpiryTag";
@@ -57,8 +59,9 @@ export interface DealersTabProps {
 
 /**
  * 甲類分頁(Figma DE-01):快速篩選 逾 150 天 / 逾 180 天 / 本季未見簽 / 證照 30 天內到期 / 證照已過期
- * + 三個篩選(見簽狀態、距上次批購、證照)+ 關鍵字(證號、姓名、店名、身分證字號);欄位 證號、姓名、共同銷售處所、距批購 N 天、距本人批購 N 天、
- * 證照到期、本季見簽、狀態。點一列進詳情頁。
+ * + 篩選(見簽狀態、距上次批購、證照、農會)+ 關鍵字(證號、姓名、店名、身分證字號);欄位 證號、姓名、共同銷售處所、農會、
+ * 距批購 N 天、距本人批購 N 天、證照到期、本季見簽、狀態。點一列進詳情頁。
+ * 農會欄與篩選要綁 `dealers.farm-associations`(讀得到農會清單;Figma DE-01-2)。
  */
 export const ClassADealersTab = ({ access }: DealersTabProps) => {
   const t = useTranslations("admin.lotteryDealers");
@@ -70,12 +73,19 @@ export const ClassADealersTab = ({ access }: DealersTabProps) => {
       currentQuarterSigned: SIGNIN_FILTER[filters.signin],
       purchaseOverDays: PURCHASE_FILTER[filters.purchase],
       licenseState: LICENSE_FILTER[filters.license],
+      farmAssociationId: filters.farm === "" ? null : filters.farm,
       keyword: filters.keyword === "" ? null : filters.keyword,
       page: filters.page,
       pageSize: DEALERS_PAGE_SIZE,
     },
   });
   const rows = list.data?.lotteryDealers.items ?? [];
+  const farms = useLotteryFarmAssociationsQuery(
+    session.client,
+    { input: { pageSize: MAX_PICKER_PAGE_SIZE } },
+    { enabled: access.hasFarmAssociations },
+  );
+  const unnamed = t("farm.unnamed");
 
   const set = (patch: Partial<ClassAListFilters>) => {
     setFilters((current) => ({ ...current, ...patch, page: 1 }));
@@ -115,6 +125,19 @@ export const ClassADealersTab = ({ access }: DealersTabProps) => {
         row.coSalesDealer?.name ??
         t("common.none"),
     },
+    ...(access.hasFarmAssociations
+      ? [
+          {
+            key: "farmAssociation",
+            header: t("list.columns.farmAssociation"),
+            width: 140,
+            accessor: (row: LotteryDealerFieldsFragment) =>
+              row.farmAssociation == null
+                ? t("common.none")
+                : farmAssociationNameOf(row.farmAssociation, unnamed),
+          },
+        ]
+      : []),
     {
       key: "days",
       header: t("list.columns.daysSincePurchase"),
@@ -253,6 +276,27 @@ export const ClassADealersTab = ({ access }: DealersTabProps) => {
             set({ license });
           }}
         />
+        {access.hasFarmAssociations && (
+          <SelectField<string>
+            label={t("list.filters.farmAssociation")}
+            value={filters.farm}
+            displayEmpty
+            size="small"
+            sx={{ width: 180 }}
+            options={[
+              { value: "", label: t("common.all") },
+              ...(farms.data?.lotteryFarmAssociations.items ?? []).map(
+                (farm) => ({
+                  value: farm.id,
+                  label: farmAssociationNameOf(farm, unnamed),
+                }),
+              ),
+            ]}
+            onChange={(farm) => {
+              set({ farm });
+            }}
+          />
+        )}
         <TextField
           label={
             access.canSeePersonalInfo

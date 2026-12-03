@@ -13,6 +13,8 @@ import {
   localDayTextOf,
 } from "@/lib/base/form-engine/local-day";
 
+import type { FarmAssociationOption } from "../pickers/FarmAssociationPicker";
+
 /**
  * 經銷商表單的值(輸入中的字串;日期是 `YYYY-MM-DD`,送出時以租戶時區換成那天 00:00 的時點)。
  * 欄位 key 與 api input 同名,`VALIDATION_FAILED` 的 `fields` 標得回來。
@@ -27,6 +29,8 @@ export interface DealerFormValues {
   lastPurchaseBaseDate: string | null;
   lastSelfPurchaseBaseDate: string | null;
   coSalesDealer: LotteryDealerRefFieldsFragment | null;
+  /** 甲類的農會(選填) */
+  farmAssociation: FarmAssociationOption | null;
   agents: LotteryDealerContactRefFieldsFragment[];
   trustees: LotteryDealerContactRefFieldsFragment[];
   introducers: LotteryDealerContactRefFieldsFragment[];
@@ -57,6 +61,7 @@ export type DealerFormKey = keyof DealerFormValues;
 /** 表單 key → api input 的欄位名(關聯的幾個不同名)。 */
 export const INPUT_FIELD_OF: Partial<Record<DealerFormKey, string>> = {
   coSalesDealer: "coSalesDealerId",
+  farmAssociation: "farmAssociationId",
   agents: "agentIds",
   trustees: "trusteeIds",
   introducers: "introducerIds",
@@ -86,6 +91,7 @@ export const emptyValues = (type: LotteryDealerType): DealerFormValues => {
     lastPurchaseBaseDate: null,
     lastSelfPurchaseBaseDate: null,
     coSalesDealer: null,
+    farmAssociation: null,
     agents: [],
     trustees: [],
     introducers: [],
@@ -130,6 +136,7 @@ export const valuesOf = (
     lastPurchaseBaseDate: day(dealer.lastPurchaseBaseDate),
     lastSelfPurchaseBaseDate: day(dealer.lastSelfPurchaseBaseDate),
     coSalesDealer: dealer.coSalesDealer ?? null,
+    farmAssociation: dealer.farmAssociation ?? null,
     agents: dealer.agents,
     trustees: dealer.trustees,
     introducers: dealer.introducers,
@@ -177,6 +184,7 @@ const CLASS_A_ONLY: ReadonlySet<DealerFormKey> = new Set<DealerFormKey>([
   "lastPurchaseBaseDate",
   "lastSelfPurchaseBaseDate",
   "coSalesDealer",
+  "farmAssociation",
   "trustees",
 ]);
 const CLASS_B_ONLY: ReadonlySet<DealerFormKey> = new Set<DealerFormKey>([
@@ -222,6 +230,9 @@ const inputEntry = (
     }
     case "coSalesDealer": {
       return ["coSalesDealerId", values.coSalesDealer?.id ?? null];
+    }
+    case "farmAssociation": {
+      return ["farmAssociationId", values.farmAssociation?.id ?? null];
     }
     case "agents":
     case "trustees":

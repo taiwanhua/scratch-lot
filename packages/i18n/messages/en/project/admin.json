@@ -156,7 +156,8 @@
       "classA": "Class A",
       "classB": "Class B",
       "contacts": "Contacts",
-      "wholesaleCustomers": "Wholesale customers"
+      "wholesaleCustomers": "Wholesale customers",
+      "farmAssociations": "Farm associations"
     },
     "actions": {
       "newDealer": "+ New dealer",
@@ -170,7 +171,8 @@
       "register": "Register",
       "releaseAndRemove": "Release and remove",
       "releaseAndSave": "Release and save",
-      "newWholesaleCustomer": "+ New wholesale customer"
+      "newWholesaleCustomer": "+ New wholesale customer",
+      "newFarmAssociation": "+ New farm association"
     },
     "types": {
       "a": "Class A",
@@ -227,7 +229,8 @@
         "classBKeyword": "Keyword (license no., store, name, ID)",
         "contactKeywordNameOnly": "Keyword (name)",
         "classAKeywordNoId": "Keyword (license no., name)",
-        "classBKeywordNoId": "Keyword (license no., store, name)"
+        "classBKeywordNoId": "Keyword (license no., store, name)",
+        "farmAssociation": "Farm association"
       },
       "columns": {
         "licenseNo": "License no.",
@@ -243,7 +246,8 @@
         "roles": "Roles",
         "mobile": "Mobile",
         "dealerCount": "Dealers",
-        "licenseExpiresAt": "License expires"
+        "licenseExpiresAt": "License expires",
+        "farmAssociation": "Farm association"
       },
       "signed": "Signed",
       "unsigned": "Not signed",
@@ -293,7 +297,8 @@
       "createdAt": "Created at",
       "createdBy": "Created by",
       "updatedAt": "Last modified at",
-      "updatedBy": "Modified by"
+      "updatedBy": "Modified by",
+      "farmAssociationId": "Farm association"
     },
     "sections": {
       "dealer": "Dealer",
@@ -313,7 +318,8 @@
       "system": "Created {date} by {name}",
       "classAHeader": "Co-sales store: {store} · last purchase {lastPurchase} · last own purchase {lastSelfPurchase}",
       "classBHeader": "{name} · branch: {store}",
-      "notSelected": "not selected"
+      "notSelected": "not selected",
+      "farmAssociation": "Farm association: {name}"
     },
     "form": {
       "storeOrgHint": "No branch yet: you can save now, but please choose one soon.",
@@ -334,7 +340,8 @@
         "rentFee": "Enter a whole number of 0 or more",
         "rentDueDay": "Enter a whole number from 1 to 31; required when a rent cycle is set",
         "roles": "Choose at least one role"
-      }
+      },
+      "farmAssociationHint": "Optional; only active farm associations are listed"
     },
     "detail": {
       "tabsLabel": "Dealer detail tabs",
@@ -418,7 +425,9 @@
         "AGENTS_REQUIRE_CO_SALES": "Agents remain; the co-sales store can't be removed",
         "ROLE_IN_USE": "The roles being removed are still linked",
         "WHOLESALE_LICENSE_NO_DUPLICATE": "This license number is already used by a wholesale customer",
-        "WHOLESALE_CUSTOMER_IN_USE": "{name} has wholesale documents and can't be deleted; set the status to inactive instead"
+        "WHOLESALE_CUSTOMER_IN_USE": "{name} has wholesale documents and can't be deleted; set the status to inactive instead",
+        "FARM_ASSOCIATION_IN_USE": "{name} is bound to class A dealers and can't be deleted; set its status to inactive instead",
+        "FARM_ASSOCIATION_INACTIVE": "The selected farm association is inactive and can't be selected"
       }
     },
     "allocations": {
@@ -467,6 +476,44 @@
       "feedback": {
         "createSuccess": "Wholesale customer created",
         "deleteSuccess": "Wholesale customer deleted"
+      }
+    },
+    "farm": {
+      "statuses": {
+        "active": "Active",
+        "inactive": "Inactive"
+      },
+      "unnamed": "(Unnamed)",
+      "keyword": "Keyword (name, address, phone)",
+      "listAria": "Farm associations",
+      "boundAria": "Bound class A dealers",
+      "tabsLabel": "Farm association detail tabs",
+      "fields": {
+        "name": "Farm association name",
+        "address": "Address",
+        "phone": "Phone",
+        "status": "Status",
+        "boundDealers": "Bound class A dealers"
+      },
+      "boundCount": "{count}",
+      "sections": {
+        "basic": "Basic information",
+        "boundDealers": "Bound class A dealers"
+      },
+      "summary": {
+        "header": "Phone {phone} · {count} class A dealers bound",
+        "system": "{org} · created {date}"
+      },
+      "sameName": "Farm associations with the same name already exist: {names}",
+      "sameNameItem": "{name} ({phone})",
+      "delete": {
+        "action": "Delete",
+        "title": "Delete farm association",
+        "body": "Delete \"{name}\"?"
+      },
+      "feedback": {
+        "createSuccess": "Farm association created",
+        "deleteSuccess": "Farm association deleted"
       }
     }
   },

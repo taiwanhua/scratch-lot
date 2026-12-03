@@ -28,6 +28,7 @@ import { CoSalesPicker } from "../pickers/CoSalesPicker";
 import { ContactsPicker } from "../pickers/ContactsPicker";
 import { StoreOrgPicker } from "../pickers/StoreOrgPicker";
 import { rentSummaryOf } from "../rent-summary";
+import { DealerFarmAssociationField } from "./DealerFarmAssociationField";
 import type { DealerFormKey } from "./dealer-form-values";
 import type { DealerForm } from "./useDealerForm";
 
@@ -37,6 +38,7 @@ const LABELS: Record<
     DealerFormKey,
     | "type"
     | "coSalesDealer"
+    | "farmAssociation"
     | "agents"
     | "trustees"
     | "introducers"
@@ -249,6 +251,7 @@ export const DealerFormSections = ({
               }}
             />
           )}
+          {isClassA && <DealerFarmAssociationField form={form} />}
           <ContactsPicker
             label={t("fields.agentIds")}
             role={LotteryContactRole.Agent}
