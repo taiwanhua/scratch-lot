@@ -24,7 +24,6 @@ describe("合格銷售", () => {
 const at = (day: number) => new Date(Date.UTC(2026, 9, day));
 
 describe("入庫時間", () => {
-
   it("取最早一次進到這家店的進貨、期初、調貨點收", () => {
     expect(
       earliestStockedAt(
