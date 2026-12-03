@@ -7,6 +7,7 @@ import { login } from "../../../../demo-items-two/test-support/fixtures";
 import { createRole } from "../../../../permission/test-support/fixtures";
 import {
   DEALERS_CONTACTS_KEY,
+  DEALERS_FARM_ASSOCIATIONS_KEY,
   DEALERS_KEY,
   DEALERS_WHOLESALE_CUSTOMERS_KEY,
 } from "../dealer-keys";
@@ -25,6 +26,7 @@ export const KEYS = {
   editPage: `${DEALERS_KEY}.edit-page`,
   contacts: DEALERS_CONTACTS_KEY,
   wholesaleCustomers: DEALERS_WHOLESALE_CUSTOMERS_KEY,
+  farmAssociations: DEALERS_FARM_ASSOCIATIONS_KEY,
 } as const;
 
 /** 個別權限 + 兩個節點的 wildcard(seed 由 `composeModuleSeeds` 自動產生)。 */
@@ -44,6 +46,9 @@ export const P = {
   wholesaleAll: `${DEALERS_WHOLESALE_CUSTOMERS_KEY}.*`,
   wholesaleCreate: `${DEALERS_WHOLESALE_CUSTOMERS_KEY}.create`,
   wholesaleEdit: `${DEALERS_WHOLESALE_CUSTOMERS_KEY}.edit`,
+  farmAll: `${DEALERS_FARM_ASSOCIATIONS_KEY}.*`,
+  farmCreate: `${DEALERS_FARM_ASSOCIATIONS_KEY}.create`,
+  farmEdit: `${DEALERS_FARM_ASSOCIATIONS_KEY}.edit`,
 } as const;
 
 function baseFields(now: Date): Record<string, unknown> {
@@ -77,6 +82,12 @@ const NODES: readonly {
   },
   {
     key: KEYS.wholesaleCustomers,
+    parentKey: KEYS.list,
+    route: null,
+    sidebarType: "hidden",
+  },
+  {
+    key: KEYS.farmAssociations,
     parentKey: KEYS.list,
     route: null,
     sidebarType: "hidden",
@@ -213,6 +224,11 @@ export const DEALER_FIELDS = /* GraphQL */ `
     coSalesDealer {
       id
       name
+    }
+    farmAssociation {
+      id
+      name
+      status
     }
     agents {
       id
@@ -353,6 +369,7 @@ export interface DealerRow {
   status: string;
   licenseState: string;
   coSalesDealer: { id: string; name: string } | null;
+  farmAssociation: { id: string; name: string | null; status: string } | null;
   agents: { id: string; name: string }[];
   trustees: { id: string }[];
   introducers: { id: string }[];

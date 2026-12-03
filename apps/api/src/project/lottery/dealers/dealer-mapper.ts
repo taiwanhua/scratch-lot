@@ -20,6 +20,7 @@ import type {
   LotteryDealerStatusEnum,
   LotteryDealerTypeEnum,
   LotteryDealerUserRef,
+  LotteryFarmAssociationRef,
   LotteryLicenseStateEnum,
   LotteryRentCycleEnum,
 } from "./models/lottery-dealer.model";
@@ -33,6 +34,8 @@ export interface DealerViewContext {
   links: ReadonlyMap<string, DealerLinks>;
   /** 經銷商 id → 參照(共同銷售處所用)。 */
   dealerRefs: ReadonlyMap<string, LotteryDealerRef>;
+  /** 農會 id → 參照(甲類的農會)。 */
+  farmAssociationRefs: ReadonlyMap<string, LotteryFarmAssociationRef>;
   /** 關係人 id → 參照。 */
   contactRefs: ReadonlyMap<string, LotteryDealerContactRef>;
   /** 組織 id → 名稱(對應分店、所屬組織)。 */
@@ -121,6 +124,11 @@ export function toDealerModel(
       links.coSalesDealerId === null
         ? null
         : (context.dealerRefs.get(String(links.coSalesDealerId)) ?? null),
+    farmAssociation:
+      record.farmAssociationId === null
+        ? null
+        : (context.farmAssociationRefs.get(String(record.farmAssociationId)) ??
+          null),
     agents: refsOf(links.contacts.agent),
     trustees: refsOf(links.contacts.trustee),
     introducers: refsOf(links.contacts.introducer),

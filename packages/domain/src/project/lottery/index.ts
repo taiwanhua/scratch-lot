@@ -26,6 +26,7 @@
  * - `checkout.ts`:交班結帳的表單代號 / 欄位 key、結帳內容、面額表、應有 / 實點 / 差額與交接的檢查
  * - `daily-close.ts`:日結的結帳內容、精靈步驟、小金庫應有的各項、存入銀行的檢查、涵蓋計算期間沒有日結的日子
  * - `dealer-limits.ts`:經銷商與關係人文字欄位的長度上限(api 檢查與 admin 欄位下的格式要求共用)
+ * - `farm-association.ts`:農會文字欄位的長度上限
  * - `wholesale-customer.ts`:批售客戶文字欄位的長度上限、下拉文字「店名 · 電話」
  * - `wholesale.ts`:批售單的表單代號 / 欄位 key、權限、收款方式、明細列、批售金額、核准前「已收 = 批售金額」的檢查
  */
@@ -37,6 +38,7 @@ export * from "./count-report";
 export * from "./counter-moves";
 export * from "./daily-close";
 export * from "./dealer-limits";
+export * from "./farm-association";
 export * from "./inventory";
 export * from "./opening";
 export * from "./portable-lookups";

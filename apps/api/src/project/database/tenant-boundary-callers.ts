@@ -14,6 +14,8 @@ export const PROJECT_TENANT_BOUNDARY_CALLERS: readonly string[] = [
   "project/lottery/dealers/dealers.service.ts",
   // 批售客戶的證號租戶內唯一
   "project/lottery/dealers/wholesale-customers.service.ts",
+  // 農會刪除前:整個租戶有沒有甲類綁著(只回有無)
+  "project/lottery/dealers/farm-associations.service.ts",
   // 已批售的本的批售客戶店名(看得到批售單就看得到)
   "project/lottery/inventory/inventory-names.ts",
   "project/lottery/games/games.service.ts",
@@ -46,6 +48,10 @@ export const PROJECT_TENANT_BOUNDARY_CONTEXT_CALLERS: Readonly<
   "project/lottery/wholesale/wholesale-registrations.ts": ["系統重算"],
   // 批售客戶的同名提醒(整個租戶的同名客戶,只回店名與電話)
   "project/lottery/dealers/wholesale-customers.service.ts": ["反查"],
+  // 農會的同名提醒(整個租戶的同名農會,只回名稱與電話)
+  "project/lottery/dealers/farm-associations.service.ts": ["反查"],
+  // 農會的版本號(守門文件歸屬同農會;綁定的人可能是共用進來的,看不到守門文件)
+  "project/lottery/dealers/farm-association-locks.ts": ["例外寫入"],
   // 證照到期 / 牌租提醒逐租戶跑
   "project/lottery/dealers/dealer-reminders.service.ts": ["排程"],
   // 批購日重算(進貨單 / 經銷商在交易內呼叫,沒有操作者;不是排程)

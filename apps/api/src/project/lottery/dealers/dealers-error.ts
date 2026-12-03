@@ -49,6 +49,10 @@ export const DEALER_REASONS = {
   wholesaleLicenseNoDuplicate: "WHOLESALE_LICENSE_NO_DUPLICATE",
   /** 批售客戶被批售單引用(含草稿):不能刪除,只能停用 */
   wholesaleCustomerInUse: "WHOLESALE_CUSTOMER_IN_USE",
+  /** 農會被甲類綁定:不能刪除,只能停用 */
+  farmAssociationInUse: "FARM_ASSOCIATION_IN_USE",
+  /** 選的農會已停用(停用後不能再被新選) */
+  farmAssociationInactive: "FARM_ASSOCIATION_INACTIVE",
 } as const;
 
 export type DealerReason = (typeof DEALER_REASONS)[keyof typeof DEALER_REASONS];

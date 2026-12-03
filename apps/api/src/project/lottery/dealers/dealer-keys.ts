@@ -5,6 +5,7 @@
 export const DEALERS_KEY = "dealers";
 export const DEALERS_CONTACTS_KEY = `${DEALERS_KEY}.contacts`;
 export const DEALERS_WHOLESALE_CUSTOMERS_KEY = `${DEALERS_KEY}.wholesale-customers`;
+export const DEALERS_FARM_ASSOCIATIONS_KEY = `${DEALERS_KEY}.farm-associations`;
 
 export const DEALERS_PERMISSIONS = {
   create: `${DEALERS_KEY}.create`,
@@ -19,6 +20,8 @@ export const DEALERS_PERMISSIONS = {
   contactsShowContactInfo: `${DEALERS_CONTACTS_KEY}.show-contact-info`,
   wholesaleCustomersCreate: `${DEALERS_WHOLESALE_CUSTOMERS_KEY}.create`,
   wholesaleCustomersEdit: `${DEALERS_WHOLESALE_CUSTOMERS_KEY}.edit`,
+  farmAssociationsCreate: `${DEALERS_FARM_ASSOCIATIONS_KEY}.create`,
+  farmAssociationsEdit: `${DEALERS_FARM_ASSOCIATIONS_KEY}.edit`,
 } as const;
 
 /** 稽核的 targetType 與動作名(模組文件「稽核」節)。 */
@@ -28,6 +31,7 @@ export const AUDIT_TARGETS = {
   signin: "lottery_dealer_signin",
   relationship: "lottery_relationship",
   wholesaleCustomer: "lottery_wholesale_customer",
+  farmAssociation: "lottery_farm_association",
 } as const;
 
 export const AUDIT_ACTIONS = {
@@ -42,6 +46,9 @@ export const AUDIT_ACTIONS = {
   wholesaleCustomerCreate: "lottery-wholesale-customer.create",
   wholesaleCustomerEdit: "lottery-wholesale-customer.edit",
   wholesaleCustomerDelete: "lottery-wholesale-customer.delete",
+  farmAssociationCreate: "lottery-farm-association.create",
+  farmAssociationEdit: "lottery-farm-association.edit",
+  farmAssociationDelete: "lottery-farm-association.delete",
 } as const;
 
 /** 稽核裡的欄位級權限欄位一律以此取代內容(module-scaffold「欄位級權限欄的四件事」第 3 件)。 */

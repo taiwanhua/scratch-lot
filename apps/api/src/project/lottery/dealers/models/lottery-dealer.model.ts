@@ -98,6 +98,32 @@ export class LotteryDealerOrgRef {
   name!: string;
 }
 
+/** 農會狀態(農會的 model 在 `lottery-farm-association.model.ts`;放這裡免得兩個 model 檔互相 import)。 */
+export enum LotteryFarmAssociationStatusEnum {
+  ACTIVE = "active",
+  INACTIVE = "inactive",
+}
+registerEnumType(LotteryFarmAssociationStatusEnum, {
+  name: "LotteryFarmAssociationStatus",
+  description: "農會狀態:啟用 / 停用",
+});
+
+/** 甲類上的農會參照(看得到甲類就看得到它綁的農會名稱;租戶內引用名稱出口)。 */
+@ObjectType()
+export class LotteryFarmAssociationRef {
+  @Field(() => ID)
+  id!: string;
+
+  @Field(() => String, { nullable: true })
+  name!: string | null;
+
+  @Field(() => String, { nullable: true })
+  phone!: string | null;
+
+  @Field(() => LotteryFarmAssociationStatusEnum)
+  status!: LotteryFarmAssociationStatusEnum;
+}
+
 /** 經銷商的最小參照(共同銷售處所、關係人的關聯經銷商)。 */
 @ObjectType()
 export class LotteryDealerRef {
@@ -184,6 +210,10 @@ export class LotteryDealerModel {
   /** 甲類:共同銷售處所(乙類)。 */
   @Field(() => LotteryDealerRef, { nullable: true })
   coSalesDealer!: LotteryDealerRef | null;
+
+  /** 甲類:農會(選填;乙類一律 null)。 */
+  @Field(() => LotteryFarmAssociationRef, { nullable: true })
+  farmAssociation!: LotteryFarmAssociationRef | null;
 
   @Field(() => [LotteryDealerContactRef])
   agents!: LotteryDealerContactRef[];

@@ -26,6 +26,10 @@ export class LotteryDealersInput {
   @Field(() => LotteryDealerStatusEnum, { nullable: true })
   status?: LotteryDealerStatusEnum | null;
 
+  /** 甲類:只列綁定這個農會的(農會詳情的「綁定的甲類」、甲類清單的農會篩選)。 */
+  @Field(() => ID, { nullable: true })
+  farmAssociationId?: string | null;
+
   /** 只列可以被選的(排除解約的);挑選器用。 */
   @Field(() => Boolean, { nullable: true })
   selectable?: boolean | null;
@@ -85,6 +89,10 @@ abstract class LotteryDealerFieldsInput {
   /** 甲類:共同銷售處所(乙類 id)。 */
   @Field(() => ID, { nullable: true })
   coSalesDealerId?: string | null;
+
+  /** 甲類:農會(選填;只能選啟用的,停用的只能保留原本綁的)。缺席 = 不動、`null` = 解除。 */
+  @Field(() => ID, { nullable: true })
+  farmAssociationId?: string | null;
 
   /** 代理人(關係人 id;甲類要先有共同銷售處所)。 */
   @Field(() => [ID], { nullable: true })
