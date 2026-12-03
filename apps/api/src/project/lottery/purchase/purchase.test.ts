@@ -475,6 +475,7 @@ describe("進貨單(規格 8.2、8.3)", () => {
     id: string,
     lines: BookLine[],
     branch = branchA,
+    headerOverrides: Record<string, unknown> = {},
   ): Promise<string[]> {
     const row = await current(id);
     const saved = await call<{
@@ -483,7 +484,7 @@ describe("進貨單(規格 8.2、8.3)", () => {
       input: {
         id,
         expectedEditVersion: row.editVersion,
-        values: { ...header(branch), lines },
+        values: { ...header(branch, headerOverrides), lines },
       },
     });
     if (saved.errors) {
@@ -899,6 +900,35 @@ describe("進貨單(規格 8.2、8.3)", () => {
       // 只改沒點收的列:可以
       expect(
         await resubmit(purchase.id, [done, { ...pending, rate: 90 }]),
+      ).toEqual([]);
+    });
+
+    it("有已點收的本時,退回後不能改批購甲類、批購日期(本上的進貨快照以進貨單為準);沒點收時可以改", async () => {
+      const done = book(gameHot);
+      const pending = book(gameHot);
+      const purchase = await submit([done, pending]);
+      expect(await receive(managerA, purchase.id, codeOf(done))).toEqual({});
+      await returnToHq(purchase.id);
+      expect(
+        await resubmit(purchase.id, [done, pending], branchA, {
+          dealer: String(dealerOther),
+        }),
+      ).toEqual(["PURCHASE_RECEIVED_HEADER_CHANGED"]);
+      expect(
+        await resubmit(purchase.id, [done, pending], branchA, {
+          purchase_date: "2026-10-13T16:00:00.000Z",
+        }),
+      ).toEqual(["PURCHASE_RECEIVED_HEADER_CHANGED"]);
+      // 單頭不變:照樣送得出去
+      expect(await resubmit(purchase.id, [done, pending])).toEqual([]);
+
+      // 還沒點收任何一本:改甲類可以
+      const fresh = await submit([book(gameHot)]);
+      await returnToHq(fresh.id);
+      expect(
+        await resubmit(fresh.id, [book(gameHot)], branchA, {
+          dealer: String(dealerOther),
+        }),
       ).toEqual([]);
     });
 
