@@ -14,6 +14,7 @@ import {
   LotteryDealerContactsRepository,
   LotteryDealerSigninsRepository,
   LotteryDealersRepository,
+  LotteryFarmAssociationsRepository,
 } from "../../database/lottery-dealers/lottery-dealers.repository";
 import { quarterOf } from "./dealer-dates";
 import {
@@ -30,6 +31,7 @@ import type { DealersGrant } from "./dealers-access";
 import type {
   LotteryDealerContactRef,
   LotteryDealerModel,
+  LotteryFarmAssociationRef,
 } from "./models/lottery-dealer.model";
 
 const uniqueIds = (ids: readonly Types.ObjectId[]): Types.ObjectId[] => [
@@ -46,6 +48,7 @@ export class DealerViewService {
     private readonly dealers: LotteryDealersRepository,
     private readonly contacts: LotteryDealerContactsRepository,
     private readonly signins: LotteryDealerSigninsRepository,
+    private readonly farmAssociations: LotteryFarmAssociationsRepository,
     private readonly links: DealerLinksService,
     private readonly orgs: OrgsRepository,
     private readonly users: UsersRepository,
@@ -98,6 +101,13 @@ export class DealerViewService {
         ? []
         : await this.contacts.findRefsInTenant(operator, tenantId, contactIds);
     const orgNames = await this.orgNames(operator, tenantId, orgIds);
+    const farmAssociationRefs = await this.farmAssociationRefs(
+      operator,
+      tenantId,
+      records.flatMap((record) =>
+        record.farmAssociationId === null ? [] : [record.farmAssociationId],
+      ),
+    );
     const coSellers =
       classB.length === 0
         ? []
@@ -133,6 +143,7 @@ export class DealerViewService {
           dealerRefFrom(dealer),
         ]),
       ),
+      farmAssociationRefs,
       contactRefs: new Map(
         contacts.map((contact) => [
           String(contact._id),
@@ -149,6 +160,42 @@ export class DealerViewService {
       users,
       owns: (orgId) => isOrgVisible(operator, orgId),
     };
+  }
+
+  /**
+   * 農會 id → 參照(甲類的農會)。農會不一定共用給讀者:看得到甲類就看得到它綁的農會名稱(租戶內引用名稱出口);
+   * 根組織(沒有租戶)照可見範圍讀。
+   */
+  private async farmAssociationRefs(
+    operator: OperatorContext,
+    tenantId: Types.ObjectId | null,
+    ids: readonly Types.ObjectId[],
+  ): Promise<Map<string, LotteryFarmAssociationRef>> {
+    const unique = uniqueIds(ids);
+    if (unique.length === 0) {
+      return new Map();
+    }
+    const found =
+      tenantId === null
+        ? await this.farmAssociations.findMany(operator, {
+            _id: { $in: unique },
+          })
+        : await this.farmAssociations.findRefsInTenant(
+            operator,
+            tenantId,
+            unique,
+          );
+    return new Map(
+      found.map((ref) => [
+        String(ref._id),
+        {
+          id: String(ref._id),
+          name: (ref.name as string | null | undefined) ?? null,
+          phone: (ref.phone as string | null | undefined) ?? null,
+          status: ref.status as LotteryFarmAssociationRef["status"],
+        },
+      ]),
+    );
   }
 
   /**

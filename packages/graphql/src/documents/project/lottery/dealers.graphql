@@ -28,6 +28,12 @@ fragment LotteryDealerFields on LotteryDealer {
   coSalesDealer {
     ...LotteryDealerRefFields
   }
+  farmAssociation {
+    id
+    name
+    phone
+    status
+  }
   agents {
     ...LotteryDealerContactRefFields
   }
@@ -128,7 +134,7 @@ fragment LotteryDealerContactFields on LotteryDealerContact {
   }
 }
 
-# LotteryDealersInput: { type, keyword?, status?, selectable?, purchaseOverDays?, currentQuarterSigned?, licenseState?, page?, pageSize? }
+# LotteryDealersInput: { type, keyword?, status?, farmAssociationId?, selectable?, purchaseOverDays?, currentQuarterSigned?, licenseState?, page?, pageSize? }
 query LotteryDealers($input: LotteryDealersInput!) {
   lotteryDealers(input: $input) {
     items {
@@ -189,7 +195,7 @@ query LotteryOccupiedStores {
   }
 }
 
-# CreateLotteryDealerInput: { type, licenseNo, name, status?, licenseApprovedAt, licenseExpiresAt, 關聯 (coSalesDealerId, agentIds, trusteeIds, introducerIds, storeOrgId), 店面 / 牌租 / 基本資訊…, note? }
+# CreateLotteryDealerInput: { type, licenseNo, name, status?, licenseApprovedAt, licenseExpiresAt, 關聯 (coSalesDealerId, farmAssociationId, agentIds, trusteeIds, introducerIds, storeOrgId), 店面 / 牌租 / 基本資訊…, note? }
 mutation CreateLotteryDealer($input: CreateLotteryDealerInput!) {
   createLotteryDealer(input: $input) {
     item {
@@ -367,6 +373,102 @@ mutation DeleteLotteryWholesaleCustomer(
   $input: DeleteLotteryWholesaleCustomerInput!
 ) {
   deleteLotteryWholesaleCustomer(input: $input) {
+    success
+    deletedId
+  }
+}
+
+fragment LotteryFarmAssociationFields on LotteryFarmAssociation {
+  id
+  name
+  address
+  phone
+  status
+  note
+  boundDealerCount
+  createdBy {
+    id
+    name
+  }
+  createdAt
+  updatedAt
+  updatedBy {
+    id
+    name
+  }
+  ownerOrgName
+  shareOrgs {
+    orgId
+    includeDescendants
+  }
+  isShared
+  abilities {
+    canEdit
+  }
+}
+
+# LotteryFarmAssociationsInput: { keyword?, status?, page?, pageSize? }
+# 綁定的甲類:用 LotteryDealers(input: { type: A, farmAssociationId })
+query LotteryFarmAssociations($input: LotteryFarmAssociationsInput!) {
+  lotteryFarmAssociations(input: $input) {
+    items {
+      ...LotteryFarmAssociationFields
+    }
+    totalCount
+    page
+    pageSize
+  }
+}
+
+query LotteryFarmAssociation($id: ID!) {
+  lotteryFarmAssociation(id: $id) {
+    item {
+      ...LotteryFarmAssociationFields
+    }
+  }
+}
+
+# LotteryFarmAssociationSameNamesInput: { name, excludeId? }
+query LotteryFarmAssociationSameNames(
+  $input: LotteryFarmAssociationSameNamesInput!
+) {
+  lotteryFarmAssociationSameNames(input: $input) {
+    items {
+      id
+      name
+      phone
+    }
+    totalCount
+  }
+}
+
+# CreateLotteryFarmAssociationInput: { name?, address?, phone?, status?, note?, shareOrgs? }
+mutation CreateLotteryFarmAssociation(
+  $input: CreateLotteryFarmAssociationInput!
+) {
+  createLotteryFarmAssociation(input: $input) {
+    item {
+      ...LotteryFarmAssociationFields
+    }
+  }
+}
+
+# UpdateLotteryFarmAssociationInput: { id, …(同新增) }
+mutation UpdateLotteryFarmAssociation(
+  $input: UpdateLotteryFarmAssociationInput!
+) {
+  updateLotteryFarmAssociation(input: $input) {
+    item {
+      ...LotteryFarmAssociationFields
+    }
+  }
+}
+
+# DeleteLotteryFarmAssociationInput: { id }
+mutation DeleteLotteryFarmAssociation(
+  $input: DeleteLotteryFarmAssociationInput!
+) {
+  deleteLotteryFarmAssociation(input: $input) {
     success
     deletedId
   }

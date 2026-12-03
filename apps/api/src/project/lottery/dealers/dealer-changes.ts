@@ -77,6 +77,26 @@ export const PROTECTED_FIELDS = [
   "lastSelfPurchaseBaseDate",
 ] as const;
 
+/**
+ * 「基本資訊」(個資;欄位級權限 `dealers.show-personal-info`):沒有權限的人看不到、不能寫,稽核一律 `[redacted]`。
+ * 姓名、證號不在內(本來就經引用名稱出口露出);備註、共用給雖排在同一個區塊,也不在內。
+ */
+export const PERSONAL_FIELDS = [
+  "nationalId",
+  "birthday",
+  "phone",
+  "mobile",
+  "email",
+  "mailingAddress",
+  "residentialAddress",
+  "residentialSameAsMailing",
+] as const;
+
+const REDACTED_FIELDS: ReadonlySet<string> = new Set([
+  ...PROTECTED_FIELDS,
+  ...PERSONAL_FIELDS,
+]);
+
 function blankDraft(type: DealerType): DealerDraft {
   return {
     type,
@@ -190,9 +210,9 @@ function idOrKeep(
   return given === null ? null : toObjectId(given, field);
 }
 
-/** 稽核的值:日期轉字串、欄位級權限欄一律 `[redacted]`。 */
+/** 稽核的值:日期轉字串、欄位級權限欄與基本資訊一律 `[redacted]`。 */
 function auditValue(field: string, value: unknown): unknown {
-  if ((PROTECTED_FIELDS as readonly string[]).includes(field)) {
+  if (REDACTED_FIELDS.has(field)) {
     return REDACTED;
   }
   return value instanceof Date ? value.toISOString() : value;

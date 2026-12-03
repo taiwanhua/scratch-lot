@@ -18,11 +18,16 @@ import {
 } from "@repo/graphql";
 
 import { api } from "../server";
-import {
-  contactFixtures,
-  dealerFixtures,
-  occupiedStoreFixtures,
-} from "./dealers-fixtures";
+import { contactFixtures, dealerFixtures, storeTwo } from "./dealers-fixtures";
+
+/** 已對應乙類的分店(對應分店的樹上停用)。 */
+const occupiedStoreFixtures = [
+  {
+    __typename: "LotteryOccupiedStore" as const,
+    orgId: "org-branch-a",
+    dealer: storeTwo,
+  },
+];
 
 /** GQL-04 形式的業務錯誤(HTTP 200 + `errors[].extensions`)。 */
 export const businessError = (extensions: Record<string, unknown>) =>
@@ -84,7 +89,9 @@ export const dealersWorld = ({
             dealer.name.includes(keyword) ||
             dealer.licenseNo.includes(keyword) ||
             (dealer.storeName ?? "").includes(keyword) ||
-            dealer.nationalId.includes(keyword)) &&
+            (dealer.nationalId ?? "").includes(keyword)) &&
+          (input.farmAssociationId == null ||
+            dealer.farmAssociation?.id === input.farmAssociationId) &&
           (input.selectable !== true ||
             dealer.status !== LotteryDealerStatus.Terminated),
       );

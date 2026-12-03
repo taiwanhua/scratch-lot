@@ -361,6 +361,7 @@ input CreateLotteryDealerInput {
   businessAddress: String
   coSalesDealerId: ID
   email: String
+  farmAssociationId: ID
   introducerIds: [ID!]
   lastPurchaseBaseDate: DateTime
   lastSelfPurchaseBaseDate: DateTime
@@ -387,6 +388,15 @@ input CreateLotteryDealerInput {
   terminalNo: String
   trusteeIds: [ID!]
   type: LotteryDealerType!
+}
+
+input CreateLotteryFarmAssociationInput {
+  address: String
+  name: String
+  note: String
+  phone: String
+  shareOrgs: [ShareOrgInput!]
+  status: LotteryFarmAssociationStatus
 }
 
 input CreateLotteryGameInput {
@@ -632,6 +642,15 @@ input DeleteFormVersionDraftInput {
 
 type DeleteLotteryBankAccountPayload {
   id: ID!
+}
+
+input DeleteLotteryFarmAssociationInput {
+  id: ID!
+}
+
+type DeleteLotteryFarmAssociationPayload {
+  deletedId: ID!
+  success: Boolean!
 }
 
 input DeleteLotteryGameInput {
@@ -1952,6 +1971,7 @@ type LotteryDealer {
   daysSinceLastPurchase: Int
   daysSinceLastSelfPurchase: Int
   email: String
+  farmAssociation: LotteryFarmAssociationRef
   id: ID!
   introducers: [LotteryDealerContactRef!]!
   isShared: Boolean!
@@ -1966,7 +1986,7 @@ type LotteryDealer {
   mailingAddress: String
   mobile: String
   name: String!
-  nationalId: String!
+  nationalId: String
   nextRentDueAt: DateTime
   note: String
   ownerOrgName: String
@@ -1976,7 +1996,7 @@ type LotteryDealer {
   rentFee: Int
   rentStartMonth: Int
   residentialAddress: String
-  residentialSameAsMailing: Boolean!
+  residentialSameAsMailing: Boolean
   shareOrgs: [ShareOrg!]!
   status: LotteryDealerStatus!
   storeName: String
@@ -2017,12 +2037,12 @@ type LotteryDealerContact {
   mailingAddress: String
   mobile: String
   name: String!
-  nationalId: String!
+  nationalId: String
   note: String
   ownerOrgName: String
   phone: String
   residentialAddress: String
-  residentialSameAsMailing: Boolean!
+  residentialSameAsMailing: Boolean
   roles: [LotteryContactRole!]!
   status: LotteryContactStatus!
   updatedAt: DateTime!
@@ -2133,6 +2153,7 @@ type LotteryDealerUserRef {
 
 input LotteryDealersInput {
   currentQuarterSigned: Boolean
+  farmAssociationId: ID
   keyword: String
   licenseState: LotteryLicenseState
   page: Int = 1
@@ -2158,6 +2179,77 @@ type LotteryDrawerExpected {
   openedAt: DateTime!
   openedBy: LotteryAccountsRef!
   shiftId: ID!
+}
+
+type LotteryFarmAssociation {
+  abilities: LotteryFarmAssociationAbilities!
+  address: String
+  boundDealerCount: Int!
+  createdAt: DateTime!
+  createdBy: LotteryDealerUserRef
+  id: ID!
+  isShared: Boolean!
+  name: String
+  note: String
+  ownerOrgName: String
+  phone: String
+  shareOrgs: [ShareOrg!]!
+  status: LotteryFarmAssociationStatus!
+  updatedAt: DateTime!
+  updatedBy: LotteryDealerUserRef
+}
+
+type LotteryFarmAssociationAbilities {
+  canEdit: Boolean!
+}
+
+type LotteryFarmAssociationPayload {
+  item: LotteryFarmAssociation!
+}
+
+type LotteryFarmAssociationRef {
+  id: ID!
+  name: String
+  phone: String
+  status: LotteryFarmAssociationStatus!
+}
+
+type LotteryFarmAssociationSameName {
+  id: ID!
+  name: String!
+  phone: String
+}
+
+input LotteryFarmAssociationSameNamesInput {
+  excludeId: ID
+  name: String!
+}
+
+type LotteryFarmAssociationSameNamesPayload {
+  items: [LotteryFarmAssociationSameName!]!
+  totalCount: Int!
+}
+
+"""農會狀態:啟用 / 停用"""
+enum LotteryFarmAssociationStatus {
+  ACTIVE
+  INACTIVE
+}
+
+input LotteryFarmAssociationsInput {
+  keyword: String
+  page: Int = 1
+
+  """每頁筆數,上限 100"""
+  pageSize: Int = 20
+  status: LotteryFarmAssociationStatus
+}
+
+type LotteryFarmAssociationsPayload {
+  items: [LotteryFarmAssociation!]!
+  page: Int!
+  pageSize: Int!
+  totalCount: Int!
 }
 
 type LotteryFieldOption {
@@ -4697,6 +4789,7 @@ type Mutation {
   createLotteryCashPoint(input: CreateLotteryCashPointInput!): LotteryCashPointPayload!
   createLotteryDealer(input: CreateLotteryDealerInput!): LotteryDealerPayload!
   createLotteryDealerContact(input: CreateLotteryDealerContactInput!): LotteryDealerContactPayload!
+  createLotteryFarmAssociation(input: CreateLotteryFarmAssociationInput!): LotteryFarmAssociationPayload!
   createLotteryGame(input: CreateLotteryGameInput!): LotteryGamePayload!
   createLotteryOpeningBook(input: CreateLotteryOpeningBookInput!): LotteryOpeningBookPayload!
   createLotteryWholesaleCustomer(input: CreateLotteryWholesaleCustomerInput!): LotteryWholesaleCustomerPayload!
@@ -4718,6 +4811,7 @@ type Mutation {
   deleteFormSubmission(input: DeleteFormSubmissionInput!): DeleteFormSubmissionPayload!
   deleteFormVersionDraft(input: DeleteFormVersionDraftInput!): FormPayload!
   deleteLotteryBankAccount(id: ID!): DeleteLotteryBankAccountPayload!
+  deleteLotteryFarmAssociation(input: DeleteLotteryFarmAssociationInput!): DeleteLotteryFarmAssociationPayload!
   deleteLotteryGame(input: DeleteLotteryGameInput!): DeleteLotteryGamePayload!
   deleteLotteryWholesaleCustomer(input: DeleteLotteryWholesaleCustomerInput!): DeleteLotteryWholesaleCustomerPayload!
   deleteMyDelegation(input: DeleteMyDelegationInput!): DeleteMyDelegationPayload!
@@ -4851,6 +4945,7 @@ type Mutation {
   updateLotteryDealer(input: UpdateLotteryDealerInput!): LotteryDealerPayload!
   updateLotteryDealerContact(input: UpdateLotteryDealerContactInput!): LotteryDealerContactPayload!
   updateLotteryDealerSignin(input: UpdateLotteryDealerSigninInput!): LotteryDealerSigninPayload!
+  updateLotteryFarmAssociation(input: UpdateLotteryFarmAssociationInput!): LotteryFarmAssociationPayload!
   updateLotteryGame(input: UpdateLotteryGameInput!): LotteryGamePayload!
   updateLotteryOpeningBookPurchase(input: UpdateLotteryOpeningBookPurchaseInput!): LotteryOpeningBookPayload!
   updateLotteryWholesaleCustomer(input: UpdateLotteryWholesaleCustomerInput!): LotteryWholesaleCustomerPayload!
@@ -5567,6 +5662,9 @@ type Query {
   lotteryDealerPurchases(dealerId: ID!): [LotteryDealerPurchase!]!
   lotteryDealerSignins(dealerId: ID!, year: Int!): LotteryDealerSigninsPayload!
   lotteryDealers(input: LotteryDealersInput!): LotteryDealersPayload!
+  lotteryFarmAssociation(id: ID!): LotteryFarmAssociationPayload!
+  lotteryFarmAssociationSameNames(input: LotteryFarmAssociationSameNamesInput!): LotteryFarmAssociationSameNamesPayload!
+  lotteryFarmAssociations(input: LotteryFarmAssociationsInput!): LotteryFarmAssociationsPayload!
   lotteryFieldOptions(categoryKey: String!): LotteryFieldOptionsPayload!
   lotteryGame(id: ID!): LotteryGamePayload!
   lotteryGames(input: LotteryGamesInput!): LotteryGamesPayload!
@@ -7318,6 +7416,7 @@ input UpdateLotteryDealerInput {
   businessAddress: String
   coSalesDealerId: ID
   email: String
+  farmAssociationId: ID
   id: ID!
   introducerIds: [ID!]
   lastPurchaseBaseDate: DateTime
@@ -7351,6 +7450,16 @@ input UpdateLotteryDealerSigninInput {
   id: ID!
   note: String
   signedAt: DateTime
+}
+
+input UpdateLotteryFarmAssociationInput {
+  address: String
+  id: ID!
+  name: String
+  note: String
+  phone: String
+  shareOrgs: [ShareOrgInput!]
+  status: LotteryFarmAssociationStatus
 }
 
 input UpdateLotteryGameInput {

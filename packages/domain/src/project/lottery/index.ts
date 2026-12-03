@@ -29,6 +29,7 @@
  * - `sale-eligibility.ts`:合格銷售(合格 / 不合格 / 不確定)與色調
  * - `stocked-at.ts`:入庫時間(最早一次進貨點收、調貨點收、期初建檔進到這家店)
  * - `dealer-limits.ts`:經銷商與關係人文字欄位的長度上限(api 檢查與 admin 欄位下的格式要求共用)
+ * - `farm-association.ts`:農會文字欄位的長度上限
  * - `wholesale-customer.ts`:批售客戶文字欄位的長度上限、下拉文字「店名 · 電話」
  * - `wholesale.ts`:批售單的表單代號 / 欄位 key、權限、收款方式、明細列、批售金額、核准前「已收 = 批售金額」的檢查
  */
@@ -41,6 +42,7 @@ export * from "./counter-moves";
 export * from "./daily-close";
 export * from "./dealer-limits";
 export * from "./expiry";
+export * from "./farm-association";
 export * from "./inventory";
 export * from "./opening";
 export * from "./portable-lookups";
