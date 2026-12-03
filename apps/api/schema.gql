@@ -2078,6 +2078,7 @@ type LotteryDealerPurchase {
   purchaseDate: DateTime
   purchaseId: ID!
   purchaseTotal: Int!
+  scatteredTickets: Int!
   selfPurchase: Boolean!
   serialNo: String
   status: String!
@@ -2293,9 +2294,18 @@ type LotteryInventoryBooksPayload {
 }
 
 type LotteryInventoryCost {
+  batches: [LotteryInventoryCostBatch!]!
   cost: Int!
   rate: Int!
   unitCost: Float!
+}
+
+type LotteryInventoryCostBatch {
+  cost: Int!
+  rate: Int!
+  refId: ID!
+  refSerialNo: String
+  ticketNos: [String!]!
 }
 
 type LotteryInventoryEvent {
@@ -2923,8 +2933,12 @@ type LotteryPurchaseReceiving {
   canReceive: Boolean!
   groups: [LotteryPurchaseReceivingGroup!]!
   receivedCount: Int!
+  scatteredReceivedTickets: Int!
+  scatteredTotalTickets: Int!
   submissionId: ID!
   totalCount: Int!
+  wholeReceivedCount: Int!
+  wholeTotalCount: Int!
 }
 
 type LotteryPurchaseReceivingBatch {
@@ -2951,10 +2965,12 @@ type LotteryPurchaseReceivingRow {
   bookNo: String!
   bookPrice: Int!
   lastTicketNo: Int!
+  mode: String!
   rate: Int!
   received: Boolean!
   receivedAt: DateTime
   rowId: String!
+  ticketNos: String
   tickets: Int!
 }
 
@@ -5721,6 +5737,7 @@ input RecallLotteryTicketsInput {
 input ReceiveLotteryPurchaseBookInput {
   code: String!
   gameId: ID
+  pairCode: String
   submissionId: ID!
 }
 

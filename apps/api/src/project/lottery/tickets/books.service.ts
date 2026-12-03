@@ -454,6 +454,70 @@ export class LotteryBooksService {
   }
 
   /**
+   * 把本的迄號延長到 `lastTicketNo`:補建多出來的張(「未進貨」、不寫事件),本的迄號與未進貨張數跟著加。
+   * 零散進貨的這一批超過迄號(點收時)與「改成跳號」(迄號 + N,M-4)用;在呼叫端的交易裡。
+   * 補建的張放在 `orgId`(這一批的進貨分店 / 本的所在分店)。回補了幾張。
+   */
+  async extendBook(
+    session: ClientSession,
+    operator: OperatorContext,
+    book: BookRecord,
+    lastTicketNo: number,
+    orgId: Types.ObjectId,
+  ): Promise<number> {
+    const from = Number(book.lastTicketNo);
+    if (lastTicketNo <= from) {
+      return 0;
+    }
+    if (lastTicketNo > LAST_TICKET_NO_MAX) {
+      throw validationError(
+        `迄號不能超過 ${String(LAST_TICKET_NO_MAX)}`,
+        ["lastTicketNo"],
+        INVENTORY_REASONS.lastTicketNoOutOfRange,
+      );
+    }
+    const count = lastTicketNo - from;
+    const unitCost = unitCostOf(book.cost, book.standardTickets);
+    await this.tickets.createMany(
+      operator,
+      Array.from({ length: count }, (_, index) => {
+        const ticketNo = formatTicketNo(from + index + 1);
+        return {
+          orgId,
+          bookId: book._id,
+          gameId: book.gameId,
+          bookNo: book.bookNo,
+          ticketNo,
+          ticketKey: ticketKeyOf(book.gameCode, book.bookNo, ticketNo),
+          status: TICKET_STATUS.notPurchased,
+          location: { kind: TICKET_LOCATION_KIND.stock, cashPointId: null },
+          lockedBy: null,
+          responsibleOrgId: null,
+          unitCost,
+          version: 1,
+        };
+      }),
+      { session },
+    );
+    // 本在別家分店時(零散本的第二批在另一家店點收)以租戶邊界寫
+    const writer = await tenantBoundaryContext(
+      this.orgs,
+      operator,
+      book.tenantId,
+    );
+    await this.books.updateMany(
+      writer,
+      { _id: book._id },
+      {
+        $set: { lastTicketNo: formatTicketNo(lastTicketNo) },
+        $inc: { "ticketCounts.notPurchased": count },
+      },
+      { session },
+    );
+    return count;
+  }
+
+  /**
    * 本的張數與狀態。本以操作者自己的範圍讀(讀取放行:所在分店或持有任何一張的分店看得到);剩餘 / 總張數 /
    * 狀態讀本上的張數欄位,各分店的未售張數才以租戶邊界上下文讀這本未售的張(反查)。讀不到 → `NOT_FOUND`。
    */

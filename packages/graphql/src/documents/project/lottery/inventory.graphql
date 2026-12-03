@@ -133,6 +133,13 @@ fragment LotteryInventoryBookDetailFields on LotteryInventoryBookDetail {
     rate
     cost
     unitCost
+    batches {
+      refId
+      refSerialNo
+      ticketNos
+      rate
+      cost
+    }
   }
   investigation {
     status

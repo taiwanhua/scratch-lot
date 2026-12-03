@@ -65,8 +65,15 @@ export const DealerPurchasesTab = ({ dealer }: DealerDetailTabProps) => {
     {
       key: "books",
       header: t("books"),
-      width: 80,
-      accessor: (row) => String(row.books),
+      width: 110,
+      // 有零散列:「3 本 + 40 張」(2026-12 客戶回饋)
+      accessor: (row) =>
+        row.scatteredTickets > 0
+          ? t("booksWithScattered", {
+              books: row.books,
+              tickets: row.scatteredTickets,
+            })
+          : String(row.books),
     },
     {
       key: "purchaseTotal",

@@ -2,7 +2,6 @@ import type { FormDefinition } from "@repo/domain/form";
 import {
   FormSubmissionStatus,
   type LotteryPurchaseOptionsQuery,
-  type LotteryPurchaseReceivingFieldsFragment,
   ModuleEngine,
   type ModuleListColumn,
   ModuleListColumnKind,
@@ -363,67 +362,9 @@ export const purchaseOptions =
     allocations: purchaseAllocations(),
   });
 
-const receivingRow = (
-  rowId: string,
-  bookNo: string,
-  lastTicketNo: number,
-  bookPrice: number,
-  received: boolean,
-) => ({
-  __typename: "LotteryPurchaseReceivingRow" as const,
-  rowId,
-  bookNo,
-  lastTicketNo,
-  tickets: 100,
-  bookPrice,
-  rate: 92,
-  amount: Math.round((bookPrice * 92) / 100),
-  received,
-  receivedAt: received ? "2026-10-13T01:40:00.000Z" : null,
-  batchId: null,
-});
-
-/** Figma PU-06:5164 叫貨 5、已刷 4;5201 叫貨 1、已刷 1(審核中那一筆)。 */
-export const purchaseReceiving = (
-  submissionId = "doc-p33",
-): LotteryPurchaseReceivingFieldsFragment => ({
-  __typename: "LotteryPurchaseReceiving",
-  submissionId,
-  canReceive: true,
-  receivedCount: 5,
-  totalCount: 6,
-  groups: [
-    {
-      __typename: "LotteryPurchaseReceivingGroup",
-      gameId: "game-5164",
-      gameCode: "5164",
-      gameName: "發大財",
-      unitPrice: 200,
-      requestedBooks: 5,
-      receivedBooks: 4,
-      subtotal: 92_368,
-      rows: [
-        receivingRow("row-1", "0056527", 99, 20_000, true),
-        receivingRow("row-2", "0056528", 99, 20_000, true),
-        receivingRow("row-3", "0056529", 99, 20_000, true),
-        receivingRow("row-4", "0056530", 101, 20_400, true),
-        receivingRow("row-5", "0056531", 99, 20_000, false),
-      ],
-    },
-    {
-      __typename: "LotteryPurchaseReceivingGroup",
-      gameId: "game-5201",
-      gameCode: "5201",
-      gameName: "金好運",
-      unitPrice: 100,
-      requestedBooks: 1,
-      receivedBooks: 1,
-      subtotal: 9200,
-      rows: [receivingRow("row-6", "0001233", 99, 10_000, true)],
-    },
-  ],
-  batches: [],
-});
-
 /** 編輯頁的測試資料(`purchase-edit-fixtures.ts`)共用 */
-export { purchase as purchaseSubmission, receivingRow as purchaseReceivingRow };
+export { purchase as purchaseSubmission };
+export {
+  purchaseReceiving,
+  receivingRow as purchaseReceivingRow,
+} from "./purchase-receiving-fixtures";

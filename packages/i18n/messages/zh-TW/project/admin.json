@@ -733,7 +733,10 @@
       "wholesaleShipped": "{serial}({date} 出貨)",
       "wholesaleShippedTo": "{serial}({date} 出貨 · {customer})",
       "wholesaledLocation": "{customer}(已批售)",
-      "remainingWholesaling": " · 剩 {remaining} 張(批售中,不能賣)"
+      "remainingWholesaling": " · 剩 {remaining} 張(批售中,不能賣)",
+      "costBatch": "{serial} #{ticketNos}",
+      "costBatchValue": "{tickets} 張 · {rate}% · {cost}",
+      "costTotalLabel": "合計 / 平均單張成本"
     },
     "timeline": {
       "columns": {
@@ -2978,7 +2981,8 @@
         "purchaseTotal": "批購合計",
         "status": "狀態",
         "aria": "批購紀錄",
-        "empty": "還沒有批購紀錄"
+        "empty": "還沒有批購紀錄",
+        "booksWithScattered": "{books} 本 + {tickets} 張"
       },
       "redemption": {
         "title": "兌獎(勾選這次拿去兌獎的兌獎紀錄)",

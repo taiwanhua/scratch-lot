@@ -6,6 +6,10 @@ fragment LotteryPurchaseReceivingFields on LotteryPurchaseReceiving {
   canReceive
   receivedCount
   totalCount
+  wholeReceivedCount
+  wholeTotalCount
+  scatteredReceivedTickets
+  scatteredTotalTickets
   groups {
     gameId
     gameCode
@@ -16,8 +20,10 @@ fragment LotteryPurchaseReceivingFields on LotteryPurchaseReceiving {
     subtotal
     rows {
       rowId
+      mode
       bookNo
       lastTicketNo
+      ticketNos
       tickets
       bookPrice
       rate
@@ -103,6 +109,7 @@ query LotteryDealerPurchases($dealerId: ID!) {
     selfPurchase
     trusteeName
     books
+    scatteredTickets
     purchaseTotal
     status
   }

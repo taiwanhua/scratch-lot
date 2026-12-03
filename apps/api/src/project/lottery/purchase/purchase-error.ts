@@ -51,6 +51,13 @@ export const PURCHASE_REASONS = {
   alreadyReceived: "PURCHASE_ALREADY_RECEIVED",
   /** 點收:刷到的最後張號和單上不同 → 請退回更正 */
   lastTicketMismatch: "PURCHASE_LAST_TICKET_MISMATCH",
+  /**
+   * 點收零散列:只刷了這段的一端(`extensions`:`rowId`、`ticketNo` 刷到的、`otherEnd` 要再刷的那一端)。
+   * 畫面記住這一端,下一次刷另一端時以 `pairCode` 一起送;不是錯誤,是「等另一端」
+   */
+  scatteredEnd: "PURCHASE_SCATTERED_END",
+  /** 點收零散列:刷到這段中間的張(要刷頭尾兩端)(`extensions.rowId`) */
+  scatteredNotEnd: "PURCHASE_SCATTERED_NOT_END",
   /** 點收:這本屬於別家分店的進貨單(送錯分店) */
   wrongStore: "PURCHASE_WRONG_STORE",
   /** 點收:這本不在這張單上(也不是別家分店的) */

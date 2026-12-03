@@ -132,12 +132,20 @@ export class LotteryPurchaseReceivingRowModel {
   @Field(() => String)
   rowId!: string;
 
+  /** 進貨方式:`whole` 整本 / `scattered` 零散(r6;舊版次的列 = 整本)。 */
+  @Field(() => String)
+  mode!: string;
+
   /** 7 位本號(顯示時開頭 0 去掉)。 */
   @Field(() => String)
   bookNo!: string;
 
   @Field(() => Int)
   lastTicketNo!: number;
+
+  /** 零散列的張號區段(例 `061-100`、單張 `071`);整本列 = null。 */
+  @Field(() => String, { nullable: true })
+  ticketNos!: string | null;
 
   @Field(() => Int)
   tickets!: number;
@@ -226,6 +234,20 @@ export class LotteryPurchaseReceivingModel {
   @Field(() => Int)
   totalCount!: number;
 
+  /** 進度分開寫「整本 X / M、零散 Y 張」(P14):整本列已點收 / 全部。 */
+  @Field(() => Int)
+  wholeReceivedCount!: number;
+
+  @Field(() => Int)
+  wholeTotalCount!: number;
+
+  /** 零散列已點收的張數 / 全部張數。 */
+  @Field(() => Int)
+  scatteredReceivedTickets!: number;
+
+  @Field(() => Int)
+  scatteredTotalTickets!: number;
+
   @Field(() => [LotteryPurchaseReceivingGroupModel])
   groups!: LotteryPurchaseReceivingGroupModel[];
 
@@ -292,8 +314,13 @@ export class LotteryDealerPurchaseModel {
   @Field(() => String, { nullable: true })
   trusteeName!: string | null;
 
+  /** 整本列的本數。 */
   @Field(() => Int)
   books!: number;
+
+  /** 零散列的張數(畫面「3 本 + 40 張」;沒有零散列 = 0)。 */
+  @Field(() => Int)
+  scatteredTickets!: number;
 
   @Field(() => Int)
   purchaseTotal!: number;
@@ -345,4 +372,11 @@ export class ReceiveLotteryPurchaseBookInput {
    */
   @Field(() => ID, { nullable: true })
   gameId?: string | null;
+
+  /**
+   * 零散列先刷的那一端(上一次回 `PURCHASE_SCATTERED_END` 的碼):這次刷另一端時一起送,兩端都對才點收。
+   * 缺席 / null = 沒有在等的一端。
+   */
+  @Field(() => String, { nullable: true })
+  pairCode?: string | null;
 }

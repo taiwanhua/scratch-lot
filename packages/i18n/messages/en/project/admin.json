@@ -733,7 +733,10 @@
       "wholesaleShipped": "{serial} (shipped {date})",
       "wholesaleShippedTo": "{serial} (shipped {date} · {customer})",
       "wholesaledLocation": "{customer} (wholesaled)",
-      "remainingWholesaling": " · {remaining} left (in wholesale, not for sale)"
+      "remainingWholesaling": " · {remaining} left (in wholesale, not for sale)",
+      "costBatch": "{serial} #{ticketNos}",
+      "costBatchValue": "{tickets} tickets · {rate}% · {cost}",
+      "costTotalLabel": "Total / average unit cost"
     },
     "timeline": {
       "columns": {
@@ -2978,7 +2981,8 @@
         "purchaseTotal": "Purchase total",
         "status": "Status",
         "aria": "Purchase records",
-        "empty": "No purchase records yet"
+        "empty": "No purchase records yet",
+        "booksWithScattered": "{books} books + {tickets} tickets"
       },
       "redemption": {
         "title": "Redemptions (tick the winning tickets taken to redeem this time)",

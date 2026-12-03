@@ -91,6 +91,11 @@ interface ReceivedRowFacts {
   amount?: number | null;
 }
 
+/** 點收紀錄的張號(整本列與舊資料 = 空)。 */
+function receiptTicketNosOf(receipt: ReceivedRowFacts): string[] {
+  return receipt.ticketNos ?? [];
+}
+
 function block(code: string, message: string): FormGuardResult {
   return { code, message };
 }
@@ -328,20 +333,36 @@ export class PurchaseRules {
 
   /**
    * 作廢前:任何一張已售、已調出或已拆本 → 擋下。點收之後除了「進貨」以外有任何張數事件(拆本、售出、
-   * 調出、移櫃、跳號、報廢……)或被單據鎖定(調貨中),就不是原封不動的進貨。
+   * 調出、移櫃、跳號、報廢……)或被單據鎖定(調貨中),就不是原封不動的進貨。零散列只看**這張單進的張**
+   * (同一本別批進的張被賣了不擋;P12 / L-4);那些張之前被別張作廢過的「進貨作廢」不算動過。
    */
   async beforeVoid(submission: LifecycleSubmission): Promise<FormGuardResult> {
     const reader = await this.readerOf(submission.tenantId);
     const receipts = await this.receiptsOf(reader, submission._id);
-    const bookIds = receipts.map((receipt) => receipt.bookId);
-    if (bookIds.length === 0) {
+    if (receipts.length === 0) {
       return null;
     }
+    const wholeBookIds = receipts
+      .filter((receipt) => receiptTicketNosOf(receipt).length === 0)
+      .map((receipt) => receipt.bookId);
+    const scatteredTicketIds = await this.scatteredTicketIdsOf(
+      reader,
+      receipts,
+    );
+    const scope = [
+      { bookId: { $in: wholeBookIds } },
+      { _id: { $in: scatteredTicketIds } },
+    ];
     const moved = await this.events.findOne(
       reader,
       {
-        bookId: { $in: bookIds },
-        type: { $ne: TICKET_EVENT_TYPE.purchase },
+        $or: [
+          { bookId: { $in: wholeBookIds } },
+          { ticketId: { $in: scatteredTicketIds } },
+        ],
+        type: {
+          $nin: [TICKET_EVENT_TYPE.purchase, TICKET_EVENT_TYPE.purchaseVoid],
+        },
       },
       { select: "_id" },
     );
@@ -349,7 +370,7 @@ export class PurchaseRules {
       moved === null
         ? await this.tickets.findOne(
             reader,
-            { bookId: { $in: bookIds }, lockedBy: { $ne: null } },
+            { $or: scope, lockedBy: { $ne: null } },
             { select: "_id" },
           )
         : null;
@@ -1024,7 +1045,35 @@ export class PurchaseRules {
     });
   }
 
-  /** 點收過的本 → 已撤銷;每張寫「進貨作廢」事件(狀態與位置不變,報表與時間軸看得到)。 */
+  /** 零散列點收的張(這張單進的那幾張)。 */
+  private async scatteredTicketIdsOf(
+    reader: OperatorContext,
+    receipts: readonly ReceivedRowFacts[],
+    session?: ClientSession,
+  ): Promise<Types.ObjectId[]> {
+    const scattered = receipts.filter(
+      (receipt) => receiptTicketNosOf(receipt).length > 0,
+    );
+    if (scattered.length === 0) {
+      return [];
+    }
+    const tickets = await this.tickets.findMany(
+      reader,
+      {
+        $or: scattered.map((receipt) => ({
+          bookId: receipt.bookId,
+          ticketNo: { $in: receiptTicketNosOf(receipt) },
+        })),
+      },
+      { select: "_id", session },
+    );
+    return tickets.map((ticket) => ticket._id);
+  }
+
+  /**
+   * 作廢後的本:整本列點收的本 → 已撤銷,每張寫「進貨作廢」事件(狀態與位置不變,報表與時間軸看得到)。
+   * 零散列只把這張單進的張改回「未進貨」(寫「進貨作廢」事件,P12 / L-4,`revertScattered`)。
+   */
   private async revokeBooks(context: FormEffectContext): Promise<void> {
     const tenantId = context.tenantId;
     if (tenantId === null) {
@@ -1036,7 +1085,10 @@ export class PurchaseRules {
       context.submissionId,
       context.session,
     );
-    const bookIds = receipts.map((receipt) => receipt.bookId);
+    await this.revertScattered(context, reader, tenantId, receipts);
+    const bookIds = receipts
+      .filter((receipt) => receiptTicketNosOf(receipt).length === 0)
+      .map((receipt) => receipt.bookId);
     if (bookIds.length === 0) {
       return;
     }
@@ -1063,6 +1115,144 @@ export class PurchaseRules {
       reader,
       { _id: { $in: bookIds } },
       { $set: { status: "revoked" } },
+      { session: context.session },
+    );
+  }
+
+  /**
+   * 作廢零散進貨(P12 / L-4):這張單進的張 → 未進貨(「進貨作廢」事件,帶作廢原因)。之後:
+   *
+   * - 整本都回到未進貨(沒有別批進的張、也沒有「改成跳號」的張)→ 本撤銷並刪除(連同張),**本號釋出**,
+   *   之後可以再整本或零散進貨
+   * - 還有別批:本上的進貨快照是這張單時,改成剩下最早的那一批(率、成本、批購日、進貨單、甲類;H-2)
+   */
+  private async revertScattered(
+    context: FormEffectContext,
+    reader: OperatorContext,
+    tenantId: Types.ObjectId,
+    receipts: readonly ReceivedRowFacts[],
+  ): Promise<void> {
+    const ticketIds = await this.scatteredTicketIdsOf(
+      reader,
+      receipts,
+      context.session,
+    );
+    if (ticketIds.length === 0) {
+      return;
+    }
+    const tickets = await this.tickets.findMany(
+      reader,
+      { _id: { $in: ticketIds } },
+      { select: "_id version", session: context.session },
+    );
+    await this.ledger.applyTicketEvents(
+      context.session,
+      { operator: null, crossStoreTenantId: tenantId },
+      tickets.map((ticket) => ({
+        ticketId: ticket._id,
+        expectedVersion: ticket.version,
+        type: TICKET_EVENT_TYPE.purchaseVoid,
+        patch: { status: TICKET_STATUS.notPurchased },
+        refType: "purchase",
+        refId: context.submissionId,
+        reasonKey: context.voidReason?.reasonKey ?? null,
+        reasonNote: context.voidReason?.reasonNote ?? null,
+      })),
+    );
+    const bookIds = [
+      ...new Map(
+        receipts
+          .filter((receipt) => receiptTicketNosOf(receipt).length > 0)
+          .map((receipt) => [String(receipt.bookId), receipt.bookId]),
+      ).values(),
+    ];
+    const kept = await this.tickets.findMany(
+      reader,
+      {
+        bookId: { $in: bookIds },
+        status: { $ne: TICKET_STATUS.notPurchased },
+        skippedUnpurchased: { $ne: true },
+      },
+      { select: "bookId", session: context.session },
+    );
+    const keptIds = new Set(kept.map((ticket) => String(ticket.bookId)));
+    const emptied = bookIds.filter((id) => !keptIds.has(String(id)));
+    if (emptied.length > 0) {
+      await this.books.updateMany(
+        reader,
+        { _id: { $in: emptied } },
+        { $set: { status: "revoked" } },
+        { session: context.session },
+      );
+      const all = await this.tickets.findMany(
+        reader,
+        { bookId: { $in: emptied } },
+        { select: "_id", session: context.session },
+      );
+      await this.tickets.softDeleteMany(
+        reader,
+        all.map((ticket) => ticket._id),
+        { session: context.session },
+      );
+      await this.books.softDeleteMany(reader, emptied, {
+        session: context.session,
+      });
+    }
+    for (const bookId of bookIds.filter((id) => keptIds.has(String(id)))) {
+      await this.reanchorBook(context, reader, bookId);
+    }
+  }
+
+  /** 本上的進貨快照是作廢的這張單 → 改成剩下最早的那一批(沒有別批 = 不動)。 */
+  private async reanchorBook(
+    context: FormEffectContext,
+    reader: OperatorContext,
+    bookId: Types.ObjectId,
+  ): Promise<void> {
+    const book = await this.books.findOne(
+      reader,
+      { _id: bookId, purchaseSubmissionId: context.submissionId },
+      { select: "_id", session: context.session },
+    );
+    if (book === null) {
+      return;
+    }
+    const [next] = await this.receipts.findMany(
+      reader,
+      { bookId, submissionId: { $ne: context.submissionId } },
+      {
+        select: "submissionId rate amount receivedAt",
+        sort: { receivedAt: 1 },
+        session: context.session,
+      },
+    );
+    const owner =
+      next === undefined
+        ? null
+        : await this.submissions.findOne(
+            reader,
+            {
+              _id: next.submissionId,
+              status: { $in: [...PURCHASE_LIVE_STATUSES] },
+            },
+            { select: "values", session: context.session },
+          );
+    if (next === undefined || owner === null) {
+      return;
+    }
+    const header = purchaseHeaderOf(owner.values);
+    await this.books.updateMany(
+      reader,
+      { _id: bookId },
+      {
+        $set: {
+          purchaseSubmissionId: next.submissionId,
+          purchasedAt: header.purchaseDate,
+          purchaseDealerId: toObjectId(header.dealerId),
+          ...(next.rate === null ? {} : { rate: next.rate }),
+          ...(next.amount === null ? {} : { cost: next.amount }),
+        },
+      },
       { session: context.session },
     );
   }

@@ -113,7 +113,7 @@
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `form_submissions`(底座)    | 叫貨單本身(表單引擎);欄位見下方「叫貨單」                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `lottery_requisition_lines` | 叫貨明細副本:`orgId`(叫貨分店)、`requisitionId`、`serialNo`(快照)、`gameId`、`books`、`note`、`completedAt`、`voidedAt`、`referencedBy { type: purchase \| transfer, submissionId }`;唯一 `(requisitionId, gameId)`(未刪除的)                                                                                                                                                                                                                                                                                                                                                                           |
-| `lottery_purchase_receipts` | 進貨點收:`orgId`(進貨分店)、`submissionId`、`rowId`、`bookId`、`receivedBy`、`receivedAt`、`batchId` + `batchedAt`(點收批次,[完成這次點收] 時寫;還沒完成或舊資料 = null);唯一 `(submissionId, rowId)`(未刪除的)                                                                                                                                                                                                                                                                                                                                                                                         |
+| `lottery_purchase_receipts` | 進貨點收:`orgId`(進貨分店)、`submissionId`、`rowId`、`bookId`、`ticketNos` / `rate` / `amount`(零散列的這一批;整本列 = 空 / null,H-2)、`receivedBy`、`receivedAt`、`batchId` + `batchedAt`(點收批次,[完成這次點收] 時寫;還沒完成或舊資料 = null);唯一 `(submissionId, rowId)`(未刪除的)                                                                                                                                                                                                                                                                                                                 |
 | `lottery_transfer_receipts` | 調貨點收:`orgId`(收貨分店)、`fromOrgId`(出貨分店)、`submissionId`、`rowId`、`bookId`、`purchaseAmount`、`tickets[{ ticketId, unitCost, ticketNo }]`(這一次搬進來的張、調入前的單張成本;`ticketNo` 舊紀錄沒有)、`receivedBy`、`receivedAt`、`batchId` + `batchedAt`(點收批次,同進貨點收);**一次點收一筆**(整本的列一筆;選張的列逐張點收,一列可以有好幾筆),`purchaseAmount` = 這一次的張的批購金額(這一列各筆合計 = 已點收金額);索引 `(submissionId, rowId)`(不唯一,migration `20261027120000_schema_transfer-receipts-per-ticket` 拿掉舊的唯一索引);資料共用 `sharedByFields: fromOrgId`(出貨店也看得到) |
 
 `lottery_requisition_lines` 是模組資料表(`moduleKey = purchasing.requisition`),資料共用宣告 `private`(總部看全部分店靠可見範圍「包含下層」)。
@@ -242,6 +242,8 @@
 
 **點收**(`PurchaseReceivingService`):店長刷這本**最後一張**的碼(背面編號 / 正面編號 / 正面條碼)。單據要在審核中、點收任務在他手上(`PURCHASE_NOT_RECEIVABLE`)。背面編號用遊戲 + 本號對明細,正面的碼只用本號對;最後張號不同 → `PURCHASE_LAST_TICKET_MISMATCH`(請退回更正);已點收 → `PURCHASE_ALREADY_RECEIVED`。對到的列在同一個交易裡 `createBook`(本、張、「進貨」事件;以點收人自己的範圍寫)+ 寫 `lottery_purchase_receipts`。
 
+**點收零散列**(Figma PU-06-2):刷這段的**頭尾兩張**,先刷哪端都可以;只有一張的段刷那一張就完成。只刷一端 → `PURCHASE_SCATTERED_END`(`extensions`:`rowId`、`ticketNo`、`otherEnd`;不是錯,畫面記住這一端、提示「等另一端」),刷另一端時以 `pairCode` 帶先刷的那一端一起送;刷到段中間 → `PURCHASE_SCATTERED_NOT_END`;不在單上任何一段 → `PURCHASE_LAST_TICKET_MISMATCH`(請退回更正)。對到後(`receiveScatteredRow`):系統裡還沒有這本 → 建本(迄號 = max(標準張數, 這段的最後一張)),只有這段是未售、其他張「未進貨」,本上的快照 = 這一批;已有這本(零散本)→ 這段超過迄號先延長(`LotteryBooksService.extendBook`),再以帳本把這段從未進貨改成未售、在庫存、換到這次的進貨分店(「進貨」事件,單張成本 = 這一批的金額 ÷ 張數),本上的快照不動;這本已整本在系統 → `PURCHASE_SCATTERED_WHOLE_EXISTS`、這段有張已不是未進貨 → `PURCHASE_SCATTERED_OVERLAP`。點收區塊的列帶 `mode`、`ticketNos`(`061-100`),進度另回 `wholeReceivedCount` / `wholeTotalCount` / `scatteredReceivedTickets` / `scatteredTotalTickets`(畫面「整本 X / M、零散 Y 張」,P14)。
+
 **送錯分店**:單上沒有這本時,查同租戶其他已建立、還沒點收完成的進貨單(進貨分店不同):有 → `PURCHASE_WRONG_STORE`,`extensions` 帶 `ownerBranchName`、`serialNo`、`gameName`、`unitPrice`、`bookNo`(畫面提示「這本屬於 B 店的進貨單 #P-xxx…」),不入庫;沒有 → `PURCHASE_BOOK_NOT_ON_PURCHASE`。[知道了] 不記錄;[通知總部更正] → `notifyLotteryPurchaseWrongStore`,通知那張單的建立者(`lottery.purchase-wrong-store`)。
 
 **零散進貨**(2026-12 客戶回饋 P8–P14;r6;詞彙「整本進貨 / 零散進貨 / 零散本 / 未進貨」見 `CONTEXT-PROJECT.md`):明細一列可以是**一本裡連號的一段張號**(`mode = scattered`、`ticket_nos`),金額 = 面額 × 張數。規則正本 `packages/domain/src/project/lottery/purchase.ts`(`scatteredLineProblemOf`、`duplicateBookKeysOf`、`matchReceiveScan`)。
@@ -252,6 +254,8 @@
 - **舊版次的單**(L-5):有流程的受管表單,存好的草稿與被退回的單**一直綁在原本的版次**(表單引擎的「舊版資料升級」只給沒有流程的表單),所以 r5 的草稿 / 退回單沒有 `mode` / `ticket_nos` 欄,存值會被丟掉 —— 這種單的畫面不提供零散(只能整本),要零散進貨請建新單
 
 **作廢與撤銷的本**:作廢前只擋「任何一張已售、已調出或已拆本」(規格 8.2 掛接點表;「已有點收就擋」是駁回前 / 刪除前的規則),所以全部點收、原封不動的進貨單(例:已完成後發現整張批錯)可以作廢 —— 這時點收建的本標成 `revoked`、每張寫「進貨作廢」事件;庫存概況(`stockOverview`)與庫存分頁的本清單都排除 `revoked` 的本。
+
+**作廢零散進貨**(P12 / L-4):作廢前只看**這張單進的張**(同一本別批進的張被賣、被調不擋;那些張之前被別張作廢過的「進貨作廢」不算動過)。作廢後這張單進的張 → 未進貨(「進貨作廢」事件,帶作廢原因);整本都回到未進貨(沒有別批進的張、也沒有「改成跳號」的張)→ 本撤銷並刪除(連同張),**本號釋出**,可以再整本或零散進貨;還有別批而本上的快照是這張單 → 快照改成剩下最早的那一批(率、成本、批購日、進貨單、甲類)。駁回本來就要沒有點收,零散進貨沒有另外要退的。
 
 **[完成這次點收]**(`completeLotteryPurchaseReceiving`):「這一次」由畫面記(上次按 [完成這次點收] 或打開這頁之後點收的本),送出這些列;這張單上、自己點收、還沒有批次的列標上同一個點收批次(`batchId`、`batchedAt`;以點收人自己的身分寫,送的列數超過這張單的列數 → `VALIDATION_FAILED`),已在別的批次的列不重收,沒有可收的列 → 不給批次(不印)。要點收任務在自己手上(`PURCHASE_NOT_RECEIVABLE`)。點收區塊回每一次點收(`batches`:依完成時間第 1、2… 次與它的列)。寫入成功後印這一次的進貨點收單兩聯(一個列印工作,見「列印」)。
 
@@ -270,7 +274,9 @@
 
 **草稿**不影響任何統計:不記帳、不算在途、不算遊戲引用、不算批購日、不改兌獎紀錄的狀態。
 
-**在途**:向 `in-transit.ts` 登記 `lottery-purchases`:這家店(進貨分店)審核中 / 被退回 / 已撤回的進貨單還沒點收的本數。
+**在途**:向 `in-transit.ts` 登記 `lottery-purchases`:這家店(進貨分店)審核中 / 被退回 / 已撤回的進貨單還沒點收的本數(零散列不是一本,不算)。
+
+**甲類詳情的批購紀錄**(`lotteryDealerPurchases`):`books` = 整本列的本數、`scatteredTickets` = 零散列的張數(畫面「3 本 + 40 張」;沒有零散列只寫本數)。
 
 **甲類批購日**:向 `DealerPurchaseDates.registerSource` 登記:有效進貨單(送出之後、沒有駁回 / 作廢)上最新的批購日期;本人批購另算一份。送出 / 駁回 / 作廢時重算,傳事後動作的 `actorId`(日期變了時經銷商的修改者 = 處理這張單的人;正本 `docs/modules/project/dealers.md`)。
 

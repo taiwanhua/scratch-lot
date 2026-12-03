@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
-import type { Connection, Types } from "mongoose";
+import { type Connection, Types } from "mongoose";
 
 import {
   INVENTORY_MODULE_KEYS,
@@ -275,6 +275,25 @@ function baseFields(now: Date): Record<string, unknown> {
 }
 
 /** 庫存管理的模組樹與權限(形狀同 seed `seeds/project/inventory.ts`;只寫進隔離的測試資料庫)。 */
+const SCATTERED_COST = /* GraphQL */ `
+  query TestScatteredCost($id: ID!) {
+    lotteryInventoryBook(id: $id) {
+      item {
+        cost {
+          rate
+          cost
+          unitCost
+          batches {
+            ticketNos
+            rate
+            cost
+          }
+        }
+      }
+    }
+  }
+`;
+
 async function seedInventoryAuthorization(connection: Connection) {
   const now = new Date();
   const modules = connection.collection("modules");
@@ -1166,6 +1185,78 @@ describe("庫存管理(GraphQL 端點 + 真 MongoDB)", () => {
       expect(result.scrapLotteryTickets.lossCost).toBeNull();
       const withCost = await bookOf(bookId, managerA);
       expect(withCost.cost).toEqual({ cost: 18_400 });
+    });
+
+    it("零散本的成本卡:每一批(點收紀錄的張號、率、金額),成本加總、單張成本 = 平均;作廢的批不列", async () => {
+      bookSequence += 1;
+      const ticketNos = (from: number, to: number) =>
+        Array.from({ length: to - from + 1 }, (_, index) =>
+          String(from + index).padStart(3, "0"),
+        );
+      const { book } = await transactions().withTransaction((session) =>
+        api.app
+          .get(LotteryBooksService)
+          .createBook(session, storeOperator(storeA), {
+            orgId: storeA,
+            gameId,
+            bookNo: String(bookSequence).padStart(6, "0"),
+            lastTicketNo: 100,
+            rate: 92,
+            cost: 3680,
+            purchasedTicketNos: ticketNos(61, 100),
+            unitCost: 184,
+          }),
+      );
+      const receipt = (
+        no: number,
+        nos: string[],
+        rate: number,
+        amount: number,
+      ) => ({
+        orgId: storeA,
+        tenantId: tenant,
+        moduleKey: "purchasing.purchase",
+        submissionId: new Types.ObjectId(),
+        rowId: `row-${String(no)}`,
+        bookId: book._id,
+        ticketNos: nos,
+        rate,
+        amount,
+        receivedBy: new Types.ObjectId(),
+        receivedAt: new Date(Date.UTC(2026, 10, no)),
+        deletedAt: null,
+      });
+      await api.connection.collection("lottery_purchase_receipts").insertMany([
+        receipt(1, ticketNos(61, 80), 92, 3680),
+        receipt(2, ticketNos(81, 100), 90, 3600),
+        // 作廢的批:張已回到未進貨
+        receipt(3, ticketNos(1, 10), 90, 1800),
+      ]);
+      const data = await ok<{
+        lotteryInventoryBook: {
+          item: {
+            cost: {
+              rate: number;
+              cost: number;
+              unitCost: number;
+              batches: { ticketNos: string[]; rate: number; cost: number }[];
+            } | null;
+          };
+        };
+      }>(api, managerA, SCATTERED_COST, { id: String(book._id) });
+      const cost = data.lotteryInventoryBook.item.cost;
+      expect(cost).toMatchObject({ rate: 92, cost: 7280 });
+      expect(cost?.unitCost).toBeCloseTo(182);
+      expect(
+        cost?.batches.map((batch) => [
+          batch.ticketNos.length,
+          batch.rate,
+          batch.cost,
+        ]),
+      ).toEqual([
+        [20, 92, 3680],
+        [20, 90, 3600],
+      ]);
     });
   });
 

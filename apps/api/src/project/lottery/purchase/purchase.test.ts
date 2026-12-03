@@ -89,6 +89,10 @@ const RECEIVE = /* GraphQL */ `
         canReceive
         receivedCount
         totalCount
+        wholeReceivedCount
+        wholeTotalCount
+        scatteredReceivedTickets
+        scatteredTotalTickets
         groups {
           gameCode
           requestedBooks
@@ -214,6 +218,7 @@ const DEALER_PURCHASES = /* GraphQL */ `
       purchaseId
       selfPurchase
       books
+      scatteredTickets
       purchaseTotal
     }
   }
@@ -631,6 +636,70 @@ describe("進貨單(規格 8.2、8.3)", () => {
         moduleKey === MODULE &&
         users.some((id) => String(id) === String(who.userId)),
     ).length;
+  }
+
+  /** 零散列刷兩端:先刷 `first`、再刷 `second`(帶 `pairCode`)。 */
+  async function receivePair(
+    submissionId: string,
+    line: BookLine,
+    first: number,
+    second: number,
+    who: Person = managerA,
+  ) {
+    return call<{
+      receiveLotteryPurchaseBook: {
+        receiving: Record<string, unknown>;
+      };
+    }>(api, who.token, RECEIVE, {
+      input: {
+        submissionId,
+        code: codeOf(line, second),
+        pairCode: codeOf(line, first),
+      },
+    });
+  }
+
+  /** 刷兩端,回錯誤(沒有 = undefined)。 */
+  async function pairErrors(
+    submissionId: string,
+    line: BookLine,
+    first: number,
+    second: number,
+    who: Person = managerA,
+  ): Promise<unknown> {
+    const result = await receivePair(submissionId, line, first, second, who);
+    return result.errors;
+  }
+
+  async function voidPurchase(id: string): Promise<unknown> {
+    const row = await current(id);
+    const result = await call(api, hq.token, FORM_VOID, {
+      input: {
+        id,
+        expectedEditVersion: row.editVersion,
+        reasonNote: "輸入錯誤",
+      },
+    });
+    return result.errors ? extensionsOf(result).reason : null;
+  }
+
+  async function liveBook(bookNo: string) {
+    return db()
+      .collection("lottery_books")
+      .findOne({ bookNo, deletedAt: null });
+  }
+
+  async function ticketsOf(bookId: unknown) {
+    return db()
+      .collection<{
+        ticketNo: string;
+        status: string;
+        unitCost: number;
+        orgId: Types.ObjectId;
+      }>("lottery_tickets")
+      .find({ bookId, deletedAt: null })
+      .sort({ ticketNo: 1 })
+      .toArray();
   }
 
   beforeAll(async () => {
@@ -1961,6 +2030,195 @@ describe("進貨單(規格 8.2、8.3)", () => {
       expect(await current(purchase.id).then((value) => value.status)).toBe(
         "withdrawn",
       );
+    });
+  });
+
+  describe("零散進貨(2026-12 客戶回饋 P8–P14)", () => {
+    it("點收:刷頭尾兩端(先刷哪端都可以)、只刷一端 = 等另一端、刷到中間擋下、單張刷一次;建本只有這段未售,其他張未進貨", async () => {
+      const bookNo = freshBookNo();
+      const segment = scattered(gameHot, bookNo, 61, 100);
+      const single = scattered(gameHot, freshBookNo(), 71, 71);
+      const purchase = await submit([segment, single, book(gameHot)]);
+      expect(
+        await receive(managerA, purchase.id, codeOf(segment, 80)),
+      ).toMatchObject({ reason: "PURCHASE_SCATTERED_NOT_END" });
+      expect(
+        await receive(managerA, purchase.id, codeOf(segment, 100)),
+      ).toMatchObject({
+        reason: "PURCHASE_SCATTERED_END",
+        ticketNo: 100,
+        otherEnd: 61,
+      });
+      const paired = await receivePair(purchase.id, segment, 100, 61);
+      expect(paired.errors).toBeUndefined();
+      expect(paired.data?.receiveLotteryPurchaseBook.receiving).toMatchObject({
+        wholeReceivedCount: 0,
+        wholeTotalCount: 1,
+        scatteredReceivedTickets: 40,
+        scatteredTotalTickets: 41,
+      });
+      expect(await receive(managerA, purchase.id, codeOf(single, 71))).toEqual(
+        {},
+      );
+
+      const created = await liveBook(bookNo);
+      expect(created).toMatchObject({
+        lastTicketNo: "100",
+        rate: 92,
+        cost: 7360,
+        purchaseSubmissionId: new Types.ObjectId(purchase.id),
+        ticketCounts: expect.objectContaining({ stock: 40, notPurchased: 60 }),
+      });
+      const tickets = await ticketsOf(created?._id);
+      const unsold = tickets.filter((ticket) => ticket.status === "unsold");
+      expect(unsold.map((ticket) => ticket.ticketNo)).toEqual(
+        Array.from({ length: 40 }, (_, index) => pad(61 + index)),
+      );
+      expect(unsold[0]?.unitCost).toBeCloseTo(184);
+      expect(
+        tickets.filter((ticket) => ticket.status === "not_purchased"),
+      ).toHaveLength(60);
+      const receipt = await db()
+        .collection("lottery_purchase_receipts")
+        .findOne({ rowId: segment.rowId });
+      expect(receipt).toMatchObject({
+        ticketNos: segment.ticket_nos === undefined ? [] : expect.any(Array),
+        rate: 92,
+        amount: 7360,
+      });
+      expect(receipt?.ticketNos).toHaveLength(40);
+    });
+
+    it("第二批(另一張單、另一家店):未進貨的張改成未售、超過迄號延長;快照是第一批;作廢第一批只退它的張,快照改成第二批", async () => {
+      const bookNo = freshBookNo();
+      const first = scattered(gameHot, bookNo, 1, 50);
+      const firstPurchase = await submit([first]);
+      expect(await pairErrors(firstPurchase.id, first, 1, 50)).toBeUndefined();
+      await decideOn({ api } as World, managerA, firstPurchase.id, "APPROVE");
+
+      const second = scattered(gameHot, bookNo, 51, 102, { rate: 90 });
+      const secondPurchase = await submit([second], branchB, {
+        purchase_date: "2026-10-20T16:00:00.000Z",
+      });
+      expect(
+        await pairErrors(secondPurchase.id, second, 102, 51, managerB),
+      ).toBeUndefined();
+      const book1 = await liveBook(bookNo);
+      expect(book1).toMatchObject({
+        lastTicketNo: "102",
+        rate: 92,
+        cost: 9200,
+        purchaseSubmissionId: new Types.ObjectId(firstPurchase.id),
+        ticketCounts: expect.objectContaining({ stock: 102, notPurchased: 0 }),
+      });
+      const tickets = await ticketsOf(book1?._id);
+      const t51 = tickets.find((ticket) => ticket.ticketNo === "051");
+      expect(t51).toMatchObject({ status: "unsold", orgId: branchB });
+      expect(t51?.unitCost).toBeCloseTo(180);
+      expect(tickets.find((ticket) => ticket.ticketNo === "102")).toMatchObject(
+        { status: "unsold", orgId: branchB },
+      );
+
+      // 整本都進了 = 整本已在系統:不能再零散進
+      expect(
+        await submitBlocked([scattered(gameHot, bookNo, 1, 1)]).then(
+          (value) => value.reason,
+        ),
+      ).toBe("PURCHASE_SCATTERED_WHOLE_EXISTS");
+
+      await reverseAutomatic(firstPurchase.id);
+      expect(await voidPurchase(firstPurchase.id)).toBeNull();
+      const after = await liveBook(bookNo);
+      expect(after).toMatchObject({
+        status: "normal",
+        rate: 90,
+        cost: 9360,
+        purchaseSubmissionId: new Types.ObjectId(secondPurchase.id),
+        purchasedAt: new Date("2026-10-20T16:00:00.000Z"),
+        ticketCounts: expect.objectContaining({ stock: 52, notPurchased: 50 }),
+      });
+      const reverted = await ticketsOf(after?._id);
+      expect(
+        reverted
+          .filter((ticket) => ticket.status === "not_purchased")
+          .map((ticket) => ticket.ticketNo),
+      ).toEqual(Array.from({ length: 50 }, (_, index) => pad(index + 1)));
+    });
+
+    it("作廢:這張單進的張被賣了 → 擋下,別批的張被賣不擋;唯一一批作廢 → 本撤銷並刪除、本號釋出", async () => {
+      const bookNo = freshBookNo();
+      const a = scattered(gameHot, bookNo, 1, 10);
+      const b = scattered(gameHot, bookNo, 11, 20);
+      const purchaseA = await submit([a]);
+      expect(await pairErrors(purchaseA.id, a, 1, 10)).toBeUndefined();
+      await decideOn({ api } as World, managerA, purchaseA.id, "APPROVE");
+      const purchaseB = await submit([b]);
+      expect(await pairErrors(purchaseB.id, b, 11, 20)).toBeUndefined();
+      await decideOn({ api } as World, managerA, purchaseB.id, "APPROVE");
+      const shared = await liveBook(bookNo);
+      const sharedTickets = await ticketsOf(shared?._id);
+      const sold = sharedTickets.find((ticket) => ticket.ticketNo === "011");
+      await db()
+        .collection("lottery_ticket_events")
+        .insertOne({
+          eventId: `sale-${String(sold?._id)}`,
+          bookId: shared?._id,
+          ticketId: sold?._id,
+          gameId: gameHot,
+          orgId: branchA,
+          tenantId: tenant,
+          at: new Date(),
+          type: "sale",
+          moduleKey: "inventory",
+          deletedAt: null,
+        });
+      await reverseAutomatic(purchaseB.id);
+      expect(await voidPurchase(purchaseB.id)).toBe("PURCHASE_BOOKS_IN_USE");
+      await reverseAutomatic(purchaseA.id);
+      expect(await voidPurchase(purchaseA.id)).toBeNull();
+      expect(await liveBook(bookNo)).not.toBeNull();
+
+      const onlyNo = freshBookNo();
+      const only = scattered(gameHot, onlyNo, 30, 40);
+      const onlyPurchase = await submit([only]);
+      expect(await pairErrors(onlyPurchase.id, only, 30, 40)).toBeUndefined();
+      await decideOn({ api } as World, managerA, onlyPurchase.id, "APPROVE");
+      await reverseAutomatic(onlyPurchase.id);
+      expect(await voidPurchase(onlyPurchase.id)).toBeNull();
+      expect(await liveBook(onlyNo)).toBeNull();
+      expect(
+        await db()
+          .collection("lottery_tickets")
+          .countDocuments({ bookNo: onlyNo, deletedAt: null }),
+      ).toBe(0);
+      // 本號釋出:可以再整本進貨
+      const again = await submit([book(gameHot, { book_no: onlyNo })]);
+      expect(again.status).toBe("REVIEWING");
+    });
+
+    it("甲類批購紀錄:整本本數與零散張數分開;在途只算整本列", async () => {
+      const recordDealer = await insertDealer(db(), tenant, { name: "散甲" });
+      const transit = await inTransitBooksOf({
+        tenantId: tenant,
+        orgId: branchA,
+      });
+      const before = transit.get(String(gameGold)) ?? 0;
+      await submit(
+        [book(gameGold), scattered(gameGold, freshBookNo(), 1, 40)],
+        branchA,
+        { dealer: String(recordDealer) },
+      );
+      const data = await ok<{
+        lotteryDealerPurchases: { books: number; scatteredTickets: number }[];
+      }>(api, hq.token, DEALER_PURCHASES, { dealerId: String(recordDealer) });
+      expect(data.lotteryDealerPurchases).toEqual([
+        expect.objectContaining({ books: 1, scatteredTickets: 40 }),
+      ]);
+      const after = await inTransitBooksOf({
+        tenantId: tenant,
+        orgId: branchA,
+      });
+      expect(after.get(String(gameGold))).toBe(before + 1);
     });
   });
 

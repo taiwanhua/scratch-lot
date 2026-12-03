@@ -110,6 +110,7 @@ export class PurchaseResolver {
       input.submissionId,
       input.code,
       input.gameId ?? null,
+      input.pairCode ?? null,
     );
   }
 

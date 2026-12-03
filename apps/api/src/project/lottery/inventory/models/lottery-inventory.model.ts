@@ -350,19 +350,46 @@ export class LotteryInventorySourceModel {
   customerName!: string | null;
 }
 
-/** 成本(要 `inventory.show-cost`)。 */
-@ObjectType("LotteryInventoryCost")
-export class LotteryInventoryCostModel {
-  /** 批購金額率(整數 %)。 */
+/** 零散本的一批進貨(點收紀錄記的這一批;Figma IN-03-7 成本卡)。 */
+@ObjectType("LotteryInventoryCostBatch")
+export class LotteryInventoryCostBatchModel {
+  /** 進貨單 id。 */
+  @Field(() => ID)
+  refId!: string;
+
+  @Field(() => String, { nullable: true })
+  refSerialNo!: string | null;
+
+  /** 這一批的張號(三位數字串,由小到大)。 */
+  @Field(() => [String])
+  ticketNos!: string[];
+
   @Field(() => Int)
   rate!: number;
 
+  /** 這一批的批購金額(成本)。 */
+  @Field(() => Int)
+  cost!: number;
+}
+
+/** 成本(要 `inventory.show-cost`)。 */
+@ObjectType("LotteryInventoryCost")
+export class LotteryInventoryCostModel {
+  /** 批購金額率(整數 %;零散本 = 第一批)。 */
+  @Field(() => Int)
+  rate!: number;
+
+  /** 成本(零散本 = 各批加總)。 */
   @Field(() => Int)
   cost!: number;
 
-  /** 單張成本(成本 ÷ 標準張數;顯示時四捨五入)。 */
+  /** 單張成本(整本 = 成本 ÷ 標準張數;零散本 = 各批成本加總 ÷ 進貨張數(平均);顯示時四捨五入)。 */
   @Field(() => Float)
   unitCost!: number;
+
+  /** 零散本的每一批(由舊到新;作廢的批不列);整本 = 空。兩批以上畫面逐批列。 */
+  @Field(() => [LotteryInventoryCostBatchModel])
+  batches!: LotteryInventoryCostBatchModel[];
 }
 
 /** 整本都待查 / 遺失時的狀態列(最近一筆待查 / 遺失事件)。 */

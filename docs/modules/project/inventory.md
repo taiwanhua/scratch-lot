@@ -34,7 +34,7 @@
 | `inventory.mark-skipped`     | `inventory`   | 本的詳情頁首 [更正跳號](`abilities.canCorrectSkips`)+ `swapLotterySkippedTicket`                                                                                                                    |
 | `inventory.recover`          | `inventory`   | 本的詳情選張 [尋回]、[整本尋回]、待查·遺失分頁 [尋回]、店面刷到待查 / 遺失的提示 + `recoverLotteryTickets`                                                                                          |
 | `inventory.scrap`            | `inventory`   | 本的詳情選未售的張 [報廢] + `scrapLotteryTickets`                                                                                                                                                   |
-| `inventory.show-cost`        | `inventory`   | 本的詳情的成本卡、待查·遺失的批購成本、報廢的損失(沒有時 api 回 null、畫面不顯示)                                                                                                                   |
+| `inventory.show-cost`        | `inventory`   | 本的詳情的成本卡(零散本兩批以上逐批列張號、張數、率、成本,再列合計與平均單張成本;批來自進貨點收紀錄,作廢的批不列)、待查·遺失的批購成本、報廢的損失(沒有時 api 回 null、畫面不顯示)                  |
 | `inventory.edit-allocations` | `inventory`   | 預計要給本數點格子修改(庫存管理、遊戲詳情、乙類詳情三處;`canEdit`)+ `setLotteryAllocation`;沒有時唯讀                                                                                               |
 | `inventory.opening`          | `inventory`   | 期初建檔頁(建檔、作廢)、本的詳情 [期初更正]、店面 / 盤點 / 重刷遇到期初已售時的 [期初更正] + `lotteryOpeningScan`、`createLotteryOpeningBook`、`voidLotteryOpeningBook`、`fixLotteryOpeningTickets` |
 

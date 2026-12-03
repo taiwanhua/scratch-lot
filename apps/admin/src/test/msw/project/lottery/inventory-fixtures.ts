@@ -321,6 +321,7 @@ export const sampleBookDetail =
         rate: 92,
         cost: 18_400,
         unitCost: 184,
+        batches: [],
       },
       investigation: null,
       abilities: {

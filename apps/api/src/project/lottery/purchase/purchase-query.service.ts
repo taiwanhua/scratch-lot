@@ -5,6 +5,7 @@ import { compareDisplayName } from "@repo/domain/collation";
 import {
   PURCHASE_FIELD_KEYS,
   PURCHASE_FORM_KEY,
+  PURCHASE_MODE,
   PURCHASE_MODULE_KEY,
   purchaseHeaderOf,
   purchaseLinesOf,
@@ -247,7 +248,11 @@ export class PurchaseQueryService {
           trusteeName: header.selfPurchase
             ? null
             : labelOf(values[PURCHASE_FIELD_KEYS.trustee]) || null,
-          books: lines.length,
+          books: lines.filter((line) => line.mode === PURCHASE_MODE.whole)
+            .length,
+          scatteredTickets: lines
+            .filter((line) => line.mode === PURCHASE_MODE.scattered)
+            .reduce((sum, line) => sum + line.tickets, 0),
           purchaseTotal: lines.reduce((sum, line) => sum + line.amount, 0),
           status: row.status,
         };
