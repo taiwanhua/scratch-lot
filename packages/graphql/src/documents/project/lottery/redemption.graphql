@@ -20,6 +20,7 @@ fragment LotteryRedemptionFields on LotteryRedemption {
     }
     openedAt
     closed
+    redemptionTotalDeclared
   }
   redeemedAt
   redeemedBy {

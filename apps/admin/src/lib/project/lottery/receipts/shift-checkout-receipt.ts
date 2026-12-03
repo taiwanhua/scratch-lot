@@ -39,6 +39,8 @@ export interface ShiftCheckoutReceiptInput {
   /** 接班人;沒有 = null */
   successor: string | null;
   stocktake: ReceiptStocktake;
+  /** 張數店交班時輸入的兌獎合計(台彩投注機;客戶回饋 2026-12);編號店、舊單 = null / 沒有 */
+  redemptionTotal?: number | null;
   expected: number;
   counted: number;
   difference: number;
@@ -104,6 +106,14 @@ export const shiftCheckoutReceiptOf = (
     [t("stocktake.label"), stocktakeTextOf(input.stocktake, t)],
   ];
   const cash: [string, string][] = [
+    ...(input.redemptionTotal == null
+      ? []
+      : [
+          [
+            t("shiftCheckout.redemptionTotal"),
+            receiptMoney(input.redemptionTotal),
+          ] as [string, string],
+        ]),
     [t("shiftCheckout.expected"), receiptMoney(input.expected)],
     [t("counted"), receiptMoney(input.counted)],
     [t("difference"), differenceTextOf(input.difference, input.diffReason, t)],
@@ -165,6 +175,7 @@ export const shiftCheckoutInputOf = (
   handedBy: detail.submittedBy?.name ?? "",
   successor: detail.successor?.name ?? null,
   stocktake: receiptStocktakeOf(detail, timeText),
+  redemptionTotal: detail.declaredRedemptionTotal ?? null,
   expected: detail.expected,
   counted: detail.counted,
   difference: detail.difference,

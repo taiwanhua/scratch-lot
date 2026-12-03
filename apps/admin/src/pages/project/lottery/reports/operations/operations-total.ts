@@ -174,6 +174,10 @@ export const totalStoreOf = (
       inStore: sumQty(redemption.map((item) => item.inStore)),
       sent: sumQty(redemption.map((item) => item.sent)),
       revoked: sumQty(redemption.map((item) => item.revoked)),
+      unregisteredAmount: redemption.reduce(
+        (sum, item) => sum + item.unregisteredAmount,
+        0,
+      ),
     },
     inventory: totalInventoryOf(stores.map((store) => store.inventory)),
     // 2b:各店相加、依客戶合併(專案規格 21.7)

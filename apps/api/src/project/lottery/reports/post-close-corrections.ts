@@ -1,14 +1,17 @@
 import { Injectable } from "@nestjs/common";
-import type { Types } from "mongoose";
+import { Types } from "mongoose";
 
 import {
   REDEMPTION_STATUS,
   TICKET_EVENT_TYPE,
+  countStoreRedemptionPostCloseOf,
+  registeredRedemptionsOf,
 } from "@repo/domain/project/lottery";
 import { CASH_MOVEMENT_TYPE } from "@repo/domain/project/lottery-accounts";
 
 import type { OperatorContext } from "../../../database/operator-context";
 import { LotteryCashMovementsRepository } from "../../database/lottery-accounts/lottery-accounts.repositories";
+import { LotteryCheckoutsRepository } from "../../database/lottery-checkouts/lottery-checkouts.repository";
 import { LotteryTicketEventsRepository } from "../../database/lottery-inventory/lottery-inventory.repository";
 import { LotteryRedemptionsRepository } from "../../database/lottery-redemptions/lottery-redemptions.repository";
 
@@ -50,6 +53,8 @@ const CORRECTION_TYPES: ReadonlySet<string> = new Set([
  * - 張數事件 `postCloseOf`:增加 +、減少 −(盤點補登售出 = `stocktake`)
  * - 現金流水 `postCloseOf`:流入抽屜 +、流出 −(退貨退款 = `refund`、現金更正 = `cashCorrection`)
  * - 兌獎:交班後登記的(`postCloseOf`)−、交班後撤銷的(`revokePostCloseOf` 且已撤銷)+
+ * - 兌獎,張數店(結帳單有兌獎合計;客戶回饋 2026-12、M-1):不逐筆記,改記一列「超過兌獎合計的部分」
+ *   (`countStoreRedemptionPostCloseOf`;沒超過 = 不記),見 `countStoreRedemptionRows`
  *
  * 讀取用呼叫端的讀取身分(報表是租戶邊界、條件已釘分店 / 班)。
  */
@@ -59,6 +64,7 @@ export class PostCloseCorrections {
     private readonly events: LotteryTicketEventsRepository,
     private readonly movements: LotteryCashMovementsRepository,
     private readonly redemptions: LotteryRedemptionsRepository,
+    private readonly checkouts: LotteryCheckoutsRepository,
   ) {}
 
   async rowsOf(
@@ -71,7 +77,7 @@ export class PostCloseCorrections {
     const [events, movements, redemptions] = await Promise.all([
       this.eventRows(reader, match),
       this.movementRows(reader, match),
-      this.redemptionRows(reader, match),
+      this.redemptionRowsOf(reader, match),
     ]);
     return [...events, ...movements, ...redemptions];
   }
@@ -133,6 +139,71 @@ export class PostCloseCorrections {
         recordedAt: row.occurredAt,
       };
     });
+  }
+
+  /**
+   * 兌獎的事後更正:逐筆讀出後,張數店的班(結帳單有兌獎合計)整班換成一列(M-1):
+   * 期間內的金額 = 期末那一刻的累計更正 − 期初那一刻的累計更正(指定班 = 到現在的累計);
+   * 累計更正 = `countStoreRedemptionPostCloseOf(合計, 結帳時已登記 − 交班後撤銷 + 交班後補登)`,不是逐筆相加
+   * (撤銷沒超過合計就不算更正)。記錄時間取那一班期間內最後一筆。
+   */
+  private async redemptionRowsOf(
+    reader: OperatorContext,
+    match: PostCloseMatch,
+  ): Promise<PostCloseRow[]> {
+    const rows = await this.redemptionRows(reader, match);
+    const shiftIds = [...new Set(rows.map((row) => row.shiftId))];
+    if (shiftIds.length === 0) {
+      return rows;
+    }
+    const checkouts = await this.checkouts.findMany(
+      reader,
+      {
+        shiftId: { $in: shiftIds.map((id) => new Types.ObjectId(id)) },
+        redemptionTotal: { $ne: null },
+      },
+      { select: "shiftId redemptionTotal expectedItems" },
+    );
+    if (checkouts.length === 0) {
+      return rows;
+    }
+    const totals = new Map(
+      checkouts.map((checkout) => [
+        String(checkout.shiftId),
+        {
+          total: checkout.redemptionTotal ?? 0,
+          registered: registeredRedemptionsOf(checkout.expectedItems),
+        },
+      ]),
+    );
+    // 張數店的班:讀那一班所有的兌獎事後更正(不限期間),算累計
+    const history = await this.redemptionRows(reader, {
+      shiftIds: [...totals.keys()].map((id) => new Types.ObjectId(id)),
+    });
+    const synthetic = [...totals.entries()].flatMap(
+      ([shiftId, facts]): PostCloseRow[] => {
+        const own = history.filter((row) => row.shiftId === shiftId);
+        const inMatch = rows.filter((row) => row.shiftId === shiftId);
+        const amount = countStoreRedemptionRows(facts, own, match);
+        const recordedAt = new Date(
+          Math.max(...inMatch.map((row) => row.recordedAt.getTime())),
+        );
+        return amount === 0
+          ? []
+          : [{ shiftId, category: "redemption", amount, recordedAt }];
+      },
+    );
+    return [...rows.filter((row) => !totals.has(row.shiftId)), ...synthetic];
+  }
+
+  /** 這些班所有的兌獎事後更正逐筆(不換成張數店的一列;給報表算期末那一刻歸在那一班的已登記)。 */
+  async redemptionHistoryOf(
+    reader: OperatorContext,
+    shiftIds: readonly Types.ObjectId[],
+  ): Promise<PostCloseRow[]> {
+    return shiftIds.length === 0
+      ? []
+      : this.redemptionRows(reader, { shiftIds });
   }
 
   private async redemptionRows(
@@ -197,6 +268,30 @@ export class PostCloseCorrections {
       return result;
     });
   }
+}
+
+/**
+ * 張數店一班的兌獎事後更正(M-1):`history` 是那一班所有的兌獎事後更正逐筆(撤銷 +、補登 −);
+ * 累計到某一刻的更正 = `countStoreRedemptionPostCloseOf(合計, 結帳時已登記 − 那一刻前的逐筆淨額)`。
+ * 指定班 = 到現在的累計;期間 = 期末累計 − 期初累計。
+ */
+export function countStoreRedemptionRows(
+  facts: { total: number; registered: number },
+  history: readonly PostCloseRow[],
+  match: PostCloseMatch,
+): number {
+  const cumulativeAt = (before: Date | null) =>
+    countStoreRedemptionPostCloseOf(
+      facts.total,
+      facts.registered -
+        history
+          .filter((row) => before === null || row.recordedAt < before)
+          .reduce((sum, row) => sum + row.amount, 0),
+    );
+  if ("shiftIds" in match) {
+    return cumulativeAt(null);
+  }
+  return cumulativeAt(match.to) - cumulativeAt(match.from);
 }
 
 /** 依類別彙總(類別順序固定、0 筆的不列)。 */

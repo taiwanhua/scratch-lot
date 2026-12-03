@@ -3,8 +3,11 @@ import type { ReactNode } from "react";
 import { Box } from "@repo/ui/box";
 import { Button } from "@repo/ui/button";
 import { Card } from "@repo/ui/card";
+import { IconButton } from "@repo/ui/icon-button";
+import { HelpIcon } from "@repo/ui/icons";
 import { Stack } from "@repo/ui/stack";
 import { Tag } from "@repo/ui/tag";
+import { Tooltip } from "@repo/ui/tooltip";
 import { Typography } from "@repo/ui/typography";
 
 /** 標題列的一顆按鈕(依狀態與權限由使用處組好,沒有權限就不放進來)。 */
@@ -23,6 +26,8 @@ export interface CashPointHeaderStat {
   key: string;
   label: string;
   value: string;
+  /** 標籤旁的說明圖示(hover / 點一下看說明;例:張數店「應有」的兌獎依據);不給 = 不顯示 */
+  hint?: string;
 }
 
 export interface CashPointHeaderProps {
@@ -114,9 +119,22 @@ export const CashPointHeader = ({
       <Stack direction="row" spacing={3}>
         {stats.map((stat) => (
           <Box key={stat.key}>
-            <Typography variant="caption" color="textSecondary">
-              {stat.label}
-            </Typography>
+            <Stack direction="row" spacing={0.25} sx={{ alignItems: "center" }}>
+              <Typography variant="caption" color="textSecondary">
+                {stat.label}
+              </Typography>
+              {stat.hint === undefined ? null : (
+                <Tooltip title={stat.hint}>
+                  <IconButton
+                    aria-label={stat.hint}
+                    size="small"
+                    sx={{ p: 0.25, color: "text.secondary" }}
+                  >
+                    <HelpIcon sx={{ fontSize: 14 }} />
+                  </IconButton>
+                </Tooltip>
+              )}
+            </Stack>
             <Typography variant="h6" sx={{ whiteSpace: "nowrap" }}>
               {stat.value}
             </Typography>

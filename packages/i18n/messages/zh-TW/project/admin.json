@@ -1222,7 +1222,9 @@
         "receivedUnshipped": "期末已收未出貨",
         "pendingAtEnd": "期末批售中",
         "pendingAtEndNote": "{books} 本 · {list};被審核中的批售單鎖住,仍算在期末庫存",
-        "pendingAtEndNoteNoCost": "{books} 本、批售金額 {amount} · {list};被審核中的批售單鎖住,仍算在期末庫存"
+        "pendingAtEndNoteNoCost": "{books} 本、批售金額 {amount} · {list};被審核中的批售單鎖住,仍算在期末庫存",
+        "redemptionUnregistered": "未逐張登記的兌獎",
+        "redemptionUnregisteredNote": "交班時台彩投注機的兌獎合計 − 已刷條碼登記"
       },
       "closing": {
         "closed": "已關帳",
@@ -1263,7 +1265,8 @@
         "reason": "原因",
         "postClose": "事後更正",
         "stocktake": "盤點",
-        "status": "審核"
+        "status": "審核",
+        "redemptions": "兌獎"
       },
       "status": {
         "pending": "待審核",
@@ -3665,7 +3668,9 @@
     "WHOLESALE_UNRECEIVED": "還沒收齊批售金額,不能核准(差額見結算的待收)",
     "WHOLESALE_OVERRECEIVED": "多收了,請先記退款(金額見結算的待退)",
     "WHOLESALE_NOT_DRAFT": "只有草稿可以刪除;送出過的批售單請駁回或作廢",
-    "WHOLESALE_BOOKS_IN_USE": "批售出去的刮刮樂狀態已變,不能作廢"
+    "WHOLESALE_BOOKS_IN_USE": "批售出去的刮刮樂狀態已變,不能作廢",
+    "CHECKOUT_REDEMPTION_TOTAL_REQUIRED": "請填兌獎合計(台彩投注機的立即型遊戲兌獎金額總計)",
+    "CHECKOUT_REDEMPTION_TOTAL_BELOW_REGISTERED": "兌獎合計不能小於已刷條碼登記的兌獎"
   },
   "lotteryStore": {
     "fieldErrors": {
@@ -3723,7 +3728,8 @@
       "redeem": "兌獎",
       "recentRedemptions": "最近兌獎",
       "checkout": "交班結帳",
-      "countSale": "依張數標記售出"
+      "countSale": "依張數標記售出",
+      "expectedCountHint": "交班時以台彩投注機的立即型遊戲兌獎金額總計為準"
     },
     "card": {
       "title": "{code} {name}",
@@ -4189,7 +4195,8 @@
         "REDEMPTION_SENT": "已送兌,要先撤回或退回進貨單才能撤銷",
         "REDEMPTION_ALREADY_REVOKED": "這筆兌獎已撤銷",
         "UNEXPECTED": "操作失敗,請稍後再試"
-      }
+      },
+      "closedDeclaredHint": "這一班已結帳,兌獎以交班時台彩投注機的兌獎合計為準:撤銷不改那一班的應有現金;只有已登記超過兌獎合計的部分才算事後更正。"
     },
     "storeForms": {
       "branch": "分店",
@@ -4721,7 +4728,15 @@
         "total": "兌獎合計",
         "empty": "這一班還沒有兌獎",
         "hint": "單張超過 5,000 元請到銀行兌獎;超過抽屜目前應有現金時擋下。",
-        "rowAria": "兌獎 {ticket} {amount}"
+        "rowAria": "兌獎 {ticket} {amount}",
+        "titleRegistered": "② 兌獎(已刷條碼登記 {count} 筆)",
+        "registeredTotal": "已刷條碼登記合計",
+        "declaredLabel": "兌獎合計(台彩投注機的立即型遊戲兌獎金額總計)",
+        "declaredHelp": "交班時以台彩投注機的立即型遊戲兌獎金額總計為準;要包含上面已登記的 {registered}。",
+        "declaredInvalid": "要填 0 以上的整數",
+        "declaredBelow": "不能小於已刷條碼登記的 {registered}",
+        "unregistered": "未逐張登記的兌獎",
+        "countHint": "單張超過 5,000 元請到銀行兌獎;已登記的兌獎在開班期間已經從抽屜扣過。"
       },
       "drawer": {
         "expectedTitle": "應有現金",
@@ -4756,7 +4771,8 @@
         "transfers": "調貨(現金)",
         "wholesales": "批售(現金)",
         "bank_deposits": "存銀行",
-        "bank_withdrawals": "銀行提領"
+        "bank_withdrawals": "銀行提領",
+        "unregistered_redemptions": "未逐張登記的兌獎"
       },
       "itemCount": {
         "sales": "({count} 張)",
@@ -5019,7 +5035,8 @@
         "expected": "應有現金",
         "leftForNext": "留給下一班",
         "handedSign": "交班人簽名",
-        "successorSign": "接班人簽名"
+        "successorSign": "接班人簽名",
+        "redemptionTotal": "兌獎合計(台彩投注機)"
       },
       "dailyClose": {
         "title": "日結單",

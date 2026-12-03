@@ -17,6 +17,10 @@ import {
   isDiffReasonRequired,
   isStocktakeReusable,
   parseCheckoutDraft,
+  redemptionTotalProblemOf,
+  registeredRedemptionsOf,
+  requiresRedemptionTotal,
+  withDeclaredCashItems,
 } from "@repo/domain/project/lottery";
 import { LOTTERY_FIELD_CATEGORY_KEYS } from "@repo/domain/project/lottery-fields";
 
@@ -29,7 +33,10 @@ import { RelationService } from "../../../database/relation.service";
 import { tenantBoundaryContext } from "../../../database/tenant-boundary-context";
 import { FieldOptionsService } from "../../../fields/field-options.service";
 import type { FormGuardResult } from "../../../workflows/workflow-engine/lifecycle/form-lifecycle-registration";
-import type { LotteryCheckout } from "../../database/lottery-checkouts/lottery-checkout.schema";
+import type {
+  CheckoutCashItem,
+  LotteryCheckout,
+} from "../../database/lottery-checkouts/lottery-checkout.schema";
 import { LotteryCheckoutsRepository } from "../../database/lottery-checkouts/lottery-checkouts.repository";
 import { LotteryStocktakesRepository } from "../../database/lottery-stocktakes/lottery-stocktakes.repository";
 import { LotteryShiftsRepository } from "../../database/lottery-store/lottery-shifts.repository";
@@ -162,9 +169,19 @@ export class CheckoutService {
     if (stocktake !== null) {
       return stocktake;
     }
+    const recorded = await this.expectedCash.of(operator, shift);
+    const redemptionTotal = await this.checkRedemptionTotal(
+      operator,
+      shift.orgId,
+      draft,
+      recorded,
+    );
+    if (redemptionTotal !== null) {
+      return redemptionTotal;
+    }
     const counted = countedTotalOf(draft.denominations);
     const expected = expectedCashTotalOf(
-      await this.expectedCash.of(operator, shift),
+      withDeclaredCashItems(recorded, draft),
     );
     if (isDiffReasonRequired(counted - expected)) {
       const reason = await this.reasonOf(
@@ -180,6 +197,48 @@ export class CheckoutService {
       }
     }
     return this.checkHandover(operator, shift, draft, counted);
+  }
+
+  /**
+   * 兌獎合計(客戶回饋 2026-12):張數店(含轉換中)必填、不能小於這一班已刷條碼登記的兌獎合計;編號店不能填。
+   * 已登記取應有現金各項裡的兌獎(班開著時登記、沒撤銷的)。
+   */
+  private async checkRedemptionTotal(
+    reader: OperatorContext,
+    orgId: Types.ObjectId,
+    draft: CheckoutDraft,
+    recorded: readonly CheckoutCashItem[],
+  ): Promise<FormGuardResult> {
+    const problem = redemptionTotalProblemOf({
+      requiresTotal: requiresRedemptionTotal(
+        await this.countModes.modeOf(reader, orgId),
+      ),
+      total: draft.redemptionTotal,
+      registered: registeredRedemptionsOf(recorded),
+    });
+    switch (problem) {
+      case null: {
+        return null;
+      }
+      case "below_registered": {
+        return block(
+          CHECKOUT_REASONS.redemptionTotalBelowRegistered,
+          "redemption total is below the registered redemptions",
+        );
+      }
+      case "required": {
+        return block(
+          CHECKOUT_REASONS.redemptionTotalRequired,
+          "redemption total is required for count stores",
+        );
+      }
+      case "not_allowed": {
+        return block(
+          CHECKOUT_REASONS.invalid,
+          "numbered stores do not declare a redemption total",
+        );
+      }
+    }
   }
 
   /** 結帳內容指的那一班(分店、收銀點都要對得上);對不上 = null。 */
@@ -487,7 +546,22 @@ export class CheckoutService {
       );
     }
     const now = this.clock.now();
-    const items = await this.expectedCash.of(reader, shift, session);
+    const recorded = await this.expectedCash.of(reader, shift, session);
+    const redemptionProblem = await this.checkRedemptionTotal(
+      reader,
+      shift.orgId,
+      draft,
+      recorded,
+    );
+    if (redemptionProblem !== null) {
+      throw validationError(
+        redemptionProblem.message,
+        ["redemptionTotal"],
+        redemptionProblem.code,
+      );
+    }
+    // 交班時輸入的項(未逐張登記的兌獎)一起快照
+    const items = withDeclaredCashItems(recorded, draft);
     const expected = expectedCashTotalOf(items);
     const counted = countedTotalOf(draft.denominations);
     const difference = counted - expected;
@@ -541,6 +615,7 @@ export class CheckoutService {
       skipReasonNote: stocktake.skip?.reasonNote ?? null,
       expectedItems: items,
       expected,
+      redemptionTotal: draft.redemptionTotal ?? null,
       denominations: draft.denominations.filter((row) => row.count > 0),
       counted,
       difference,

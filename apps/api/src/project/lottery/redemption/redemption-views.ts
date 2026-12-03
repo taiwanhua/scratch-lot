@@ -17,6 +17,7 @@ import {
 import type { OperatorContext } from "../../../database/operator-context";
 import { tenantBoundaryContext } from "../../../database/tenant-boundary-context";
 import { LotteryCashPointsRepository } from "../../database/lottery-cash-points/lottery-cash-points.repository";
+import { LotteryCheckoutsRepository } from "../../database/lottery-checkouts/lottery-checkouts.repository";
 import { LotteryGamesRepository } from "../../database/lottery-games/lottery-games.repository";
 import type { LotteryRedemptionDocument } from "../../database/lottery-redemptions/lottery-redemptions.repository";
 import { LotteryShiftsRepository } from "../../database/lottery-store/lottery-shifts.repository";
@@ -45,6 +46,7 @@ export class RedemptionViews {
     private readonly cashPoints: LotteryCashPointsRepository,
     private readonly shifts: LotteryShiftsRepository,
     private readonly submissions: FormSubmissionsRepository,
+    private readonly checkouts: LotteryCheckoutsRepository,
   ) {}
 
   async toModels(
@@ -62,7 +64,7 @@ export class RedemptionViews {
       first.tenantId,
     );
     const shiftIds = uniqueIds(rows.map((row) => row.shiftId));
-    const [games, points, shifts, purchases] = await Promise.all([
+    const [games, points, shifts, purchases, declared] = await Promise.all([
       this.games.findMany(reader, {
         gameCode: { $in: [...new Set(rows.map((row) => row.gameCode))] },
       }),
@@ -77,7 +79,14 @@ export class RedemptionViews {
         },
         { select: "serialNo" },
       ),
+      // 交班時填了兌獎合計的班(張數店;M-1):交班後撤銷 / 補登只有超過合計的部分記事後更正
+      this.checkouts.findMany(
+        reader,
+        { shiftId: { $in: shiftIds }, redemptionTotal: { $ne: null } },
+        { select: "shiftId" },
+      ),
     ]);
+    const declaredShifts = new Set(declared.map((row) => String(row.shiftId)));
     const users = await this.users.findMany(reader, {
       _id: {
         $in: uniqueIds([
@@ -135,6 +144,7 @@ export class RedemptionViews {
             shift === undefined ? { id: "", name: "" } : ref(shift.openedBy),
           openedAt: shift?.openedAt ?? row.redeemedAt,
           closed: shift?.closedAt !== null,
+          redemptionTotalDeclared: declaredShifts.has(String(row.shiftId)),
         },
         redeemedAt: row.redeemedAt,
         redeemedBy: ref(row.redeemedBy),

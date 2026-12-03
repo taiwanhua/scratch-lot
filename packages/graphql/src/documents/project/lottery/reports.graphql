@@ -78,6 +78,7 @@ query LotteryOperationsReport($input: LotteryOperationsReportInput!) {
         revoked {
           ...LotteryReportQtyFields
         }
+        unregisteredAmount
       }
       inventory {
         openingTickets
@@ -258,6 +259,7 @@ query LotteryShiftCheckoutsReport($input: LotteryShiftCheckoutsReportInput!) {
       taskRole
       taskPosition
       taskName
+      redemptions
       expected
       counted
       difference

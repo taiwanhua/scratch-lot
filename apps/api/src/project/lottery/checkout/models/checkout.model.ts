@@ -139,6 +139,13 @@ export class LotteryCheckoutWizardModel {
   @Field(() => Boolean)
   canSkipStocktake!: boolean;
 
+  /**
+   * 第 ② 步要填「兌獎合計」(台彩投注機的立即型遊戲兌獎金額總計):張數店與轉換中 = true、編號店 = false
+   * (客戶回饋 2026-12)。
+   */
+  @Field(() => Boolean)
+  requiresRedemptionTotal!: boolean;
+
   /** 可以沿用的盤點;沒有 = null */
   @Field(() => LotteryCheckoutReusableStocktakeModel, { nullable: true })
   reusableStocktake!: LotteryCheckoutReusableStocktakeModel | null;
@@ -147,6 +154,7 @@ export class LotteryCheckoutWizardModel {
   @Field(() => [LotteryRedemptionModel])
   redemptions!: LotteryRedemptionModel[];
 
+  /** 已刷條碼登記的兌獎合計(上面那些兌獎的獎金加總;不是交班時輸入的兌獎合計)。 */
   @Field(() => Int)
   redemptionTotal!: number;
 
@@ -305,6 +313,10 @@ export class LotteryCheckoutDetailModel {
 
   @Field(() => Int)
   expected!: number;
+
+  /** 交班時輸入的兌獎合計(張數店;編號店、日結、舊資料 = null;客戶回饋 2026-12)。 */
+  @Field(() => Int, { nullable: true })
+  declaredRedemptionTotal!: number | null;
 
   @Field(() => [LotteryCheckoutDenominationModel])
   denominations!: LotteryCheckoutDenominationModel[];

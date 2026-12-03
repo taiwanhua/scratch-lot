@@ -419,6 +419,7 @@ export class DailyCloseService {
       skipReasonNote: stocktake.skip?.reasonNote ?? null,
       expectedItems: vault.items,
       expected: vault.expected,
+      redemptionTotal: null,
       denominations: draft.denominations.filter((row) => row.count > 0),
       counted,
       difference,

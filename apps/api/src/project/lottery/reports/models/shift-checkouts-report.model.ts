@@ -69,6 +69,13 @@ export class LotteryShiftCheckoutRowModel {
   @Field(() => String, { nullable: true })
   taskName!: string | null;
 
+  /**
+   * 兌獎(結帳快照;客戶回饋 2026-12 X2):張數店 = 交班時輸入的兌獎合計(已刷條碼登記 + 未逐張登記);
+   * 編號店 = 已刷條碼登記的兌獎合計。正數。
+   */
+  @Field(() => Float)
+  redemptions!: number;
+
   @Field(() => Float)
   expected!: number;
 

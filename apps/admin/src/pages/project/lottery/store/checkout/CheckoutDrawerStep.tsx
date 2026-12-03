@@ -59,8 +59,8 @@ export const CheckoutDrawerStep = ({
             {t("drawer.expectedTitle")}
           </Typography>
           <ExpectedCashList
-            items={wizard.expectedItems}
-            expected={wizard.expected}
+            items={flow.expectedItems}
+            expected={flow.expected}
             onOpenRedemption={redemption.openDetail}
             hint={t("drawer.expectedHint")}
           />

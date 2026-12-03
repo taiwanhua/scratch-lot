@@ -1711,6 +1711,7 @@ type LotteryCheckoutDetail {
   coveredFrom: DateTime
   coveredShifts: [LotteryCheckoutCoveredShift!]!
   coveredTo: DateTime
+  declaredRedemptionTotal: Int
   denominations: [LotteryCheckoutDenomination!]!
   diffReason: String
   diffReasonNote: String
@@ -1789,6 +1790,7 @@ type LotteryCheckoutWizard {
   pendingImpacts: [LotteryCheckoutPendingImpact!]!
   redemptionTotal: Int!
   redemptions: [LotteryRedemption!]!
+  requiresRedemptionTotal: Boolean!
   reusableStocktake: LotteryCheckoutReusableStocktake
   serverNow: DateTime!
   shift: LotteryCheckoutShift!
@@ -2623,6 +2625,7 @@ type LotteryOperationsRedemption {
   inStore: LotteryReportQty!
   revoked: LotteryReportQty!
   sent: LotteryReportQty!
+  unregisteredAmount: Int!
   valid: LotteryReportQty!
 }
 
@@ -3049,6 +3052,7 @@ type LotteryRedemptionShift {
   id: ID!
   openedAt: DateTime!
   openedBy: LotteryAccountsRef!
+  redemptionTotalDeclared: Boolean!
 }
 
 input LotteryRedemptionsInput {
@@ -3326,6 +3330,7 @@ type LotteryShiftCheckoutRow {
   orgId: ID!
   postClose: Float!
   postCloseEntries: [LotteryShiftPostCloseEntry!]!
+  redemptions: Float!
   skipReason: String
   status: String!
   stocktakeMode: String!

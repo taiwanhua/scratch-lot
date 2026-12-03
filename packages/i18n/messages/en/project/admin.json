@@ -1222,7 +1222,9 @@
         "receivedUnshipped": "Received but not shipped at end",
         "pendingAtEnd": "Wholesale pending at end",
         "pendingAtEndNote": "{books} books · {list}; locked by wholesale orders under review, still in ending stock",
-        "pendingAtEndNoteNoCost": "{books} books, wholesale amount {amount} · {list}; locked by wholesale orders under review, still in ending stock"
+        "pendingAtEndNoteNoCost": "{books} books, wholesale amount {amount} · {list}; locked by wholesale orders under review, still in ending stock",
+        "redemptionUnregistered": "Redemptions not registered one by one",
+        "redemptionUnregisteredNote": "Terminal redemptions total at checkout − registered by barcode"
       },
       "closing": {
         "closed": "Closed",
@@ -1263,7 +1265,8 @@
         "reason": "Reason",
         "postClose": "Post-close corrections",
         "stocktake": "Stocktake",
-        "status": "Review"
+        "status": "Review",
+        "redemptions": "Redemptions"
       },
       "status": {
         "pending": "Pending",
@@ -3665,7 +3668,9 @@
     "WHOLESALE_UNRECEIVED": "The wholesale amount is not fully collected (see the settlement)",
     "WHOLESALE_OVERRECEIVED": "Over-collected; record a refund first (see the settlement)",
     "WHOLESALE_NOT_DRAFT": "Only drafts can be deleted; reject or void a submitted wholesale",
-    "WHOLESALE_BOOKS_IN_USE": "The wholesaled tickets have changed and the document cannot be voided"
+    "WHOLESALE_BOOKS_IN_USE": "The wholesaled tickets have changed and the document cannot be voided",
+    "CHECKOUT_REDEMPTION_TOTAL_REQUIRED": "Enter the redemptions total from the Taiwan Lottery terminal",
+    "CHECKOUT_REDEMPTION_TOTAL_BELOW_REGISTERED": "The redemptions total cannot be less than the redemptions registered by barcode"
   },
   "lotteryStore": {
     "fieldErrors": {
@@ -3723,7 +3728,8 @@
       "redeem": "Redeem",
       "recentRedemptions": "Recent redemptions",
       "checkout": "Close shift",
-      "countSale": "Mark sold by count"
+      "countSale": "Mark sold by count",
+      "expectedCountHint": "At checkout the instant-game redemption total on the Taiwan Lottery terminal is what counts"
     },
     "card": {
       "title": "{code} {name}",
@@ -4189,7 +4195,8 @@
         "REDEMPTION_SENT": "Sent; withdraw or return the purchase before revoking",
         "REDEMPTION_ALREADY_REVOKED": "This redemption has been revoked",
         "UNEXPECTED": "Something went wrong; try again later"
-      }
+      },
+      "closedDeclaredHint": "This shift is checked out and its redemptions follow the Taiwan Lottery terminal total entered at checkout: revoking does not change that shift's expected cash; only registered redemptions above that total count as a post-close correction."
     },
     "storeForms": {
       "branch": "Store",
@@ -4721,7 +4728,15 @@
         "total": "Redemptions total",
         "empty": "No redemptions in this shift yet",
         "hint": "Prizes over 5,000 go to the bank; a prize over the drawer's expected cash is blocked.",
-        "rowAria": "Redemption {ticket} {amount}"
+        "rowAria": "Redemption {ticket} {amount}",
+        "titleRegistered": "② Redemptions ({count} registered by barcode)",
+        "registeredTotal": "Registered by barcode, total",
+        "declaredLabel": "Redemptions total (instant-game redemption total on the Taiwan Lottery terminal)",
+        "declaredHelp": "At checkout the instant-game redemption total on the Taiwan Lottery terminal is what counts; include the {registered} registered above.",
+        "declaredInvalid": "Enter a whole number of 0 or more",
+        "declaredBelow": "Cannot be less than the {registered} registered by barcode",
+        "unregistered": "Not registered one by one",
+        "countHint": "Prizes over 5,000 go to the bank; registered redemptions were already taken out of the drawer during the shift."
       },
       "drawer": {
         "expectedTitle": "Expected cash",
@@ -4756,7 +4771,8 @@
         "transfers": "Transfers (cash)",
         "wholesales": "Wholesale (cash)",
         "bank_deposits": "Bank deposits",
-        "bank_withdrawals": "Bank withdrawals"
+        "bank_withdrawals": "Bank withdrawals",
+        "unregistered_redemptions": "Redemptions not registered one by one"
       },
       "itemCount": {
         "sales": "({count} tickets)",
@@ -5019,7 +5035,8 @@
         "expected": "Expected cash",
         "leftForNext": "Left for next shift",
         "handedSign": "Handed-over-by signature",
-        "successorSign": "Taken-over-by signature"
+        "successorSign": "Taken-over-by signature",
+        "redemptionTotal": "Redemptions total (terminal)"
       },
       "dailyClose": {
         "title": "Daily close slip",

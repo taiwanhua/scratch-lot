@@ -4,11 +4,17 @@ import {
   CHECKOUT_DENOMINATIONS,
   type CheckoutDraft,
   checkoutHandoverProblemOf,
+  countStoreRedemptionPostCloseOf,
   countedTotalOf,
   expectedCashTotalOf,
   isDiffReasonRequired,
   parseCheckoutDraft,
+  redemptionTotalProblemOf,
+  registeredRedemptionsOf,
+  requiresRedemptionTotal,
   serializeCheckoutDraft,
+  unregisteredRedemptionsOf,
+  withDeclaredCashItems,
 } from "./checkout";
 
 const stocktakeDraft = {
@@ -143,5 +149,82 @@ describe("結帳內容(規格 6.9)", () => {
     expect(
       checkoutHandoverProblemOf({ leftForNext: 10.5, successorId: "user-2" }),
     ).toBe("invalid_amount");
+  });
+});
+
+/** 已登記 1,200 時的兌獎合計檢查。 */
+const totalProblemOf = (requiresTotal: boolean, total: number | null) =>
+  redemptionTotalProblemOf({ requiresTotal, total, registered: 1200 });
+
+describe("張數店的兌獎合計(客戶回饋 2026-12、M-1)", () => {
+  const items = [
+    { kind: "opening" as const, amount: 3000 },
+    { kind: "sales" as const, amount: 14_550 },
+    { kind: "redemptions" as const, amount: -1200 },
+    { kind: "deposits" as const, amount: -4000 },
+  ];
+
+  it("張數店與轉換中要填;編號店不用", () => {
+    expect(requiresRedemptionTotal("count")).toBe(true);
+    expect(requiresRedemptionTotal("converting")).toBe(true);
+    expect(requiresRedemptionTotal("numbered")).toBe(false);
+  });
+
+  it("檢查:必填、不能小於已登記;編號店不能填", () => {
+    expect(totalProblemOf(true, null)).toBe("required");
+    expect(totalProblemOf(true, 1.5)).toBe("required");
+    expect(totalProblemOf(true, 1199)).toBe("below_registered");
+    expect(totalProblemOf(true, 1200)).toBeNull();
+    expect(totalProblemOf(true, 12_000)).toBeNull();
+    expect(totalProblemOf(false, null)).toBeNull();
+    expect(totalProblemOf(false, 12_000)).toBe("not_allowed");
+  });
+
+  it("CS-30a:已登記 1,200、合計 12,000 → 兌獎後面加一列未逐張登記 −10,800;應有的兌獎合計 = −12,000", () => {
+    expect(registeredRedemptionsOf(items)).toBe(1200);
+    const declared = withDeclaredCashItems(items, { redemptionTotal: 12_000 });
+    expect(declared.map((item) => [item.kind, item.amount])).toEqual([
+      ["opening", 3000],
+      ["sales", 14_550],
+      ["redemptions", -1200],
+      ["unregistered_redemptions", -10_800],
+      ["deposits", -4000],
+    ]);
+    expect(expectedCashTotalOf(declared)).toBe(3000 + 14_550 - 12_000 - 4000);
+    // 編號店(沒有合計)原樣
+    expect(withDeclaredCashItems(items, { redemptionTotal: null })).toEqual(
+      items,
+    );
+  });
+
+  it("驗算例(M-1):合計 12,000、交班時已登記 1,200;交班後撤銷 200 → 未逐張 11,000,不記事後更正;補登到 12,500 → 未逐張 0、事後更正 −500", () => {
+    // 交班時
+    expect(unregisteredRedemptionsOf(12_000, 1200)).toBe(10_800);
+    expect(countStoreRedemptionPostCloseOf(12_000, 1200)).toBe(0);
+    // 交班後撤銷一筆 200:目前歸在這班的已登記 1,000
+    expect(unregisteredRedemptionsOf(12_000, 1000)).toBe(11_000);
+    expect(countStoreRedemptionPostCloseOf(12_000, 1000)).toBe(0);
+    // 已登記 + 未逐張 = 合計
+    expect(1000 + unregisteredRedemptionsOf(12_000, 1000)).toBe(12_000);
+    // 補登到 12,500:超過合計的 500 才是事後更正(抽屜多付出)
+    expect(unregisteredRedemptionsOf(12_000, 12_500)).toBe(0);
+    expect(countStoreRedemptionPostCloseOf(12_000, 12_500)).toBe(-500);
+  });
+
+  it("結帳內容:兌獎合計讀得回來;缺席 = 不帶;不是非負整數 → 讀不懂", () => {
+    const withTotal: CheckoutDraft = { ...draft, redemptionTotal: 12_000 };
+    expect(parseCheckoutDraft(serializeCheckoutDraft(withTotal))).toEqual({
+      ok: true,
+      draft: withTotal,
+    });
+    expect(parseCheckoutDraft(serializeCheckoutDraft(draft))).toEqual({
+      ok: true,
+      draft,
+    });
+    expect(
+      parseCheckoutDraft(
+        serializeCheckoutDraft({ ...draft, redemptionTotal: -1 }),
+      ),
+    ).toMatchObject({ ok: false, problem: "redemption_total" });
   });
 });

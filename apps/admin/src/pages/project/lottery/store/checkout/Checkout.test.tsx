@@ -240,6 +240,57 @@ describe("店面管理:交班結帳", () => {
     });
   });
 
+  it("張數店 ② 兌獎合計(客戶回饋 2026-12;Figma CS-30a / CS-30b):必填、小於已登記擋下並在欄位下寫原因;③ 應有多一列「未逐張登記的兌獎」;送出帶兌獎合計", async () => {
+    const user = fastUser();
+    const { runtime } = renderStore({
+      path: WIZARD_PATH,
+      checkoutOptions: { wizard: { requiresRedemptionTotal: true } },
+    });
+    await screen.findByRole("heading", { name: "交班結帳 · 店內櫃台" });
+    await user.click(screen.getByRole("button", { name: "下一步" }));
+    await screen.findByText("② 兌獎(已刷條碼登記 3 筆)");
+    expect(screen.getByText("已刷條碼登記合計")).toBeInTheDocument();
+    const total = screen.getByRole("textbox", {
+      name: "兌獎合計(台彩投注機的立即型遊戲兌獎金額總計)",
+    });
+    expect(total).toHaveAccessibleDescription(
+      "交班時以台彩投注機的立即型遊戲兌獎金額總計為準;要包含上面已登記的 1,200。",
+    );
+    // 沒填 → 不能到下一步
+    expect(screen.getByRole("button", { name: "下一步" })).toBeDisabled();
+    await user.type(total, "1100");
+    expect(total).toHaveAccessibleDescription("不能小於已刷條碼登記的 1,200");
+    expect(screen.getByRole("button", { name: "下一步" })).toBeDisabled();
+    await user.clear(total);
+    await user.type(total, "12000");
+    expect(screen.getByText("未逐張登記的兌獎")).toBeInTheDocument();
+    expect(screen.getByText("10,800")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "下一步" }));
+
+    // ③ 應有 = 12,350 − 10,800 = 1,550
+    await screen.findByText("實點(依面額清點)");
+    expect(screen.getByText("未逐張登記的兌獎")).toBeInTheDocument();
+    expect(screen.getByText("− 10,800")).toBeInTheDocument();
+    await user.type(countInput(1000), "1");
+    await user.type(countInput(500), "1");
+    await user.type(countInput(50), "1");
+    expect(screen.getAllByText("1,550")).toHaveLength(2);
+    await user.click(screen.getByRole("button", { name: "下一步" }));
+    await screen.findByText("交接");
+    await user.click(screen.getByRole("button", { name: "送出" }));
+    await waitFor(() => {
+      expect(runtime.inputs.createAndSubmitFormSubmission).toHaveLength(1);
+    });
+    const sent = runtime.inputs.createAndSubmitFormSubmission.at(0);
+    expect(sent).toMatchObject({
+      values: { expected: 1550, counted: 1550, difference: 0 },
+    });
+    const parsed = parseCheckoutDraft(sent?.values?.draft);
+    expect(parsed.ok && parsed.draft).toMatchObject({
+      redemptionTotal: 12_000,
+    });
+  });
+
   it("班次結帳歷史紀錄分頁(ST-27):「待審核」篩選;點一列 → 結帳確認申請檢視頁(ST-28a)", async () => {
     const user = fastUser();
     renderStore({ path: "/store?tab=checkouts" });

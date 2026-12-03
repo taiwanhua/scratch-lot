@@ -82,6 +82,7 @@ const WIZARD = /* GraphQL */ `
       }
       canSubmit
       canSkipStocktake
+      requiresRedemptionTotal
       reusableStocktake {
         submissionId
         scopeName
@@ -236,6 +237,7 @@ interface WizardData {
     };
     canSubmit: boolean;
     canSkipStocktake: boolean;
+    requiresRedemptionTotal: boolean;
     reusableStocktake: {
       submissionId: string;
       scopeName: string | null;
@@ -1498,6 +1500,116 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
       expect(await submitBlocked(manager, reuse)).toMatchObject({
         reason: CHECKOUT_REASONS.skipNotAllowed,
       });
+    } finally {
+      await modes.deleteOne({ orgId: xinyi });
+    }
+  });
+
+  it("張數店的兌獎合計(客戶回饋 2026-12、M-1;Figma CS-30a/b):精靈要求填;沒填 / 小於已登記 → 擋下;送出快照多一列「未逐張登記的兌獎」、應有扣掉整個合計;編號店不能填", async () => {
+    now("17:00");
+    // 前面的測試留下的班先結束(同一個收銀點只能有一個開著的班)
+    await connection
+      .collection(LOTTERY_SHIFTS_COLLECTION)
+      .updateMany({ closedAt: null }, { $set: { closedAt: taipei("16:59") } });
+    const numberedShift = await openShift(counter, clerkA.userId, 1000);
+    const numberedWizard = await wizard(clerkA, numberedShift);
+    expect(numberedWizard.requiresRedemptionTotal).toBe(false);
+    expect(
+      await submitBlocked(
+        clerkA,
+        draftOf(numberedShift, counter, 1000, { redemptionTotal: 0 }),
+      ),
+    ).toMatchObject({ reason: CHECKOUT_REASONS.invalid });
+
+    const shiftId = await openShift(stall, clerkA.userId, 20_000);
+    await redemption(shiftId, stall, "041", 1000);
+    await redemption(shiftId, stall, "042", 200);
+    const modes = connection.collection(LOTTERY_STORE_COUNT_MODES_COLLECTION);
+    await modes.insertOne({
+      orgId: xinyi,
+      tenantId: tenant,
+      mode: "count",
+      since: taipei("08:00"),
+      lastRenumberAt: null,
+      lastRenumberStocktakeId: null,
+      history: [],
+      movePauses: [],
+      stocktakeSessions: [],
+      version: 0,
+      moduleKey: "store",
+      ...base(),
+    });
+    // 張數店不能跳過盤點:沿用 16:50 開始盤的全店盤點(已確認)
+    const stocktakeSubmissionId = new Types.ObjectId();
+    await connection.collection(LOTTERY_STOCKTAKES_COLLECTION).insertOne({
+      orgId: xinyi,
+      tenantId: tenant,
+      type: "adhoc",
+      status: "confirmed",
+      scopeCashPointId: null,
+      startedAt: taipei("16:50"),
+      submittedBy: clerkA.userId,
+      submittedAt: taipei("16:55"),
+      confirmedAt: taipei("16:56"),
+      confirmedBy: manager.userId,
+      submissionId: stocktakeSubmissionId,
+      lines: [],
+      unopenedLines: [],
+      lostReviewLines: [],
+      summary: {
+        books: 0,
+        backfillCount: 0,
+        backfillAmount: 0,
+        newInvestigate: 0,
+        flagged: 0,
+        confirmLost: 0,
+        confirmLostCost: 0,
+      },
+      version: 0,
+      moduleKey: "store",
+      ...base(),
+    });
+    const countDraft = (extra: Partial<CheckoutDraft> = {}) =>
+      draftOf(shiftId, stall, 8000, {
+        stocktake: {
+          mode: "reuse",
+          submissionId: String(stocktakeSubmissionId),
+        },
+        ...extra,
+      });
+    try {
+      const data = await wizard(clerkA, shiftId);
+      expect(data.requiresRedemptionTotal).toBe(true);
+      expect(data.redemptionTotal).toBe(1200);
+      // 應有 = 20,000 − 1,200;合計 12,000 → 應有 20,000 − 12,000 = 8,000
+      expect(data.expected).toBe(18_800);
+      expect(await submitBlocked(clerkA, countDraft())).toMatchObject({
+        reason: CHECKOUT_REASONS.redemptionTotalRequired,
+      });
+      expect(
+        await submitBlocked(clerkA, countDraft({ redemptionTotal: 1199 })),
+      ).toMatchObject({
+        reason: CHECKOUT_REASONS.redemptionTotalBelowRegistered,
+      });
+
+      const submission = await submitOk(
+        clerkA,
+        countDraft({ redemptionTotal: 12_000 }),
+      );
+      const checkout = await checkoutOf(submission.id);
+      expect(checkout).toMatchObject({
+        redemptionTotal: 12_000,
+        expected: 8000,
+        difference: 0,
+      });
+      expect(
+        checkout?.expectedItems
+          .filter((item) => item.kind.includes("redemptions"))
+          .map((item) => [item.kind, item.amount]),
+      ).toEqual([
+        ["redemptions", -1200],
+        ["unregistered_redemptions", -10_800],
+      ]);
     } finally {
       await modes.deleteOne({ orgId: xinyi });
     }

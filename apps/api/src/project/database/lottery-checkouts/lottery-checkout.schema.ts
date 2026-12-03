@@ -169,6 +169,14 @@ export class LotteryCheckout {
   @Prop({ type: Number, required: true })
   expected!: number;
 
+  /**
+   * 兌獎合計(客戶回饋 2026-12;交班時輸入台彩投注機的立即型遊戲兌獎金額總計,含已刷條碼登記的):張數店(含轉換中)
+   * 交班必填;編號店、日結、舊資料 = null。報表讀取時「未逐張登記的兌獎」= 合計 − 目前歸在這班的已登記(下限 0;M-1),
+   * 交班後撤銷 / 補登兌獎只有超過合計的部分算事後更正。
+   */
+  @Prop({ type: Number, default: null })
+  redemptionTotal!: number | null;
+
   /** 實點(依面額清點)。 */
   @Prop({ type: [DENOMINATION_TYPE], default: [] })
   denominations!: CheckoutDenominationRow[];

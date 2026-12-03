@@ -205,6 +205,7 @@ export class ShiftCheckoutsReportService {
               snapshot === null
                 ? null
                 : (labels.tasks.get(snapshot.taskKey) ?? snapshot.taskKey),
+            redemptions: redemptionsOf(record.expectedItems),
             expected: record.expected,
             counted: record.counted,
             difference: record.difference,
@@ -254,6 +255,17 @@ export class ShiftCheckoutsReportService {
     return { positions, tasks };
   }
 }
+
+/** 結帳快照裡的兌獎(已刷條碼登記 + 未逐張登記;兩項都是負數,回正數)。 */
+const redemptionsOf = (
+  items: readonly { kind: string; amount: number }[],
+): number =>
+  items
+    .filter(
+      (item) =>
+        item.kind === "redemptions" || item.kind === "unregistered_redemptions",
+    )
+    .reduce((sum, item) => sum - item.amount, 0);
 
 const reasonText = (
   reason: string | null,

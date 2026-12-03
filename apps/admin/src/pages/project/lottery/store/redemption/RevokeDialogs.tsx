@@ -115,6 +115,23 @@ export const RevokeSelfDialog = ({ row, onClose }: RevokeSelfDialogProps) => {
   );
 };
 
+/**
+ * 撤銷的說明:班開著 → 退回抽屜應有;已交班 → 記成那一班的事後更正;已交班、交班時填了兌獎合計(張數店)→
+ * 那一班的兌獎以台彩投注機的合計為準,撤銷不記事後更正(M-1)。
+ */
+const revokeHintOf = (
+  t: ReturnType<typeof useTranslations>,
+  row: RevokeManagerDialogProps["row"],
+  amount: string,
+): string => {
+  if (!row.shift.closed) {
+    return t("openHint", { amount, cashPoint: row.cashPoint.name });
+  }
+  return row.shift.redemptionTotalDeclared
+    ? t("closedDeclaredHint")
+    : t("closedHint", { amount });
+};
+
 export interface RevokeManagerDialogProps {
   row: RedemptionRow;
   onClose: () => void;
@@ -195,11 +212,7 @@ export const RevokeManagerDialog = ({
           invalid={invalid}
           onChange={setReason}
         />
-        <Alert severity="info">
-          {row.shift.closed
-            ? t("closedHint", { amount })
-            : t("openHint", { amount, cashPoint: row.cashPoint.name })}
-        </Alert>
+        <Alert severity="info">{revokeHintOf(t, row, amount)}</Alert>
         <Typography variant="body2">{t("replaceHint")}</Typography>
       </Stack>
     </Dialog>

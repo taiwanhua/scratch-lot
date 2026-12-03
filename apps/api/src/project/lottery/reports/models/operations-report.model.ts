@@ -116,6 +116,13 @@ export class LotteryOperationsRedemptionModel {
 
   @Field(() => LotteryReportQtyModel)
   revoked!: LotteryReportQtyModel;
+
+  /**
+   * 未逐張登記的兌獎(張數店;客戶回饋 2026-12、M-1):期間內送出、期末那一刻有效的交班結帳,
+   * 兌獎合計 − 期末那一刻歸在那一班的已登記(下限 0)。沒有張數 → 畫面張數欄顯示「—」;編號店 = 0。
+   */
+  @Field(() => Int)
+  unregisteredAmount!: number;
 }
 
 /**

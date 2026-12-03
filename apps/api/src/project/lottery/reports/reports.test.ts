@@ -122,6 +122,7 @@ const OPERATIONS = /* GraphQL */ `
             count
             amount
           }
+          unregisteredAmount
         }
         inventory {
           openingTickets
@@ -240,6 +241,7 @@ const SHIFT_CHECKOUTS = /* GraphQL */ `
         leader
         helpers
         taskRole
+        redemptions
         expected
         counted
         difference
@@ -1616,6 +1618,8 @@ describe("輸出報表:營運報表、班次結帳歷史報表(GraphQL 端點 + 
         inStore: { count: 1, amount: 500 },
         sent: { count: 1, amount: 300 },
         revoked: { count: 1, amount: 1000 },
+        // 編號店沒有未逐張登記的兌獎
+        unregisteredAmount: 0,
       });
     });
 
@@ -4428,6 +4432,103 @@ describe("輸出報表:營運報表、班次結帳歷史報表(GraphQL 端點 + 
           a3: [279, 78 - 1],
         });
       });
+    });
+  });
+
+  it("張數店的兌獎合計(客戶回饋 2026-12、M-1 驗算例):合計 12,000、已登記 1,200 → 未逐張 10,800;交班後撤銷 200 不記事後更正;補登到超過合計的 500 才記", async () => {
+    // 12/20晚班(張數店):已刷條碼登記 1,000 + 200,台彩投注機的兌獎合計 12,000
+    const { shiftId } = await shiftOf({
+      orgId: zhongshan,
+      openedAt: taipei("2026-12-20", "17:00"),
+      closedAt: taipei("2026-12-20", "22:00"),
+      openedBy: hq.userId,
+      checkout: {
+        redemptionTotal: 12_000,
+        expectedItems: [
+          { kind: "redemptions", count: 2, amount: -1200, entries: [] },
+          {
+            kind: "unregistered_redemptions",
+            count: 0,
+            amount: -10_800,
+            entries: [],
+          },
+        ],
+      },
+    });
+    await redemption({
+      orgId: zhongshan,
+      shiftId,
+      prizeAmount: 1000,
+      redeemedAt: taipei("2026-12-20", "18:00"),
+      ticketNo: "041",
+    });
+    // 12/21撤銷 200 那筆(交班後撤銷):目前歸在這班的已登記 1,000 ≤ 合計 → 不記事後更正
+    await redemption({
+      orgId: zhongshan,
+      shiftId,
+      prizeAmount: 200,
+      redeemedAt: taipei("2026-12-20", "19:00"),
+      status: "revoked",
+      ticketNo: "042",
+      extra: {
+        revokedAt: taipei("2026-12-21", "10:00"),
+        revokePostCloseOf: shiftId,
+      },
+    });
+    // 12/22補登 11,500(交班後新增):已登記 12,500 > 合計 12,000 → 超過的 500 是事後更正(抽屜多付出)
+    await redemption({
+      orgId: zhongshan,
+      shiftId,
+      prizeAmount: 11_500,
+      redeemedAt: taipei("2026-12-22", "10:00"),
+      ticketNo: "043",
+      extra: { postCloseOf: shiftId },
+    });
+
+    const history = await ok<{
+      lotteryShiftCheckoutsReport: { rows: Record<string, unknown>[] };
+    }>(hq, SHIFT_CHECKOUTS, {
+      input: { ...dayOf("2026-12-20"), orgIds: [String(zhongshan)] },
+    });
+    expect(history.lotteryShiftCheckoutsReport.rows).toEqual([
+      expect.objectContaining({
+        redemptions: 12_000,
+        postClose: -500,
+        postCloseEntries: [
+          {
+            category: "redemption",
+            amount: -500,
+            recordedAt: taipei("2026-12-22", "10:00").toISOString(),
+            priorPeriod: false,
+          },
+        ],
+      }),
+    ]);
+
+    // 12/20:兌獎 = 已登記 1,200 + 未逐張 10,800 = 合計 12,000(期末那一刻)
+    const monday = await operations(hq, {
+      ...dayOf("2026-12-20"),
+      orgIds: [String(zhongshan)],
+    });
+    expect(firstOf(monday.stores).redemption).toMatchObject({
+      valid: { count: 2, amount: 1200 },
+      unregisteredAmount: 10_800,
+    });
+    const tuesday = await operations(hq, {
+      ...dayOf("2026-12-21"),
+      orgIds: [String(zhongshan)],
+    });
+    expect(firstOf(tuesday.stores).cash).toMatchObject({ postClose: [] });
+    const wednesday = await operations(hq, {
+      ...dayOf("2026-12-22"),
+      orgIds: [String(zhongshan)],
+    });
+    expect(firstOf(wednesday.stores).cash).toMatchObject({
+      postClose: [{ category: "redemption", count: 1, amount: -500 }],
+    });
+    // 編號店的日報沒有未逐張登記的兌獎
+    expect(firstOf(wednesday.stores).redemption).toMatchObject({
+      unregisteredAmount: 0,
     });
   });
 });

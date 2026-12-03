@@ -1,3 +1,4 @@
+import { COUNT_MODE, type CountMode } from "./count-mode";
 import {
   type StocktakeDraft,
   parseStocktakeDraft,
@@ -90,6 +91,8 @@ export const EXPECTED_CASH_ITEM_KINDS = [
   "wholesale_in",
   "refunds",
   "corrections",
+  // 交班時輸入(不是從紀錄算的;`withDeclaredCashItems`):張數店的未逐張登記的兌獎
+  "unregistered_redemptions",
   // 小金庫(日結第 ③ 步):調貨、批售(現金,支出 / 收入合計)、存銀行、銀行提領
   "transfers",
   "wholesales",
@@ -124,6 +127,10 @@ export const CHECKOUT_REASONS = {
   successorSelf: "CHECKOUT_SUCCESSOR_SELF",
   /** 接班人不是這家店的人 */
   successorInvalid: "CHECKOUT_SUCCESSOR_INVALID",
+  /** 張數店(含轉換中)交班沒填兌獎合計;編號店填了兌獎合計 */
+  redemptionTotalRequired: "CHECKOUT_REDEMPTION_TOTAL_REQUIRED",
+  /** 兌獎合計小於這一班已刷條碼登記的兌獎合計 */
+  redemptionTotalBelowRegistered: "CHECKOUT_REDEMPTION_TOTAL_BELOW_REGISTERED",
   /** 結帳確認申請不能駁回 / 作廢(只能退回) */
   rejectForbidden: "CHECKOUT_REJECT_FORBIDDEN",
   voidForbidden: "CHECKOUT_VOID_FORBIDDEN",
@@ -161,6 +168,11 @@ export interface CheckoutDraft {
   leftForNext: number;
   /** 接班人(使用者 id);沒有 = null */
   successorId: string | null;
+  /**
+   * 兌獎合計(張數店與轉換中的店,第 ② 步必填;客戶回饋 2026-12):台彩投注機上這一班立即型遊戲的兌獎金額總計,
+   * 包含開班期間已刷條碼登記的。編號店 = null;缺席 = null(舊的結帳內容)。
+   */
+  redemptionTotal?: number | null;
 }
 
 export type ParsedCheckoutDraft =
@@ -177,6 +189,14 @@ const optionalText = (value: unknown): string | null =>
 
 const isCount = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 0;
+
+/** 選填的非負整數:缺席或 null = null;其他形狀 = undefined(讀不懂)。 */
+const optionalCount = (value: unknown): number | null | undefined => {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  return isCount(value) ? value : undefined;
+};
 
 /** 盤點方式(交班 / 日結的結帳內容共用);形狀不對 → null。 */
 export function parseStocktakeChoice(
@@ -257,6 +277,10 @@ export function parseCheckoutDraft(raw: unknown): ParsedCheckoutDraft {
   if (denominations === null) {
     return { ok: false, problem: "denominations" };
   }
+  const redemptionTotal = optionalCount(value.redemptionTotal);
+  if (redemptionTotal === undefined) {
+    return { ok: false, problem: "redemption_total" };
+  }
   return {
     ok: true,
     draft: {
@@ -271,6 +295,8 @@ export function parseCheckoutDraft(raw: unknown): ParsedCheckoutDraft {
       diffReasonNote: optionalText(value.diffReasonNote),
       leftForNext: value.leftForNext,
       successorId: value.successorId,
+      // 缺席(編號店、舊草稿)就不帶,舊草稿原樣讀回
+      ...(redemptionTotal === null ? {} : { redemptionTotal }),
     },
   };
 }
@@ -306,7 +332,7 @@ export function countedTotalOf(
 
 /** 應有現金 = 各項金額加總(每項已帶正負號)。 */
 export function expectedCashTotalOf(
-  items: readonly { kind: ExpectedCashItemKind; amount: number }[],
+  items: readonly { kind: string; amount: number }[],
 ): number {
   return items.reduce((sum, item) => sum + item.amount, 0);
 }
@@ -342,6 +368,99 @@ export function checkoutHandoverProblemOf(handover: {
     return "must_be_zero";
   }
   return null;
+}
+
+// ---- 張數店的兌獎合計(客戶回饋 2026-12;M-1) ----
+
+/** 這家店交班要不要填兌獎合計:張數店與轉換中的店(編號店不變)。 */
+export function requiresRedemptionTotal(mode: CountMode): boolean {
+  return mode !== COUNT_MODE.numbered;
+}
+
+/** 應有現金各項裡「已刷條碼登記」的兌獎合計(兌獎那一項是負數,這裡回正數)。 */
+export function registeredRedemptionsOf(
+  items: readonly { kind: string; amount: number }[],
+): number {
+  return items
+    .filter((item) => item.kind === "redemptions")
+    .reduce((sum, item) => sum - item.amount, 0);
+}
+
+/**
+ * 未逐張登記的兌獎 = 兌獎合計 − 已登記(下限 0)。結帳時已登記一定 ≤ 合計;交班後撤銷 / 補登兌獎時報表讀取時重算
+ * (M-1:已登記取「目前歸在這班的」),所以報表的兌獎總數一定等於台彩投注機的合計。
+ */
+export function unregisteredRedemptionsOf(
+  total: number,
+  registered: number,
+): number {
+  return Math.max(0, total - registered);
+}
+
+/**
+ * 交班後撤銷 / 補登兌獎,張數店只記補登後超過兌獎合計的部分當事後更正(X4 / M-1;負數 = 抽屜多付出):
+ * 目前歸在這班的已登記 ≤ 合計 → 0。
+ */
+export function countStoreRedemptionPostCloseOf(
+  total: number,
+  registeredNow: number,
+): number {
+  return Math.min(0, total - registeredNow);
+}
+
+export type RedemptionTotalProblem =
+  "required" | "not_allowed" | "below_registered";
+
+/**
+ * 兌獎合計的檢查:張數店(含轉換中)必填、不能小於已登記;編號店不能填。合格 = null。
+ */
+export function redemptionTotalProblemOf(input: {
+  requiresTotal: boolean;
+  total: number | null | undefined;
+  registered: number;
+}): RedemptionTotalProblem | null {
+  const total = input.total ?? null;
+  if (!input.requiresTotal) {
+    return total === null ? null : "not_allowed";
+  }
+  if (total === null || !Number.isInteger(total) || total < 0) {
+    return "required";
+  }
+  return total < input.registered ? "below_registered" : null;
+}
+
+/** 交班時輸入的項(不從紀錄算;結帳快照一起存):金額帶正負號,沒有逐筆明細。 */
+export interface DeclaredCashItem {
+  kind: ExpectedCashItemKind;
+  count: number;
+  amount: number;
+  entries: never[];
+}
+
+/**
+ * 應有現金各項 + 交班時輸入的項:張數店的「未逐張登記的兌獎」放在兌獎後面(金額 = −(兌獎合計 − 已登記));
+ * 編號店、還沒填合計 → 原樣。api 的送出快照與 admin 精靈第 ③ 步共用。
+ */
+export function withDeclaredCashItems<
+  T extends { kind: string; amount: number },
+>(
+  items: readonly T[],
+  declared: Pick<CheckoutDraft, "redemptionTotal">,
+): (T | DeclaredCashItem)[] {
+  const total = declared.redemptionTotal ?? null;
+  if (total === null) {
+    return [...items];
+  }
+  const unregistered: DeclaredCashItem = {
+    kind: "unregistered_redemptions",
+    count: 0,
+    amount: -unregisteredRedemptionsOf(total, registeredRedemptionsOf(items)),
+    entries: [],
+  };
+  const at = items.findIndex((item) => item.kind === "redemptions");
+  const result: (T | DeclaredCashItem)[] = [...items];
+  result.splice(at === -1 ? result.length : at + 1, 0, unregistered);
+  return result;
 }
 
 /** 這一刻能不能沿用那次盤點:開始盤的時間在 30 分鐘內。 */

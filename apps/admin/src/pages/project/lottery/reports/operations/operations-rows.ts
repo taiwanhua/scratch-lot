@@ -184,6 +184,21 @@ const redemptionSection = (store: OperationsStore, t: T): SheetSection => {
         tickets: redemption.revoked.count,
         amount: redemption.revoked.amount,
       }),
+      // 張數店:交班時台彩投注機的兌獎合計 − 已刷條碼登記(M-1);沒有張數 → 「—」;編號店沒有這一列
+      ...(redemption.unregisteredAmount === 0
+        ? []
+        : [
+            line({
+              item: t(
+                "admin.lotteryReports.operations.items.redemptionUnregistered",
+              ),
+              tickets: "—",
+              amount: redemption.unregisteredAmount,
+              note: t(
+                "admin.lotteryReports.operations.items.redemptionUnregisteredNote",
+              ),
+            }),
+          ]),
     ],
   };
 };

@@ -74,6 +74,11 @@ const columnsOf = (t: T, withStore: boolean): SheetColumn[] => [
     width: 14,
   },
   {
+    key: "redemptions",
+    header: t("admin.lotteryReports.shiftCheckouts.columns.redemptions"),
+    ...money,
+  },
+  {
     key: "expected",
     header: t("admin.lotteryReports.shiftCheckouts.columns.expected"),
     ...money,
@@ -233,6 +238,7 @@ const rowOf = (
     helpers: row.helpers.join("、"),
     task: taskText(row, t),
     time: `${time(row.openedAt)} / ${time(row.submittedAt)}`,
+    redemptions: row.redemptions,
     expected: row.expected,
     counted: row.counted,
     difference: row.difference,

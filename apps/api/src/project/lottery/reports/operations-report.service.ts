@@ -18,6 +18,8 @@ import {
   countReportEstimatedOf,
   matchCostSplitOf,
   monthEndUnrenumberedOf,
+  registeredRedemptionsOf,
+  unregisteredRedemptionsOf,
 } from "@repo/domain/project/lottery";
 import { CASH_MOVEMENT_TYPE } from "@repo/domain/project/lottery-accounts";
 import { LOTTERY_FIELD_CATEGORY_KEYS } from "@repo/domain/project/lottery-fields";
@@ -597,6 +599,7 @@ export class OperationsReportService {
       inStore: qty(),
       sent: qty(),
       revoked: qty(),
+      unregisteredAmount: await this.unregisteredRedemptionsOf(reader, period),
     };
     const before = (at: Date | null) => at !== null && at < period.to;
     for (const row of rows) {
@@ -611,6 +614,52 @@ export class OperationsReportService {
       );
     }
     return result;
+  }
+
+  /**
+   * 未逐張登記的兌獎(張數店;M-1):期間內第一次送出、期末那一刻有效的交班結帳單,兌獎合計 − 期末那一刻歸在
+   * 那一班的已登記(結帳時已登記 − 期末前交班後撤銷 + 期末前交班後補登;下限 0)。歸期間和區塊 5 交班差額相同。
+   */
+  private async unregisteredRedemptionsOf(
+    reader: OperatorContext,
+    period: StorePeriod,
+  ): Promise<number> {
+    const { orgId, from, to } = period;
+    const rows = await this.checkouts.findMany(
+      reader,
+      {
+        orgId,
+        type: CHECKOUT_TYPE.shift,
+        redemptionTotal: { $ne: null },
+        $or: [
+          { firstSubmittedAt: { $gte: from, $lt: to } },
+          { firstSubmittedAt: null, submittedAt: { $gte: from, $lt: to } },
+        ],
+      },
+      { select: `${CHECKOUT_SELECT} redemptionTotal expectedItems` },
+    );
+    const effective = rows.filter(
+      (row) => row.shiftId !== null && attemptAt(row, to) !== null,
+    );
+    const history = await this.postClose.redemptionHistoryOf(
+      reader,
+      effective.flatMap((row) => (row.shiftId === null ? [] : [row.shiftId])),
+    );
+    return effective.reduce((sum, row) => {
+      const changed = history
+        .filter(
+          (entry) =>
+            entry.shiftId === String(row.shiftId) && entry.recordedAt < to,
+        )
+        .reduce((net, entry) => net + entry.amount, 0);
+      return (
+        sum +
+        unregisteredRedemptionsOf(
+          row.redemptionTotal ?? 0,
+          registeredRedemptionsOf(row.expectedItems) - changed,
+        )
+      );
+    }, 0);
   }
 
   // ---- 區塊 5、8:現金、註記 ----
