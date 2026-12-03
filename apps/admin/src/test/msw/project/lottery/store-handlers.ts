@@ -1,6 +1,7 @@
 import { HttpResponse } from "msw";
 
 import type {
+  CollectLotteryCustomerAdvanceMutationVariables,
   DepositLotteryShiftCashMutationVariables,
   LotteryShiftInfoQueryVariables,
   LotteryStoreBoardQueryVariables,
@@ -37,6 +38,9 @@ export interface StoreWorld {
     deposit: DepositLotteryShiftCashMutationVariables["input"][];
     withdraw: WithdrawLotteryShiftCashMutationVariables["input"][];
     reassign: ReassignLotteryShiftEntryMutationVariables["input"][];
+    /** 看板 [客戶代墊款 ▾] 的收回 / 支付(同一個 input 型別) */
+    customerCollect: CollectLotteryCustomerAdvanceMutationVariables["input"][];
+    customerPayout: CollectLotteryCustomerAdvanceMutationVariables["input"][];
   };
 }
 
@@ -46,7 +50,8 @@ const validation = (reason: string, fields: string[]) =>
 /**
  * 店面管理的假 api(夾具在 `store-fixtures.ts`;規則照 `docs/modules/project/store.md`):有狀態 ——
  * 開班後看板出現那一班、投庫 / 出庫後應有現金跟著變;投庫超過抽屜應有 → `AMOUNT_EXCEEDS_DRAWER`;出庫 / 開班領零用金超過小金庫應有 → `AMOUNT_EXCEEDS_VAULT`;
- * 已開班的收銀點再開班 → `SHIFT_ALREADY_OPEN`。元件測試與 mock 模式共用。
+ * 已開班的收銀點再開班 → `SHIFT_ALREADY_OPEN`;[客戶代墊款 ▾]:陳先生 客戶欠店 1,000、王小姐 店欠客戶 1,500,
+ * 支付超過店欠客戶 → `CUSTOMER_PAYOUT_EXCEEDS_PAYABLE`、超過抽屜應有 → `AMOUNT_EXCEEDS_DRAWER`。元件測試與 mock 模式共用。
  */
 export const storeWorld = ({
   board = sampleStoreBoard(),
@@ -58,7 +63,13 @@ export const storeWorld = ({
     deposit: [],
     withdraw: [],
     reassign: [],
+    customerCollect: [],
+    customerPayout: [],
   };
+  const customers = [
+    { id: "ca-1", name: "陳先生", balance: 1000 },
+    { id: "ca-2", name: "王小姐", balance: -1500 },
+  ];
   const shiftById = (id: string) =>
     state.cashPoints.find((point) => point.shift?.id === id)?.shift ?? null;
   let movements = 0;
@@ -213,6 +224,52 @@ export const storeWorld = ({
       state.vaultExpected -= input.amount;
       return HttpResponse.json({
         data: { withdrawLotteryShiftCash: shiftPayload(shift.id, true) },
+      });
+    }),
+    api.query("LotteryCustomerAdvanceAccountOptions", () =>
+      HttpResponse.json({
+        data: {
+          lotteryCustomerAdvanceAccountOptions: customers.map((row) => ({
+            __typename: "LotteryCustomerAdvanceAccountOption",
+            ...row,
+          })),
+        },
+      }),
+    ),
+    api.mutation("CollectLotteryCustomerAdvance", ({ variables }) => {
+      const { input } =
+        variables as CollectLotteryCustomerAdvanceMutationVariables;
+      inputs.customerCollect.push(input);
+      const shift = shiftById(input.shiftId);
+      const customer = customers.find((row) => row.id === input.accountId);
+      if (shift === null || customer === undefined) {
+        return graphqlError("NOT_FOUND");
+      }
+      shift.expectedCash += input.amount;
+      customer.balance -= input.amount;
+      return HttpResponse.json({
+        data: { collectLotteryCustomerAdvance: shiftPayload(shift.id, true) },
+      });
+    }),
+    api.mutation("PayLotteryCustomer", ({ variables }) => {
+      const { input } =
+        variables as CollectLotteryCustomerAdvanceMutationVariables;
+      inputs.customerPayout.push(input);
+      const shift = shiftById(input.shiftId);
+      const customer = customers.find((row) => row.id === input.accountId);
+      if (shift === null || customer === undefined) {
+        return graphqlError("NOT_FOUND");
+      }
+      if (input.amount > Math.max(0, -customer.balance)) {
+        return validation("CUSTOMER_PAYOUT_EXCEEDS_PAYABLE", ["amount"]);
+      }
+      if (input.amount > shift.expectedCash) {
+        return validation("AMOUNT_EXCEEDS_DRAWER", ["amount"]);
+      }
+      shift.expectedCash -= input.amount;
+      customer.balance += input.amount;
+      return HttpResponse.json({
+        data: { payLotteryCustomer: shiftPayload(shift.id, true) },
       });
     }),
   ];

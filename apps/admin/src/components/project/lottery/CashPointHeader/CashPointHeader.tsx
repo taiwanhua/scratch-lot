@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Box } from "@repo/ui/box";
 import { Button } from "@repo/ui/button";
 import { Card } from "@repo/ui/card";
 import { IconButton } from "@repo/ui/icon-button";
 import { HelpIcon } from "@repo/ui/icons";
+import { Menu, MenuItem } from "@repo/ui/menu";
 import { Stack } from "@repo/ui/stack";
 import { Tag } from "@repo/ui/tag";
 import { Tooltip } from "@repo/ui/tooltip";
@@ -15,11 +16,60 @@ export interface CashPointHeaderAction {
   /** 同一列唯一(React key;測試以按鈕文字找) */
   key: string;
   label: string;
-  onClick: () => void;
+  /** 一般按鈕必填;下拉按鈕(`menu`)不用 */
+  onClick?: () => void;
   /** `primary` = 主要動作(實心,例 [交班結帳] [開班]);`link` = 文字按鈕(例 [最近售出]);預設外框 */
   emphasis?: "primary" | "link";
   disabled?: boolean;
+  /** 給了 = 下拉按鈕(例 [客戶代墊款 ▾]):按了展開選單,`onClick` 不用 */
+  menu?: readonly { key: string; label: string; onClick: () => void }[];
 }
+
+/** 下拉按鈕:按了展開選單,選一項後關閉並執行。 */
+const MenuAction = ({
+  action,
+  variant,
+}: {
+  action: CashPointHeaderAction;
+  variant: "contained" | "outlined" | "text";
+}) => {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  return (
+    <>
+      <Button
+        size="small"
+        variant={variant}
+        disabled={action.disabled}
+        aria-haspopup="menu"
+        aria-expanded={anchor !== null}
+        onClick={(event) => {
+          setAnchor(event.currentTarget);
+        }}
+      >
+        {`${action.label} ▾`}
+      </Button>
+      <Menu
+        open={anchor !== null}
+        anchorEl={anchor}
+        onClose={() => {
+          setAnchor(null);
+        }}
+      >
+        {(action.menu ?? []).map((item) => (
+          <MenuItem
+            key={item.key}
+            onClick={() => {
+              setAnchor(null);
+              item.onClick();
+            }}
+          >
+            {item.label}
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
+  );
+};
 
 /** 標題列右側的一個數字(例「本班已售 42 張 / 8,400」「應有現金 12,350」)。 */
 export interface CashPointHeaderStat {
@@ -154,7 +204,7 @@ export const CashPointHeader = ({
           } else if (action.emphasis === "link") {
             variant = "text";
           }
-          return (
+          return action.menu === undefined ? (
             <Button
               key={action.key}
               size="small"
@@ -164,6 +214,8 @@ export const CashPointHeader = ({
             >
               {action.label}
             </Button>
+          ) : (
+            <MenuAction key={action.key} action={action} variant={variant} />
           );
         })}
       </Stack>

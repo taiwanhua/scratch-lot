@@ -7,6 +7,7 @@ import {
   ObjectType,
 } from "@nestjs/graphql";
 
+import { LotteryOperationsCustomerAdvancesModel } from "./operations-customer-cash.model";
 import { LotteryOperationsWholesaleModel } from "./operations-wholesale.model";
 
 /** 張數 + 金額。 */
@@ -610,6 +611,10 @@ export class LotteryOperationsStoreModel {
 
   @Field(() => [LotteryOperationsBankAccountModel])
   bankAccounts!: LotteryOperationsBankAccountModel[];
+
+  /** 客戶代墊款(專案規格 10.5、11.2;客戶回饋 2026-12) */
+  @Field(() => LotteryOperationsCustomerAdvancesModel)
+  customerAdvances!: LotteryOperationsCustomerAdvancesModel;
 
   @Field(() => LotteryOperationsOutstandingModel)
   outstanding!: LotteryOperationsOutstandingModel;

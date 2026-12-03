@@ -151,6 +151,12 @@ export const operationsStore = (
         movement("correction", 1, 100, 0),
       ],
     },
+    customerAdvances: {
+      __typename: "LotteryOperationsCustomerAdvances",
+      types: [],
+      customerOwes: 0,
+      storeOwes: 0,
+    },
     bankAccounts: [
       {
         __typename: "LotteryOperationsBankAccount",

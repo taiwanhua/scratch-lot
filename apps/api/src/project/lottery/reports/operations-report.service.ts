@@ -69,6 +69,7 @@ import type {
   LotteryReportQtyModel,
 } from "./models/operations-report.model";
 import type { LotteryOperationsWholesaleDocumentsModel } from "./models/operations-wholesale.model";
+import { OperationsCustomerCash } from "./operations-customer-cash";
 import {
   INVENTORY_EVENT_TYPES,
   OperationsInventory,
@@ -117,6 +118,12 @@ const MOVEMENT_ROWS: readonly { type: string; sources: readonly string[] }[] = [
   // 批售收入 / 支出(現金;專案規格 21.7)
   { type: "wholesale_in", sources: [CASH_MOVEMENT_TYPE.wholesaleIn] },
   { type: "wholesale_out", sources: [CASH_MOVEMENT_TYPE.wholesaleOut] },
+  // 看板 [客戶代墊款 ▾](專案規格 10.5;代墊、應付客戶不是現金流水,在「交班申報」與「客戶代墊款」區塊,L-2)
+  {
+    type: "customer_advance_collect",
+    sources: [CASH_MOVEMENT_TYPE.customerAdvanceCollect],
+  },
+  { type: "customer_payout", sources: [CASH_MOVEMENT_TYPE.customerPayout] },
   {
     type: "correction",
     sources: [
@@ -214,6 +221,7 @@ export class OperationsReportService {
     private readonly books: LotteryBooksRepository,
     private readonly storeOpenings: LotteryStoreOpeningsRepository,
     private readonly wholesale: OperationsWholesale,
+    private readonly customerCash: OperationsCustomerCash,
   ) {}
 
   /** 條件畫面:各店實際期間(對齊日結)與已關帳到哪。 */
@@ -336,6 +344,7 @@ export class OperationsReportService {
       cashAndNotes,
       bankAccounts,
       openingEntry,
+      customerAdvances,
     ] = await Promise.all([
       this.inventory.inventoryOf(
         reader,
@@ -348,6 +357,7 @@ export class OperationsReportService {
       this.cashAndNotesOf(scope, period, own, shared.closedAt),
       this.bankOf(shared.operator, scope, period),
       this.openingEntryOf(reader, orgId, to),
+      this.customerCash.customerAdvancesOf(reader, period),
     ]);
     return {
       orgId: String(orgId),
@@ -374,6 +384,7 @@ export class OperationsReportService {
       },
       cash: cashAndNotes.cash,
       bankAccounts,
+      customerAdvances,
       outstanding: shared.outstanding,
       notes: {
         ...cashAndNotes.notes,

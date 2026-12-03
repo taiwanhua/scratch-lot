@@ -91,6 +91,9 @@ export const EXPECTED_CASH_ITEM_KINDS = [
   "wholesale_in",
   "refunds",
   "corrections",
+  // 看板 [客戶代墊款 ▾]:客戶代墊款收回(+)、支付客戶運動彩金(−)
+  "customer_collects",
+  "customer_payouts",
   // 交班時輸入(不是從紀錄算的;`withDeclaredCashItems`):張數店的未逐張登記的兌獎
   "unregistered_redemptions",
   // 小金庫(日結第 ③ 步):調貨、批售(現金,支出 / 收入合計)、存銀行、銀行提領

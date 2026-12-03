@@ -45,9 +45,10 @@ export const projectUrlStateInventory: UrlStateInventory = {
   "schedule.attendance.edit-page": [],
   "schedule.attendance.view-page": [],
   // 帳戶管理:分頁、即時現金帳的篩選(分店、日期、類型、收銀點)、58mm 流水單據 QR 帶的那一筆;
-  // 銀行帳戶詳情:交易清單的篩選(期間、類型)
+  // 銀行帳戶詳情、客戶代墊款帳戶詳情:交易清單的篩選(期間、類型)
   accounts: ["tab", "cash", "movementId"],
   "accounts.view-page": ["transactions"],
+  "accounts.customer-advance-page": ["transactions"],
   // 叫貨、採購單:頁內分頁 `tab`、叫貨單列表的篩選 `requisitions`;新增頁的篩選只在畫面上(不進網址)
   "purchasing.requisition": ["tab", "requisitions"],
   "purchasing.requisition.create-page": [],

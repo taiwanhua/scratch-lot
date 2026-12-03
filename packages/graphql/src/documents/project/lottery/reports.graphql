@@ -160,6 +160,16 @@ query LotteryOperationsReport($input: LotteryOperationsReportInput!) {
         }
         endingBalance
       }
+      customerAdvances {
+        types {
+          type
+          count
+          amount
+          reversalCount
+        }
+        customerOwes
+        storeOwes
+      }
       outstanding {
         items {
           kind

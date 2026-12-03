@@ -58,9 +58,9 @@ jest.setTimeout(WORKFLOW_TEST_TIMEOUT_MS);
 
 /**
  * 一家店一份營運報表的資料庫指令數上限(防退化,TX-06 延伸到交易外 N+1):整個請求的總數(含登入檢查),
- * 與本數、張數無關(實測一家店一份約 53 次)。
+ * 與本數、張數無關(2026-12 實測一家店一份 81 次,含客戶代墊款區塊的 1 次;上限留一點餘裕)。
  */
-const OPERATIONS_REPORT_COMMANDS_LIMIT = 80;
+const OPERATIONS_REPORT_COMMANDS_LIMIT = 85;
 
 const OPERATIONS = /* GraphQL */ `
   query Operations($input: LotteryOperationsReportInput!) {
@@ -1708,6 +1708,8 @@ describe("輸出報表:營運報表、班次結帳歷史報表(GraphQL 端點 + 
           { type: "transfer_in", count: 1, drawer: 0, vault: 120 },
           { type: "wholesale_in", count: 0, drawer: 0, vault: 0 },
           { type: "wholesale_out", count: 0, drawer: 0, vault: 0 },
+          { type: "customer_advance_collect", count: 0, drawer: 0, vault: 0 },
+          { type: "customer_payout", count: 0, drawer: 0, vault: 0 },
           { type: "correction", count: 0, drawer: 0, vault: 0 },
         ],
       });

@@ -42,6 +42,7 @@ import { useStocktakeEntry } from "../stocktake/useStocktakeEntry";
 import { type BoardDialog, BoardDialogs } from "./BoardDialogs";
 import { BoardTopBar } from "./BoardTopBar";
 import { type BoardCashPoint, CashPointSection } from "./CashPointSection";
+import { cashActionsOf } from "./cash-actions";
 import { CameraScanButton } from "./sales/CameraScanButton";
 import { ExpandedBookCard } from "./sales/ExpandedBookCard";
 import { SalesBoardDialogs, type SalesDialog } from "./sales/SalesBoardDialogs";
@@ -179,13 +180,6 @@ export const BoardTab = () => {
           ]
         : [];
     }
-    const cashAction = (kind: "deposit" | "withdraw") => ({
-      key: kind,
-      label: kind === "deposit" ? t("header.deposit") : t("header.withdraw"),
-      onClick: () => {
-        setDialog({ kind, shift, cashPointName: point.name });
-      },
-    });
     const redeem = redemptionBoardActions({
       orgId,
       cashPointName: point.name,
@@ -227,12 +221,14 @@ export const BoardTab = () => {
       ...redeem.trailing,
       ...countSale,
       ...redeem.leading,
-      ...(hasPermission(STORE_PERMISSIONS.deposit)
-        ? [cashAction("deposit")]
-        : []),
-      ...(hasPermission(STORE_PERMISSIONS.withdraw)
-        ? [cashAction("withdraw")]
-        : []),
+      // [投庫] [出庫] [客戶代墊款 ▾]
+      ...cashActionsOf({
+        shift,
+        cashPointName: point.name,
+        hasPermission,
+        t,
+        setDialog,
+      }),
       ...(hasPermission(STORE_PERMISSIONS.split)
         ? [
             {

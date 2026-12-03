@@ -232,6 +232,27 @@ export const totalStoreOf = (
           (item) => item.accountId === account.accountId,
         )?.endingBalance ?? account.endingBalance,
     })),
+    // 客戶代墊款:帳戶歸屬一家分店(C1),各店相加
+    customerAdvances: {
+      types: mergeBy(
+        stores.map((store) => store.customerAdvances.types),
+        (item) => item.type,
+        (left, right) => ({
+          ...left,
+          count: left.count + right.count,
+          amount: left.amount + right.amount,
+          reversalCount: left.reversalCount + right.reversalCount,
+        }),
+      ),
+      customerOwes: stores.reduce(
+        (sum, store) => sum + store.customerAdvances.customerOwes,
+        0,
+      ),
+      storeOwes: stores.reduce(
+        (sum, store) => sum + store.customerAdvances.storeOwes,
+        0,
+      ),
+    },
     outstanding: {
       items: mergeBy(
         stores.map((store) => store.outstanding.items),

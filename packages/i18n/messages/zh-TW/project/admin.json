@@ -1001,7 +1001,8 @@
         "outstanding": "7 未結清",
         "notes": "8 註記",
         "compare": "分店比較",
-        "profitEstimated": "2 毛利(估算)"
+        "profitEstimated": "2 毛利(估算)",
+        "customerAdvances": "6b 客戶代墊款"
       },
       "descriptions": {
         "sales": "這段期間賣了多少。撤銷是負數,可能是以前賣出的。不含批售,見 2b。",
@@ -1020,11 +1021,13 @@
         "notes": "提醒要注意、但不是金額的事。",
         "compare": "各分店的重要數字放在一起比較;合計和「全部分店合計」工作表相同。",
         "estimated": "本期有系統預設帶入的張號:遊戲合計精確,逐本銷售、已售成本、毛利、期末庫存成本是估算。",
-        "gamesCount": "售出 = 刷條碼 + 手動標記 + 依張數標記售出 + 補登售出;依遊戲代號排序。毛利率 = 毛利 ÷ 淨銷售金額。"
+        "gamesCount": "售出 = 刷條碼 + 手動標記 + 依張數標記售出 + 補登售出;依遊戲代號排序。毛利率 = 毛利 ÷ 淨銷售金額。",
+        "customerAdvances": "依交易時間歸期間(交班結帳的代墊、應付客戶以送出審核的時間為準),沖正在沖正那一期以負數扣回。期末客戶欠店、店欠客戶是期間結束那一刻各帳戶餘額的合計,不是期間內發生的。"
       },
       "footnotes": {
         "cashMovement": "5b 不是完整的現金帳:賣出收的現金在 1 銷售、兌獎付的現金在 3 兌獎,這裡不重複列。要看抽屜和小金庫的完整應有,請看帳戶管理的即時現金帳。",
-        "bank": "同一類型合成一列,沖正算在同一列。期末餘額 = 期初餘額 + 期末以前所有交易,包含別家店的。"
+        "bank": "同一類型合成一列,沖正算在同一列。期末餘額 = 期初餘額 + 期末以前所有交易,包含別家店的。",
+        "customerAdvances": "收回、支付客戶的現金也在 5b 現金移動;代墊、應付客戶的現金在交班結帳的應有現金裡,不另列在 5b。"
       },
       "columns": {
         "item": "項目",
@@ -1070,7 +1073,8 @@
         "stocktake": "補登售出",
         "refund": "退貨退款(已結帳的班)",
         "cashCorrection": "現金更正",
-        "other": "其他"
+        "other": "其他",
+        "customerAdvance": "客戶代墊款"
       },
       "bankTypes": {
         "deposit": "存入",
@@ -1096,7 +1100,9 @@
         "transfer_in": "調貨收入(現金)",
         "wholesale_in": "批售收入(現金)",
         "wholesale_out": "批售支出(現金)",
-        "correction": "現金更正"
+        "correction": "現金更正",
+        "customer_advance_collect": "客戶代墊款收回",
+        "customer_payout": "支付客戶運動彩金"
       },
       "outstanding": {
         "purchaseToPay": "待付進貨款",
@@ -1248,6 +1254,14 @@
         "numbered": "編號",
         "count": "張數",
         "converting": "轉換中"
+      },
+      "customerAdvances": {
+        "advance": "代墊(客戶欠店增加)",
+        "collect": "收回",
+        "payable": "應付客戶(店欠客戶增加)",
+        "payout": "支付客戶",
+        "customerOwes": "期末客戶欠店",
+        "storeOwes": "期末店欠客戶"
       }
     },
     "shiftCheckouts": {
@@ -2430,7 +2444,8 @@
       "bankAccounts": "銀行帳戶",
       "cash": "即時現金帳",
       "outstanding": "待結清款項",
-      "close": "關帳"
+      "close": "關帳",
+      "customerAdvances": "客戶代墊款"
     },
     "status": {
       "active": "使用中",
@@ -2465,7 +2480,9 @@
       "wholesale_in": "批售收入",
       "refund": "退貨退款",
       "correction_increase": "現金更正(增加)",
-      "correction_decrease": "現金更正(減少)"
+      "correction_decrease": "現金更正(減少)",
+      "customer_advance_collect": "客戶代墊款收回",
+      "customer_payout": "支付客戶運動彩金"
     },
     "places": {
       "drawer": "抽屜",
@@ -2751,7 +2768,8 @@
         "confirmLabel": "輸入月份確認",
         "confirmHelper": "請輸入 {month}",
         "cancel": "取消",
-        "submit": "關帳"
+        "submit": "關帳",
+        "customerAdvance": "客戶代墊款 {name}(正 = 客戶欠店)"
       },
       "documentKinds": {
         "sale_reversal": "撤銷售出",
@@ -2799,7 +2817,64 @@
       "PERIOD_OUT_OF_ORDER": "要依序關帳,請先關更早的月份",
       "PERIOD_SHIFTS_NOT_CLOSED": "那個月還有收銀班次沒結帳",
       "PERIOD_PENDING_DOCUMENTS": "那個月還有審核中的單據,請先處理",
-      "RENUMBER_REQUIRED": "有設「必須」的張數店本月最後一次日結前沒做補點編號,不能關帳"
+      "RENUMBER_REQUIRED": "有設「必須」的張數店本月最後一次日結前沒做補點編號,不能關帳",
+      "CUSTOMER_ADVANCE_ACCOUNT_DUPLICATE": "這家店已經有同名的客戶帳戶",
+      "CUSTOMER_ADVANCE_ACCOUNT_HAS_TRANSACTIONS": "這個客戶帳戶已經有交易,不能刪除,只能停用"
+    },
+    "customerAdvances": {
+      "new": "+ 新增客戶帳戶",
+      "listAria": "客戶代墊款帳戶清單",
+      "empty": "還沒有客戶代墊款帳戶",
+      "columns": {
+        "name": "客戶",
+        "org": "分店",
+        "balance": "餘額",
+        "latest": "最近一筆"
+      },
+      "sides": {
+        "customer_owes": "客戶欠店",
+        "store_owes": "店欠客戶"
+      },
+      "types": {
+        "advance": "代墊",
+        "collect": "收回",
+        "payable": "應付客戶",
+        "payout": "支付客戶"
+      },
+      "sources": {
+        "checkout": "交班結帳",
+        "board": "看板"
+      },
+      "reversal": "沖正",
+      "createTitle": "新增客戶帳戶",
+      "createHint": "帳戶歸屬一家分店,建立後不能改分店。代墊、應付客戶在交班結帳第 ③ 步登記;收回、支付客戶在看板的 [客戶代墊款 ▾]。",
+      "createSuccess": "已新增客戶帳戶",
+      "cancel": "取消",
+      "create": "新增",
+      "fields": {
+        "org": "分店",
+        "name": "客戶名稱",
+        "phone": "電話",
+        "note": "備註"
+      },
+      "view": {
+        "phone": "電話 {phone}",
+        "phoneNone": "未填電話",
+        "periodIncrease": "期間增加(客戶欠店)",
+        "periodDecrease": "期間減少",
+        "listAria": "客戶代墊款交易",
+        "columns": {
+          "source": "來源",
+          "note": "備註",
+          "increase": "增加",
+          "decrease": "減少",
+          "createdBy": "登記人"
+        },
+        "postClose": "交班後",
+        "balanceHint": "餘額為正 = 客戶欠店,為負 = 店欠客戶。這裡只能沖正;代墊、應付客戶從交班結帳來,收回、支付客戶從看板來。",
+        "reverseHint": "會寫一筆相反的交易,原交易保留;原交易有現金流水(收回 / 支付)時一起沖。交班已結束的,記在那一班的關帳後更正。",
+        "deleteHint": "已有交易的帳戶不能刪除,只能停用"
+      }
     }
   },
   "lotteryPurchasing": {
@@ -3729,7 +3804,8 @@
       "recentRedemptions": "最近兌獎",
       "checkout": "交班結帳",
       "countSale": "依張數標記售出",
-      "expectedCountHint": "交班時以台彩投注機的立即型遊戲兌獎金額總計為準"
+      "expectedCountHint": "交班時以台彩投注機的立即型遊戲兌獎金額總計為準",
+      "customerCash": "客戶代墊款"
     },
     "card": {
       "title": "{code} {name}",
@@ -3834,12 +3910,14 @@
       "CASH_POINT_DISABLED": "這個收銀點已停用",
       "ENTRY_NOT_AVAILABLE": "選的排班不是這個人這天在這家店的排班",
       "OPENING_FLOAT_NOT_ALLOWED": "只有第一班、而且有出庫權限才能從小金庫領零用金",
-      "AMOUNT_EXCEEDS_DRAWER": "投庫金額不能超過抽屜目前的應有現金",
+      "AMOUNT_EXCEEDS_DRAWER": "投庫金額不能超過抽屜目前的應有現金;電腦型、運彩的錢交班後才算進應有,請交班後再投庫",
       "AMOUNT_EXCEEDS_VAULT": "小金庫應有不足,請先用現金更正單登記小金庫實際的錢",
       "BANK_DEPOSIT_NO_ACCOUNT": "本店沒有可用的銀行帳戶,請先到帳戶管理設定帳戶的使用組織",
       "BANK_ACCOUNT_NOT_USABLE": "這個帳戶不能用(停用,或使用組織不含這家店)",
       "PERIOD_CLOSED": "選的排班在已關帳的月份,不能選",
-      "UNEXPECTED": "操作失敗,請稍後再試"
+      "UNEXPECTED": "操作失敗,請稍後再試",
+      "CUSTOMER_PAYOUT_EXCEEDS_PAYABLE": "支付金額不能超過店欠這位客戶的錢",
+      "CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE": "這個客戶帳戶不是這家店的,或已停用"
     },
     "sale": {
       "cancel": "取消",
@@ -4772,7 +4850,9 @@
         "wholesales": "批售(現金)",
         "bank_deposits": "存銀行",
         "bank_withdrawals": "銀行提領",
-        "unregistered_redemptions": "未逐張登記的兌獎"
+        "unregistered_redemptions": "未逐張登記的兌獎",
+        "customer_collects": "客戶代墊款收回",
+        "customer_payouts": "支付客戶運動彩金"
       },
       "itemCount": {
         "sales": "({count} 張)",
@@ -5066,6 +5146,20 @@
         "ticketNos": "號碼:",
         "ticketCount": "({count} 張)",
         "refund": "退款"
+      },
+      "customerCollect": {
+        "title": "客戶代墊款收回單",
+        "customer": "客戶",
+        "directionValue": "客戶 → 抽屜",
+        "handlerSign": "經手人簽名",
+        "customerSign": "客戶簽名"
+      },
+      "customerPayout": {
+        "title": "支付客戶運動彩金單",
+        "customer": "客戶",
+        "directionValue": "抽屜 → 客戶",
+        "handlerSign": "經手人簽名",
+        "customerSign": "客戶簽收"
       }
     },
     "recover": {
@@ -5267,6 +5361,26 @@
         "button": "期初更正 #{ticketNo}",
         "noPermission": "請店長做期初更正"
       }
+    },
+    "customerCash": {
+      "collectTitle": "客戶代墊款收回",
+      "payoutTitle": "支付客戶運動彩金",
+      "collectDialogTitle": "客戶代墊款收回 · {name}",
+      "payoutDialogTitle": "支付客戶運動彩金 · {name}",
+      "collectSubmit": "收回",
+      "payoutSubmit": "支付",
+      "account": "客戶",
+      "accountOption": "{name}({balance})",
+      "customerOwes": "客戶欠店 {amount}",
+      "storeOwes": "店欠客戶 {amount}",
+      "settled": "結清",
+      "collectNoAccount": "這家店還沒有使用中的客戶帳戶,請到帳戶管理的客戶代墊款新增",
+      "payoutNoAccount": "目前沒有店欠客戶的帳戶",
+      "collectHint": "客戶拿現金來還代墊款:錢進這個抽屜,客戶帳戶的餘額減少。會自動印收回單。",
+      "payoutHint": "從抽屜付現金給客戶(店欠客戶的運動彩金):金額不能超過店欠這位客戶的錢,也不能超過抽屜目前的應有現金;電腦型、運彩的錢交班後才算進應有。同一班機台已派彩的不用按。會自動印支付單。",
+      "collectSuccess": "已收回客戶代墊款",
+      "payoutSuccess": "已支付客戶",
+      "payoutExceedsDrawer": "支付金額不能超過抽屜目前的應有現金;電腦型、運彩的錢交班後才算進應有"
     }
   },
   "notifications": {

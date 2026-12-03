@@ -4,13 +4,17 @@ import {
 } from "@/test/msw/print-button-handlers";
 import { dealersModules } from "@/test/msw/project/dealers-fixtures";
 import { dealersWorld } from "@/test/msw/project/dealers-handlers";
-import { accountsModules } from "@/test/msw/project/lottery/accounts-fixtures";
+import {
+  ALL_ACCOUNTS_PERMISSIONS,
+  accountsModules,
+} from "@/test/msw/project/lottery/accounts-fixtures";
 import { accountsWorld } from "@/test/msw/project/lottery/accounts-handlers";
 import {
   checkoutFormWorld,
   checkoutWorkflowWorld,
 } from "@/test/msw/project/lottery/checkout-form-fixtures";
 import { checkoutWorld } from "@/test/msw/project/lottery/checkout-handlers";
+import { customerAdvanceWorld } from "@/test/msw/project/lottery/customer-advance-handlers";
 import { dailyCloseWorld } from "@/test/msw/project/lottery/daily-close-handlers";
 import {
   ALL_INVENTORY_PERMISSIONS,
@@ -220,6 +224,11 @@ export const projectMockWorld: ProjectMockWorld = {
     // 批售單:列表、新增頁選項、檢視內容(收付端點由上面的調貨單那一個一起回)
     ...wholesaleWorld({ settlement: "none" }).handlers,
     ...withoutSettlementHandler(accountsWorld().handlers),
+    // 帳戶管理的客戶代墊款分頁與詳情(看板 [客戶代墊款 ▾] 的帳戶選單由上面的店面那一個回)
+    ...customerAdvanceWorld({
+      permissions: ALL_ACCOUNTS_PERMISSIONS,
+      withOptions: false,
+    }).handlers,
     ...scheduleRosterWorld(rosterOptions()).handlers,
     // 出勤紀錄:依分店(日)/ 依人員(月)的示範資料(SC-11 / SC-12)、改對應排班、補打卡的對應排班下拉
     ...scheduleAttendanceWorld().handlers,

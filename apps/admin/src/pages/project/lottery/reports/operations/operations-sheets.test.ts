@@ -144,7 +144,7 @@ describe("營運報表的工作表(Excel 與預覽共用的分段表格)", () =>
     expect(sheets.extras).toEqual([]);
   });
 
-  it("區塊順序:1 銷售 → 依遊戲 → 2 毛利 → 3 → 4(+ 另外列的)→ 5a → 5b → 6 → 7 → 8", () => {
+  it("區塊順序:1 銷售 → 依遊戲 → 2 毛利 → 3 → 4(+ 另外列的)→ 5a → 5b → 6 → 6b 客戶代墊款 → 7 → 8", () => {
     const sheets = buildOperationsSheets(
       dataOf([operationsStore("org-zhongshan", 0, DAY)]),
       context(),
@@ -165,6 +165,7 @@ describe("營運報表的工作表(Excel 與預覽共用的分段表格)", () =>
         "cashDifference",
         "cashMovement",
         "bank",
+        "customerAdvances",
         "outstanding",
         "notes",
       ].map((key) => block(key)),

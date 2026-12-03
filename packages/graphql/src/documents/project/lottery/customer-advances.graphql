@@ -1,0 +1,141 @@
+# 客戶代墊款帳戶(模組 accounts,專案規格 10.5;欄位語意正本 docs/modules/project/accounts.md「客戶代墊款」)。
+# 分頁 / 詳情要 view-customer-advances;帳戶管理只能沖正(C2),交易從交班結帳與看板進來。
+
+fragment LotteryCustomerAdvanceAccountFields on LotteryCustomerAdvanceAccount {
+  id
+  org {
+    ...LotteryAccountsRefFields
+  }
+  name
+  phone
+  status
+  note
+  balance
+  hasTransactions
+  latest {
+    occurredAt
+    type
+    amount
+    isReversal
+  }
+  createdAt
+  abilities {
+    canEdit
+    canDelete
+    canReverse
+  }
+}
+
+fragment LotteryCustomerAdvanceTransactionFields on LotteryCustomerAdvanceTransaction {
+  id
+  occurredAt
+  type
+  source
+  amount
+  effect
+  balanceAfter
+  cashPointName
+  checkoutId
+  reversalOfId
+  reversed
+  isPostClose
+  note
+  createdByName
+  canReverse
+}
+
+query LotteryCustomerAdvanceAccounts(
+  $input: LotteryCustomerAdvanceAccountsInput!
+) {
+  lotteryCustomerAdvanceAccounts(input: $input) {
+    items {
+      ...LotteryCustomerAdvanceAccountFields
+    }
+  }
+}
+
+query LotteryCustomerAdvanceAccount($id: ID!) {
+  lotteryCustomerAdvanceAccount(id: $id) {
+    item {
+      ...LotteryCustomerAdvanceAccountFields
+    }
+  }
+}
+
+# 交班結帳第 ③ 步與看板 [客戶代墊款 ▾] 的帳戶選單(使用中 + 目前餘額)
+query LotteryCustomerAdvanceAccountOptions($orgId: ID!) {
+  lotteryCustomerAdvanceAccountOptions(orgId: $orgId) {
+    id
+    name
+    balance
+  }
+}
+
+query LotteryCustomerAdvanceTransactions(
+  $input: LotteryCustomerAdvanceTransactionsInput!
+) {
+  lotteryCustomerAdvanceTransactions(input: $input) {
+    items {
+      ...LotteryCustomerAdvanceTransactionFields
+    }
+    increase
+    decrease
+  }
+}
+
+mutation CreateLotteryCustomerAdvanceAccount(
+  $input: CreateLotteryCustomerAdvanceAccountInput!
+) {
+  createLotteryCustomerAdvanceAccount(input: $input) {
+    item {
+      ...LotteryCustomerAdvanceAccountFields
+    }
+  }
+}
+
+mutation UpdateLotteryCustomerAdvanceAccount(
+  $input: UpdateLotteryCustomerAdvanceAccountInput!
+) {
+  updateLotteryCustomerAdvanceAccount(input: $input) {
+    item {
+      ...LotteryCustomerAdvanceAccountFields
+    }
+  }
+}
+
+mutation DeleteLotteryCustomerAdvanceAccount($id: ID!) {
+  deleteLotteryCustomerAdvanceAccount(id: $id) {
+    id
+  }
+}
+
+mutation ReverseLotteryCustomerAdvance(
+  $input: ReverseLotteryCustomerAdvanceInput!
+) {
+  reverseLotteryCustomerAdvance(input: $input) {
+    item {
+      ...LotteryCustomerAdvanceTransactionFields
+    }
+  }
+}
+
+# 看板 [客戶代墊款 ▾](store.customer-cash):收回(外部 → 抽屜)、支付客戶運動彩金(抽屜 → 外部)
+mutation CollectLotteryCustomerAdvance($input: LotteryShiftCustomerCashInput!) {
+  collectLotteryCustomerAdvance(input: $input) {
+    item {
+      ...LotteryStoreShiftFields
+    }
+    movementId
+    cashPointPrinterId
+  }
+}
+
+mutation PayLotteryCustomer($input: LotteryShiftCustomerCashInput!) {
+  payLotteryCustomer(input: $input) {
+    item {
+      ...LotteryStoreShiftFields
+    }
+    movementId
+    cashPointPrinterId
+  }
+}

@@ -17,6 +17,7 @@ import {
   cashDifferenceSection,
   cashMovementSection,
 } from "./operations-rows-cash";
+import { customerAdvanceSection } from "./operations-rows-customer";
 import { inventoryInfoSection } from "./operations-rows-inventory-info";
 import {
   bankSection,
@@ -371,6 +372,7 @@ export const operationsSectionsOf = (
     cashDifferenceSection(store, t),
     cashMovementSection(store, t),
     bankSection(store, t),
+    customerAdvanceSection(store, t),
     outstandingSection(store, t),
     notesSection(store, t, options),
   ].filter((section): section is SheetSection => section !== null);

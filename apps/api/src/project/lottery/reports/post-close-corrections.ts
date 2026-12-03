@@ -7,23 +7,32 @@ import {
   countStoreRedemptionPostCloseOf,
   registeredRedemptionsOf,
 } from "@repo/domain/project/lottery";
-import { CASH_MOVEMENT_TYPE } from "@repo/domain/project/lottery-accounts";
+import {
+  CASH_MOVEMENT_TYPE,
+  CUSTOMER_ADVANCE_SOURCE,
+  CUSTOMER_ADVANCE_TYPE,
+  checkoutAdvanceCashOf,
+} from "@repo/domain/project/lottery-accounts";
 
 import type { OperatorContext } from "../../../database/operator-context";
-import { LotteryCashMovementsRepository } from "../../database/lottery-accounts/lottery-accounts.repositories";
+import {
+  LotteryCashMovementsRepository,
+  LotteryCustomerAdvanceTransactionsRepository,
+} from "../../database/lottery-accounts/lottery-accounts.repositories";
 import { LotteryCheckoutsRepository } from "../../database/lottery-checkouts/lottery-checkouts.repository";
 import { LotteryTicketEventsRepository } from "../../database/lottery-inventory/lottery-inventory.repository";
 import { LotteryRedemptionsRepository } from "../../database/lottery-redemptions/lottery-redemptions.repository";
 
 /**
  * 事後更正的原因類別(規格 6.12「報表依原因彙總」):兌獎(撤銷 / 撤銷並重新登記)、盤點補登、
- * 退貨退款(撤銷售出申請)、現金更正(現金更正單);其他張數事件(目前沒有)歸 `other`。
+ * 退貨退款(撤銷售出申請)、現金更正(現金更正單)、客戶代墊款(交班後沖正,C3);其他張數事件(目前沒有)歸 `other`。
  */
 export const POST_CLOSE_CATEGORIES = [
   "redemption",
   "stocktake",
   "refund",
   "cashCorrection",
+  "customerAdvance",
   "other",
 ] as const;
 export type PostCloseCategory = (typeof POST_CLOSE_CATEGORIES)[number];
@@ -46,12 +55,19 @@ const CORRECTION_TYPES: ReadonlySet<string> = new Set([
   CASH_MOVEMENT_TYPE.correctionDecrease,
 ]);
 
+const CUSTOMER_CASH_TYPES: ReadonlySet<string> = new Set([
+  CASH_MOVEMENT_TYPE.customerAdvanceCollect,
+  CASH_MOVEMENT_TYPE.customerPayout,
+]);
+
 /**
  * 事後更正逐筆讀出(規格 6.12;三個來源與交班結帳的 `ticketEventsPostCloseNet` / `CashLedgerService.postCloseNet` /
  * `redemptionPostCloseNet` 同一套規則,這裡多記類別與記錄時間,給報表依原因彙總、分出前期更正):
  *
  * - 張數事件 `postCloseOf`:增加 +、減少 −(盤點補登售出 = `stocktake`)
  * - 現金流水 `postCloseOf`:流入抽屜 +、流出 −(退貨退款 = `refund`、現金更正 = `cashCorrection`)
+ * - 客戶代墊款(C3):看板收回 / 支付的沖正走現金流水(上一條,類別 `customerAdvance`);交班結帳記的代墊 / 應付客戶
+ *   在交班後沖正 → 代墊的沖正 +、應付客戶的沖正 −(`lottery_customer_advance_transactions` 的 `postCloseOf`,沒有現金流水)
  * - 兌獎:交班後登記的(`postCloseOf`)−、交班後撤銷的(`revokePostCloseOf` 且已撤銷)+
  * - 兌獎,張數店(結帳單有兌獎合計;客戶回饋 2026-12、M-1):不逐筆記,改記一列「超過兌獎合計的部分」
  *   (`countStoreRedemptionPostCloseOf`;沒超過 = 不記),見 `countStoreRedemptionRows`
@@ -65,6 +81,7 @@ export class PostCloseCorrections {
     private readonly movements: LotteryCashMovementsRepository,
     private readonly redemptions: LotteryRedemptionsRepository,
     private readonly checkouts: LotteryCheckoutsRepository,
+    private readonly customerAdvances: LotteryCustomerAdvanceTransactionsRepository,
   ) {}
 
   async rowsOf(
@@ -74,12 +91,43 @@ export class PostCloseCorrections {
     if ("shiftIds" in match && match.shiftIds.length === 0) {
       return [];
     }
-    const [events, movements, redemptions] = await Promise.all([
+    const [events, movements, redemptions, advances] = await Promise.all([
       this.eventRows(reader, match),
       this.movementRows(reader, match),
       this.redemptionRowsOf(reader, match),
+      this.customerAdvanceRows(reader, match),
     ]);
-    return [...events, ...movements, ...redemptions];
+    return [...events, ...movements, ...redemptions, ...advances];
+  }
+
+  /** 交班結帳記的代墊 / 應付客戶在交班後沖正(C3):代墊的沖正 +(那一班應有該多)、應付客戶的沖正 −。 */
+  private async customerAdvanceRows(
+    reader: OperatorContext,
+    match: PostCloseMatch,
+  ): Promise<PostCloseRow[]> {
+    const filter =
+      "shiftIds" in match
+        ? { postCloseOf: { $in: [...match.shiftIds] } }
+        : {
+            orgId: match.orgId,
+            occurredAt: { $gte: match.from, $lt: match.to },
+            postCloseOf: { $ne: null },
+          };
+    const rows = await this.customerAdvances.findMany(
+      reader,
+      { ...filter, source: CUSTOMER_ADVANCE_SOURCE.checkout },
+      { select: "postCloseOf type amount occurredAt" },
+    );
+    return rows.map((row) => ({
+      shiftId: String(row.postCloseOf),
+      category: "customerAdvance",
+      amount: -checkoutAdvanceCashOf({
+        direction:
+          row.type === CUSTOMER_ADVANCE_TYPE.payable ? "payable" : "advance",
+        amount: row.amount,
+      }),
+      recordedAt: row.occurredAt,
+    }));
   }
 
   private async eventRows(
@@ -131,6 +179,8 @@ export class PostCloseCorrections {
         category = "refund";
       } else if (CORRECTION_TYPES.has(row.type)) {
         category = "cashCorrection";
+      } else if (CUSTOMER_CASH_TYPES.has(row.type)) {
+        category = "customerAdvance";
       }
       return {
         shiftId: String(row.postCloseOf),
