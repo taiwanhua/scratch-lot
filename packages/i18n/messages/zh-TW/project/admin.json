@@ -3791,7 +3791,9 @@
       "remaining": "剩 {remaining} / {total}",
       "lowStock": "剩很少",
       "estimate": "約",
-      "gameSummary": "剩 {remaining} 張 · {books} 本"
+      "gameSummary": "剩 {remaining} 張 · {books} 本",
+      "dealerPreExisting": "導入前既有",
+      "dealerHidden": "(看不到)"
     },
     "localDialog": {
       "title": "設定本機收銀點",

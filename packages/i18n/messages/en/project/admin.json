@@ -3791,7 +3791,9 @@
       "remaining": "{remaining} / {total} left",
       "lowStock": "Running low",
       "estimate": "approx.",
-      "gameSummary": "{remaining} left · {books} books"
+      "gameSummary": "{remaining} left · {books} books",
+      "dealerPreExisting": "Pre-existing",
+      "dealerHidden": "(hidden)"
     },
     "localDialog": {
       "title": "Set this device's cash point",
