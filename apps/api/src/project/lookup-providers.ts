@@ -83,18 +83,18 @@ export const PROJECT_LOOKUP_PROVIDERS: readonly LookupProviderRegistration[] = [
   {
     // 關係人(專案規格 5.3;`docs/modules/project/dealers.md`):進貨單的批購受託人。
     // 固定條件 `status: "active"`、`roles: "trustee"`(身分多選,陣列等值 = 含受託人);「是這位甲類的受託人」
-    // 由進貨單送出前檢查(關聯在 `lottery_relationships`,lookup 不能 join)。範圍照可見範圍
+    // 由進貨單送出前檢查(關聯在 `lottery_relationships`,lookup 不能 join)。範圍照可見範圍。
+    // 不放手機:關係人的聯絡資訊是欄位級權限(`dealers.contacts.show-contact-info`),lookup 不分權限,一律不露出
     declaration: {
       key: "lottery_dealer_contact",
       name: "關係人",
       permission: null,
       fields: {
         name: { type: "text", label: "姓名" },
-        mobile: { type: "text", label: "手機" },
       },
       filterFields: ["status", "roles"],
       labelField: "name",
-      keywordFields: ["name", "mobile"],
+      keywordFields: ["name"],
       portable: LOTTERY_PORTABLE_LOOKUP_PROVIDERS.lottery_dealer_contact,
     },
     repositoryToken: LotteryDealerContactsRepository,
