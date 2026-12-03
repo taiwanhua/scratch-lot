@@ -141,11 +141,11 @@ export const scheduleAttendanceWorld = (
       return HttpResponse.json({
         data: {
           scheduleAttendanceExport: {
-            month: monthKeyOf(input.from),
-            sheets: [
+            orgs: [
               {
                 orgId: ATTENDANCE_ORG.id,
                 orgName: ATTENDANCE_ORG.name,
+                isSupport: false,
                 rows: personMonthRows(monthKeyOf(input.from)),
               },
             ],

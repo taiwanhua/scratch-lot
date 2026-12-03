@@ -97,7 +97,7 @@ export const PROJECT_TENANT_BOUNDARY_CONTEXT_CALLERS: Readonly<
   "project/schedule/roster/roster-people.ts": ["以人為準的資料"],
   // 我的班表:我的班跨分店合併(分店不一定看得到)、打卡寫在班所在的分店
   "project/schedule/my/my-schedule.service.ts": ["以人為準的資料", "例外寫入"],
-  // 出勤紀錄看自己的:我的班跨分店合併(支援別家店的班也列)
+  // 出勤紀錄看自己的:我的班跨分店合併(支援別家店的班也列);匯出勾「含員工支援其他分店的時數」:這些人在沒選到的分店的班
   "project/schedule/attendance/attendance.service.ts": ["以人為準的資料"],
   // 補打卡申請:本人在別家店的班(送出 / 核准時檢查);完成時以系統身分寫打卡(單據的組織不一定是班的分店)
   // 審核畫面查選的排班還在不在(審核者不一定看得到排班的組織)

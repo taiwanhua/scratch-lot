@@ -2353,14 +2353,15 @@
       },
       "export": {
         "button": "匯出 Excel",
-        "note": "{year} 年 {month} 月出勤紀錄",
-        "fileName": "出勤紀錄-{month}",
+        "note": "{from} – {to} 出勤紀錄",
+        "fileName": "出勤紀錄-{from}-{to}",
         "empty": "這個範圍沒有排班,沒有可以匯出的資料",
         "temporary": "臨",
         "makeup": "補卡",
         "columns": {
           "date": "日期",
           "person": "人員",
+          "org": "分店",
           "entry": "排班",
           "clockIn": "上班",
           "clockOut": "下班",
@@ -2371,8 +2372,30 @@
           "lateMinutes": "遲到",
           "earlyLeaveMinutes": "早退",
           "specialDayCategory": "特殊日類別",
-          "makeupNote": "補卡註記"
-        }
+          "makeupNote": "補卡註記",
+          "total": "合計"
+        },
+        "title": "匯出出勤紀錄(工時報表)",
+        "orgs": "分店(可多選)",
+        "fromDate": "起日",
+        "toDate": "迄日",
+        "includeSupport": "含支援其他分店的時數(員工去沒選到的分店支援)",
+        "hint": "Excel 兩張工作表:總表(一人一列,含各分店時數與合計)、明細(一班一列)。時數是實際工時(下班 − 上班 − 休息),缺卡的班不算。",
+        "onlyPerson": "只匯出 {name} 的出勤紀錄",
+        "submit": "匯出",
+        "exporting": "匯出中…",
+        "errors": {
+          "orgsRequired": "請選擇分店",
+          "required": "必填",
+          "toBeforeFrom": "迄日不能早於起日",
+          "tooLong": "期間最長 {months} 個月"
+        },
+        "sheets": {
+          "summary": "總表",
+          "detail": "明細"
+        },
+        "supportOrg": "{name}(支援)",
+        "summaryNote": "時數 = 實際工時(下班 − 上班 − 休息,小時);缺卡的班不算"
       },
       "reassign": {
         "title": "修改這張打卡對應的排班",

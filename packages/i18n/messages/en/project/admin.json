@@ -2353,14 +2353,15 @@
       },
       "export": {
         "button": "Export Excel",
-        "note": "Attendance {month}/{year}",
-        "fileName": "attendance-{month}",
+        "note": "Attendance {from} – {to}",
+        "fileName": "attendance-{from}-{to}",
         "empty": "No shifts in this range to export",
         "temporary": "Temp",
         "makeup": "Missed punch",
         "columns": {
           "date": "Date",
           "person": "Person",
+          "org": "Store",
           "entry": "Shift",
           "clockIn": "In",
           "clockOut": "Out",
@@ -2371,8 +2372,30 @@
           "lateMinutes": "Late",
           "earlyLeaveMinutes": "Left early",
           "specialDayCategory": "Special day type",
-          "makeupNote": "Missed punch note"
-        }
+          "makeupNote": "Missed punch note",
+          "total": "Total"
+        },
+        "title": "Export attendance (work hours)",
+        "orgs": "Stores (multiple)",
+        "fromDate": "From",
+        "toDate": "To",
+        "includeSupport": "Include hours supporting other stores (staff helping at stores not selected)",
+        "hint": "The Excel file has two sheets: Summary (one row per person, with hours per store and a total) and Details (one row per shift). Hours are worked hours (out − in − break); shifts with a missing punch are not counted.",
+        "onlyPerson": "Exports only {name}'s attendance",
+        "submit": "Export",
+        "exporting": "Exporting…",
+        "errors": {
+          "orgsRequired": "Choose a store",
+          "required": "Required",
+          "toBeforeFrom": "The end date can't be before the start date",
+          "tooLong": "The period can be at most {months} months"
+        },
+        "sheets": {
+          "summary": "Summary",
+          "detail": "Details"
+        },
+        "supportOrg": "{name} (support)",
+        "summaryNote": "Hours = worked hours (out − in − break); shifts with a missing punch are not counted"
       },
       "reassign": {
         "title": "Change the shift of this punch",
