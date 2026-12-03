@@ -18,11 +18,7 @@ import {
 } from "@repo/graphql";
 
 import { api } from "../server";
-import {
-  contactFixtures,
-  dealerFixtures,
-  storeTwo,
-} from "./dealers-fixtures";
+import { contactFixtures, dealerFixtures, storeTwo } from "./dealers-fixtures";
 
 /** 已對應乙類的分店(對應分店的樹上停用)。 */
 const occupiedStoreFixtures = [
