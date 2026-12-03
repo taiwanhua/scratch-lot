@@ -3244,7 +3244,11 @@
         "detail": "零散",
         "ticketColumn": "最後張號 / 張號",
         "amountColumn": "金額",
-        "progress": "整本 {wholeReceived} / {wholeTotal}、零散 {scatteredReceived} / {scatteredTotal} 張"
+        "progress": "整本 {wholeReceived} / {wholeTotal}、零散 {scatteredReceived} / {scatteredTotal} 張",
+        "completeAmount": "完成這次點收({amount})",
+        "completedAmount": "這次點收了 {amount}",
+        "amountSegments": "{segments} 段",
+        "amountBooksAndSegments": "{books} 本 + {segments} 段"
       }
     },
     "transfer": {

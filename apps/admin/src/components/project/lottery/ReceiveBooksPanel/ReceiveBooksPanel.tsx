@@ -53,6 +53,8 @@ export interface ReceiveBooksPanelProps {
   columnLabels?: Partial<Record<BookListColumn, string>>;
   /** 清單上方的說明(例 進貨單有零散列時的「整本 X / M、零散 Y / Z 張」);不給 = 沒有 */
   notice?: ReactNode;
+  /** [完成這次點收] 的字(例 進貨單有零散段時「N 本 + M 段」);不給 =「完成這次點收(N 本)」 */
+  completeLabel?: string;
 }
 
 /** 掃描用途(B10 全域掃描監聽;頁面宣告後,條碼槍讀到的碼交給這裡)。 */
@@ -77,6 +79,7 @@ export const ReceiveBooksPanel = ({
   isPending,
   columnLabels,
   notice,
+  completeLabel,
 }: ReceiveBooksPanelProps) => {
   const t = useTranslations("admin.lotteryPurchasing.receive");
   const progress = useBookProgressLabel();
@@ -205,7 +208,7 @@ export const ReceiveBooksPanel = ({
                 onClick={onComplete}
                 sx={{ flexShrink: 0 }}
               >
-                {t("complete", { count: thisTimeCount })}
+                {completeLabel ?? t("complete", { count: thisTimeCount })}
               </Button>
             }
           />

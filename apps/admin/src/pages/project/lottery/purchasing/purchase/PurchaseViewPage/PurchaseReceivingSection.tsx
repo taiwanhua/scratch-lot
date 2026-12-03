@@ -33,6 +33,7 @@ import {
 
 import { ScatteredProgress } from "./ScatteredProgress";
 import { WrongStoreDialog } from "./WrongStoreDialog";
+import { receiveAmountOf, receiveAmountTextOf } from "./receive-amount";
 import { type WrongStoreInfo, receiveErrorOf } from "./receive-error";
 import { usePurchaseReceiving } from "./usePurchaseReceiving";
 
@@ -80,6 +81,16 @@ export const PurchaseReceivingSection = ({
   const receive = useReceiveLotteryPurchaseBookMutation(session.client);
   const printer = useReceiptPrinter();
   const notify = useNotifyLotteryPurchaseWrongStoreMutation(session.client);
+  const allRows = (data?.groups ?? []).flatMap((group) => group.rows);
+  // 有零散段時「N 本 + M 段」;只有整本 → null(照舊「N 本」)
+  const amountTextOf = (rowIds: Iterable<string>): string | null => {
+    const text = receiveAmountTextOf(receiveAmountOf(rowIds, allRows));
+    if (text === null) {
+      return null;
+    }
+    const { key, ...params } = text;
+    return tScattered(key, params);
+  };
   const receivingKey = useLotteryPurchaseReceivingQuery.getKey({
     submissionId: id,
   });
@@ -89,8 +100,12 @@ export const PurchaseReceivingSection = ({
       CompleteLotteryPurchaseReceivingMutation,
       CompleteLotteryPurchaseReceivingMutationVariables
     >({
-      success: (_payload, variables) =>
-        tReceive("completed", { count: variables.input.rowIds.length }),
+      success: (_payload, variables) => {
+        const amount = amountTextOf(variables.input.rowIds);
+        return amount === null
+          ? tReceive("completed", { count: variables.input.rowIds.length })
+          : tScattered("completedAmount", { amount });
+      },
       error: (error) => tReceive(`errors.${receiveErrorOf(error).reason}`),
       onSuccess: ({ completeLotteryPurchaseReceiving: result }) => {
         queryClient.setQueryData(receivingKey, {
@@ -115,7 +130,6 @@ export const PurchaseReceivingSection = ({
     }),
   );
 
-  const allRows = (data?.groups ?? []).flatMap((group) => group.rows);
   const hasScattered = allRows.some(
     (row) => row.mode === PURCHASE_MODE.scattered,
   );
@@ -193,6 +207,7 @@ export const PurchaseReceivingSection = ({
     const group = data?.groups.find((item) => item.gameId === gameId);
     return group === undefined ? gameId : `${group.gameCode} ${group.gameName}`;
   };
+  const thisTimeAmount = amountTextOf(thisTime);
   const isSubmitted = submission.status !== FormSubmissionStatus.Draft;
 
   return (
@@ -204,6 +219,11 @@ export const PurchaseReceivingSection = ({
           onScan={onScan}
           gameLabelOf={gameLabelOf}
           thisTimeCount={thisTime.size}
+          {...(thisTimeAmount !== null && {
+            completeLabel: tScattered("completeAmount", {
+              amount: thisTimeAmount,
+            }),
+          })}
           onComplete={() => {
             complete.mutate({
               input: { submissionId: id, rowIds: [...thisTime] },

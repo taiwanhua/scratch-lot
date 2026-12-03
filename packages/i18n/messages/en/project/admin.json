@@ -3244,7 +3244,11 @@
         "detail": "Scattered",
         "ticketColumn": "Last ticket / tickets",
         "amountColumn": "Amount",
-        "progress": "Whole books {wholeReceived} / {wholeTotal}, scattered {scatteredReceived} / {scatteredTotal} tickets"
+        "progress": "Whole books {wholeReceived} / {wholeTotal}, scattered {scatteredReceived} / {scatteredTotal} tickets",
+        "completeAmount": "Finish this receiving ({amount})",
+        "completedAmount": "Received {amount} this time",
+        "amountSegments": "{segments} segments",
+        "amountBooksAndSegments": "{books} books + {segments} segments"
       }
     },
     "transfer": {

@@ -44,7 +44,8 @@ describe("進貨單檢視頁:點收零散列", () => {
     await user.type(scan, "5164-1-056700-061-0-6{Enter}");
     await waitFor(() => {
       expect(
-        screen.getByRole("button", { name: "完成這次點收(1 本)" }),
+        // 這次只點收了零散的一段 →「1 段」(有整本時「N 本 + M 段」)
+        screen.getByRole("button", { name: "完成這次點收(1 段)" }),
       ).toBeEnabled();
     });
     expect(purchaseFake.scanned).toEqual([
