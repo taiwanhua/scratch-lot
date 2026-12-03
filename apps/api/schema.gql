@@ -1953,7 +1953,7 @@ type LotteryDealer {
   mailingAddress: String
   mobile: String
   name: String!
-  nationalId: String!
+  nationalId: String
   nextRentDueAt: DateTime
   note: String
   ownerOrgName: String
@@ -1963,7 +1963,7 @@ type LotteryDealer {
   rentFee: Int
   rentStartMonth: Int
   residentialAddress: String
-  residentialSameAsMailing: Boolean!
+  residentialSameAsMailing: Boolean
   shareOrgs: [ShareOrg!]!
   status: LotteryDealerStatus!
   storeName: String
@@ -2004,12 +2004,12 @@ type LotteryDealerContact {
   mailingAddress: String
   mobile: String
   name: String!
-  nationalId: String!
+  nationalId: String
   note: String
   ownerOrgName: String
   phone: String
   residentialAddress: String
-  residentialSameAsMailing: Boolean!
+  residentialSameAsMailing: Boolean
   roles: [LotteryContactRole!]!
   status: LotteryContactStatus!
   updatedAt: DateTime!

@@ -40,12 +40,23 @@
 | `dealers.edit-last-purchase-base-date`                             | 經銷商管理(列表頁) | 欄位級:最近一次批購基準日改得動                                                                     |
 | `dealers.show-last-self-purchase-base-date`                        | 經銷商管理(列表頁) | 欄位級:最近一次本人批購基準日看得到                                                                 |
 | `dealers.edit-last-self-purchase-base-date`                        | 經銷商管理(列表頁) | 欄位級:最近一次本人批購基準日改得動                                                                 |
+| `dealers.show-personal-info`                                       | 經銷商管理(列表頁) | 欄位級:甲乙類的「基本資訊」(個資)看得到、搜得到身分證字號、填得了;沒有就不能新增經銷商              |
 | `dealers.contacts.create`                                          | 關係人(容器)       | [+ 新增關係人] + `createLotteryDealerContact`                                                       |
 | `dealers.contacts.edit`                                            | 關係人(容器)       | [編輯](含停用、身分)+ `updateLotteryDealerContact`                                                  |
+| `dealers.contacts.show-contact-info`                               | 關係人(容器)       | 欄位級:關係人的「聯絡資訊」(個資)看得到、搜得到手機與身分證字號、填得了;沒有就不能新增關係人        |
 | `dealers.wholesale-customers.create`                               | 批售客戶(容器)     | [+ 新增批售客戶] + `createLotteryWholesaleCustomer`                                                 |
 | `dealers.wholesale-customers.edit`                                 | 批售客戶(容器)     | [編輯](含停用、共用給)、[刪除] + `updateLotteryWholesaleCustomer`、`deleteLotteryWholesaleCustomer` |
 
-**開通時建立的角色**(規格 3.3;配方 `apps/db-migrator/seeds/project/onboarding/role-grants/dealers.ts`):總部管理 = 三層 `*` 全部;店長 = 綁列表、詳情、關係人分頁與關係人詳情、批售客戶分頁與批售客戶詳情(看得到,不含主檔修改、不含兩個欄位級權限);店員 = 不給。
+**開通時建立的角色**(規格 3.3;配方 `apps/db-migrator/seeds/project/onboarding/role-grants/dealers.ts`):總部管理 = 三層 `*` 全部;店長 = 綁列表、詳情、關係人分頁與關係人詳情、批售客戶分頁與批售客戶詳情(看得到,不含主檔修改、不含欄位級權限 —— 所以**看不到經銷商的基本資訊與關係人的聯絡資訊**);店員 = 不給。兩項個資權限掛在 `dealers`、`dealers.contacts` 底下,總部管理手上的 `*` 自動涵蓋,不需要權限 migration。
+
+**個資權限(`dealers.show-personal-info`、`dealers.contacts.show-contact-info`)**:做法同兩個批購基準日的欄位級權限四件事 —— api 不回值(欄位缺席 = `null`)、寫入守門(`FIELD_FORBIDDEN`)、稽核 `[redacted]`、關鍵字不比對。範圍:
+
+| 權限                                 | 欄位                                                                                  | 不在內                                             |
+| ------------------------------------ | ------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `dealers.show-personal-info`         | 身分證字號、生日、電話、手機、email、通訊地址、戶籍地址、戶籍同通訊(甲類、乙類都一樣) | 姓名、證號(本來就經引用名稱出口露出)、備註、共用給 |
+| `dealers.contacts.show-contact-info` | 同上(關係人的身分證字號、生日排在「聯絡資訊」區塊)                                    | 姓名、身分、狀態、備註                             |
+
+身分證字號必填,所以沒有個資權限的人**不能新增**(api 直接 `FIELD_FORBIDDEN`,`fields: ["nationalId"]`;畫面不顯示新增鈕);編輯時任一個資欄位出現(含 `null`)就擋。進貨單選受託人的 lookup 來源 `lottery_dealer_contact` 不放手機(lookup 不分權限)。
 
 **側欄計數**:角色綁了 `dealers` 就看得到數字(登記時不填 `requires`,底座預設以模組綁定判斷,不要求 `view`);總部管理與店長都有,數字照各自的可見範圍。
 
@@ -95,30 +106,31 @@
 
 ## api 介面
 
-| 端點                                                                                                                        | 守門                                                       | 說明                                                                                                                                               |
-| --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lotteryDealers(input)`                                                                                                     | 綁 `dealers`                                               | 清單:`type` 必填;`keyword`(證號、姓名、店名、身分證字號)、`status`、`selectable`、`purchaseOverDays`、`currentQuarterSigned`、`licenseState`、分頁 |
-| `lotteryDealer(id)`                                                                                                         | 綁 `dealers`                                               | 單筆;看不到 → `NOT_FOUND`                                                                                                                          |
-| `lotteryDealerSignins(dealerId, year)`                                                                                      | 綁 `dealers`                                               | 某年四季(一定四筆)                                                                                                                                 |
-| `lotteryDealerCoSellers(dealerId)`                                                                                          | 綁 `dealers`                                               | 乙類的共同銷售人(整個租戶,反查)                                                                                                                    |
-| `lotteryOccupiedStores`                                                                                                     | 綁 `dealers`                                               | 已對應乙類的分店(整個租戶)                                                                                                                         |
-| `createLotteryDealer(input)` / `updateLotteryDealer(input)`                                                                 | `dealers.create` / `edit`                                  | 主檔 + 關聯                                                                                                                                        |
-| `registerLotteryDealerSignin(input)` / `updateLotteryDealerSignin(input)`                                                   | `dealers.edit`                                             | 見簽                                                                                                                                               |
-| `lotteryDealerContacts(input)` / `lotteryDealerContact(id)`                                                                 | 綁 `dealers`                                               | 關係人清單(`keyword` 比對姓名、手機、身分證字號;`role`、`status`)/ 單筆                                                                            |
-| `createLotteryDealerContact(input)` / `updateLotteryDealerContact(input)`                                                   | `dealers.contacts.create` / `edit`                         | 關係人                                                                                                                                             |
-| `lotteryWholesaleCustomers(input)` / `lotteryWholesaleCustomer(id)`                                                         | 綁 `dealers.wholesale-customers`                           | 批售客戶清單(`keyword` 比對店名、證號、聯絡人、電話;`status`)/ 單筆;`lastWholesaleAt` 讀取時算,`null` = 無紀錄                                     |
-| `lotteryWholesaleCustomerSameNames(input)`                                                                                  | 綁 `dealers.wholesale-customers` 且持有 `create` 或 `edit` | 同名提醒:整個租戶店名完全相同、未刪除的(店名、電話;看不到的不回電話);`excludeId` = 編輯中的那一筆                                                  |
-| `createLotteryWholesaleCustomer(input)` / `updateLotteryWholesaleCustomer(input)` / `deleteLotteryWholesaleCustomer(input)` | `dealers.wholesale-customers.create` / `edit` / `edit`     | 批售客戶;編輯缺席 = 不動、`null` = 清空(店名、狀態 `null` 視同缺席);共用進來的寫入 `NOT_FOUND`                                                     |
+| 端點                                                                                                                        | 守門                                                       | 說明                                                                                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `lotteryDealers(input)`                                                                                                     | 綁 `dealers`                                               | 清單:`type` 必填;`keyword`(證號、姓名、店名、身分證字號;身分證字號要 `show-personal-info`)、`status`、`selectable`、`purchaseOverDays`、`currentQuarterSigned`、`licenseState`、分頁 |
+| `lotteryDealer(id)`                                                                                                         | 綁 `dealers`                                               | 單筆;看不到 → `NOT_FOUND`                                                                                                                                                            |
+| `lotteryDealerSignins(dealerId, year)`                                                                                      | 綁 `dealers`                                               | 某年四季(一定四筆)                                                                                                                                                                   |
+| `lotteryDealerCoSellers(dealerId)`                                                                                          | 綁 `dealers`                                               | 乙類的共同銷售人(整個租戶,反查)                                                                                                                                                      |
+| `lotteryOccupiedStores`                                                                                                     | 綁 `dealers`                                               | 已對應乙類的分店(整個租戶)                                                                                                                                                           |
+| `createLotteryDealer(input)` / `updateLotteryDealer(input)`                                                                 | `dealers.create` / `edit`                                  | 主檔 + 關聯                                                                                                                                                                          |
+| `registerLotteryDealerSignin(input)` / `updateLotteryDealerSignin(input)`                                                   | `dealers.edit`                                             | 見簽                                                                                                                                                                                 |
+| `lotteryDealerContacts(input)` / `lotteryDealerContact(id)`                                                                 | 綁 `dealers`                                               | 關係人清單(`keyword` 比對姓名、手機、身分證字號;手機與身分證字號要 `show-contact-info`;`role`、`status`)/ 單筆                                                                       |
+| `createLotteryDealerContact(input)` / `updateLotteryDealerContact(input)`                                                   | `dealers.contacts.create` / `edit`                         | 關係人                                                                                                                                                                               |
+| `lotteryWholesaleCustomers(input)` / `lotteryWholesaleCustomer(id)`                                                         | 綁 `dealers.wholesale-customers`                           | 批售客戶清單(`keyword` 比對店名、證號、聯絡人、電話;`status`)/ 單筆;`lastWholesaleAt` 讀取時算,`null` = 無紀錄                                                                       |
+| `lotteryWholesaleCustomerSameNames(input)`                                                                                  | 綁 `dealers.wholesale-customers` 且持有 `create` 或 `edit` | 同名提醒:整個租戶店名完全相同、未刪除的(店名、電話;看不到的不回電話);`excludeId` = 編輯中的那一筆                                                                                    |
+| `createLotteryWholesaleCustomer(input)` / `updateLotteryWholesaleCustomer(input)` / `deleteLotteryWholesaleCustomer(input)` | `dealers.wholesale-customers.create` / `edit` / `edit`     | 批售客戶;編輯缺席 = 不動、`null` = 清空(店名、狀態 `null` 視同缺席);共用進來的寫入 `NOT_FOUND`                                                                                       |
 
 **input 的缺席 / `null`(GQL-06)**:
 
-- 新增:選填欄位缺席與 `null` 同義;兩個批購基準日**有值**才要 `edit-` 權限,`null` 視同缺席。
-- 編輯:**缺席 = 不動、`null` = 清空**(落庫 `$set: null`);必填欄位(證號、姓名、狀態、證照兩個日期、身分證字號;關係人的姓名、身分、身分證字號、狀態)送 `null` 視同缺席。關聯清單送 `[]` = 全部解除;`coSalesDealerId` / `storeOrgId` 送 `null` = 解除。兩個批購基準日**只要出現**(含 `null`)就要對應的 `edit-` 權限,否則 `FORBIDDEN` + `reason: FIELD_FORBIDDEN`。
+- 新增:選填欄位缺席與 `null` 同義;兩個批購基準日**有值**才要 `edit-` 權限,`null` 視同缺席。沒有個資權限(經銷商 `show-personal-info`、關係人 `show-contact-info`)一律 `FORBIDDEN` + `FIELD_FORBIDDEN`(身分證字號必填)。
+- 編輯:**缺席 = 不動、`null` = 清空**(落庫 `$set: null`);必填欄位(證號、姓名、狀態、證照兩個日期、身分證字號;關係人的姓名、身分、身分證字號、狀態)送 `null` 視同缺席。關聯清單送 `[]` = 全部解除;`coSalesDealerId` / `storeOrgId` 送 `null` = 解除。兩個批購基準日**只要出現**(含 `null`)就要對應的 `edit-` 權限,否則 `FORBIDDEN` + `reason: FIELD_FORBIDDEN`;個資欄位同理,只要出現就要個資權限。
 - 日期一律是時點(租戶時區那一天 00:00;admin 以 `lib/base/form-engine/local-day.ts` 換算)。
 
 **輸出**:
 
 - `lastPurchaseBaseDate` / `lastSelfPurchaseBaseDate`:沒有對應的 `show-` 權限時回 `null`(api 不放進回傳物件),前端依權限集決定顯示,不拿值猜權限。
+- 個資欄位(經銷商的基本資訊、關係人的聯絡資訊;見「權限表」):沒有個資權限時都回 `null`(含 `nationalId`、`residentialSameAsMailing`),同上。
 - `lastPurchaseDate` / `lastSelfPurchaseDate`:顯示值(max(基準日, 進貨單));`null` = 無紀錄。`daysSince…` 以租戶時區的今天算。
 - `licenseState`:`OK` / `EXPIRING`(30 天內到期,含當天)/ `EXPIRED`。
 - 系統資訊(經銷商、關係人都有):`ownerOrgName`(`orgId` 的組織名稱,以租戶的組織樹讀;共用進來的也讀得到)、`createdAt` / `createdBy`、`updatedAt` / `updatedBy`(`baseFieldsPlugin` 的欄位,不查稽核紀錄)。重算批購日只在日期真的變了才寫;修改者 = 讓日期變了的人:經銷商管理觸發的是改基準日的人,進貨單觸發的是送出 / 駁回 / 作廢那張進貨單的人(事後動作的 `actorId`);沒有登入主體的動作(排程等)才是系統身分寫入(修改者清空)。
@@ -133,8 +145,8 @@
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 列表(`DealersPage`)                   | `PageTabs` 甲類 / 乙類 / 關係人(`?tab=`,篩選在 `?list=`,切分頁清回預設);右上新增鈕跟著分頁換,沒有 `create` 權限不顯示。甲類有快速篩選與三個篩選;甲類、乙類都有「證照到期」欄(`LicenseExpiryTag`,色同詳情頁)與證照快速篩選 / 篩選;三個分頁都有關鍵字搜尋(`keyword`,同步進 `?list=`) |
 | 經銷商詳情(`DealerViewPage`)          | 頂部列([← 返回列表] …… [編輯](`abilities.canEdit`),REACT-16)+ 標頭摘要、區塊(檢視時收合;系統資訊 = `SystemInfoFields`,與關係人詳情共用)、詳情分頁(`dealer-detail-tabs.ts` 登記:甲類 見簽紀錄、乙類 共同銷售人)                                                                     |
-| 新增 / 編輯(`DealerFormPage`)         | 新增頁第一步選類型;區塊 ①經銷商資訊 ②店面(乙類)③牌租(乙類,收合 + 摘要)④基本資訊(編輯頁收合);欄位級權限欄沒有 `show-` 不顯示、沒有 `edit-` 唯讀;移除共同銷售處所的確認框                                                                                                            |
-| 關係人詳情 / 新增 / 編輯              | 區塊 ①基本資料 ②聯絡資訊 ③備註 ④系統資訊;詳情列出關聯的經銷商;取消身分的確認框                                                                                                                                                                                                     |
+| 新增 / 編輯(`DealerFormPage`)         | 新增頁第一步選類型;區塊 ①經銷商資訊 ②店面(乙類)③牌租(乙類,收合 + 摘要)④基本資訊(編輯頁收合);欄位級權限欄沒有 `show-` 不顯示、沒有 `edit-` 唯讀;沒有 `show-personal-info` 時基本資訊整塊不顯示、不送,排在同一塊的備註與共用給改放「備註」區塊(詳情頁同);移除共同銷售處所的確認框    |
+| 關係人詳情 / 新增 / 編輯              | 區塊 ①基本資料(姓名、身分、狀態)②聯絡資訊(身分證字號、生日、電話、手機、email、地址;沒有 `show-contact-info` 整塊不顯示)③備註 ④系統資訊;詳情列出關聯的經銷商;取消身分的確認框;關係人分頁沒有 `show-contact-info` 時不顯示手機欄、關鍵字只比對姓名                                  |
 | 批售客戶分頁(`WholesaleCustomersTab`) | 篩選 狀態、關鍵字(平板 / 手機的狀態收進 [篩選] 抽屜);欄位 店名、證號、聯絡人、電話、狀態、最近一次批售日(無紀錄);手機每列一張卡片                                                                                                                                                  |
 | 批售客戶詳情 / 新增 / 編輯            | 詳情:標頭摘要 + 分頁「基本資料」(①基本資料 ②備註 ③系統資訊,收合);新增 / 編輯:①基本資料(含「共用給」)②備註;店名欄下方同名提醒(不擋);編輯頁左下 [刪除](先確認;被引用時 Snackbar 提示改成停用)                                                                                        |
 
@@ -163,15 +175,15 @@
 
 | 動作                                                      | targetType                   | before / after                                               |
 | --------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------ |
-| `lottery-dealer.create` / `.edit`                         | `lottery_dealer`             | 有變的欄位;兩個批購基準日一律 `[redacted]`                   |
-| `lottery-dealer-contact.create` / `.edit`                 | `lottery_dealer_contact`     | 有變的欄位                                                   |
+| `lottery-dealer.create` / `.edit`                         | `lottery_dealer`             | 有變的欄位;兩個批購基準日與基本資訊(個資)一律 `[redacted]`   |
+| `lottery-dealer-contact.create` / `.edit`                 | `lottery_dealer_contact`     | 有變的欄位;聯絡資訊(個資)一律 `[redacted]`                   |
 | `lottery-dealer-signin.create` / `.edit`                  | `lottery_dealer_signin`      | 年、季、見簽日、備註                                         |
 | `lottery-relationship.create` / `.delete`                 | `lottery_relationship`       | `{ type, firstId, secondId, role? }`                         |
 | `lottery-wholesale-customer.create` / `.edit` / `.delete` | `lottery_wholesale_customer` | 新增:有值的欄位;編輯:有變的欄位、`shareOrgs`;刪除:刪除前的值 |
 
 ## 測試
 
-- api:`apps/api/src/project/lottery/dealers/dealers.test.ts`(新增 / 讀取、關聯上限與身分每條一個、共同銷售處所與代理人、解約 / 停用後不能被選、對應分店一對一、欄位級權限四件事、沒有權限、可見範圍)、`dealer-schedule.test.ts`(證照到期與牌租提醒的時間點(注入排程時點)、見簽、側欄計數情境表)
+- api:`apps/api/src/project/lottery/dealers/dealers.test.ts`(新增 / 讀取、關聯上限與身分每條一個、共同銷售處所與代理人、解約 / 停用後不能被選、對應分店一對一、欄位級權限四件事、沒有權限、可見範圍)、`dealer-personal-info.test.ts`(個資權限的四件事:經銷商與關係人各一組)、`dealer-schedule.test.ts`(證照到期與牌租提醒的時間點(注入排程時點)、見簽、側欄計數情境表)
 - api(批售客戶):`wholesale-customers.test.ts`(CRUD、稽核、證號唯一、同名、清單、權限、可見範圍與共用、引用檢查接點)、`wholesale-customer-lookup.test.ts`(選項文字、只列往來中、共用)
 - domain:`packages/domain/src/project/lottery/wholesale-customer.test.ts`
 - db-migrator:`apps/db-migrator/seeds/project/dealers.test.ts`(模組宣告、開通時建立的角色)

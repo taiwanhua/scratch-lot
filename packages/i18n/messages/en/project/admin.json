@@ -224,7 +224,10 @@
         "role": "Role",
         "contactKeyword": "Keyword (name, mobile, ID)",
         "classAKeyword": "Keyword (license no., name, ID)",
-        "classBKeyword": "Keyword (license no., store, name, ID)"
+        "classBKeyword": "Keyword (license no., store, name, ID)",
+        "contactKeywordNameOnly": "Keyword (name)",
+        "classAKeywordNoId": "Keyword (license no., name)",
+        "classBKeywordNoId": "Keyword (license no., store, name)"
       },
       "columns": {
         "licenseNo": "License no.",

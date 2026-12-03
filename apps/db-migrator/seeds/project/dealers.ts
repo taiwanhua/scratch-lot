@@ -27,8 +27,10 @@ export const DEALERS_PERMISSIONS = {
   editLastPurchaseBaseDate: `${DEALERS_KEY}.edit-last-purchase-base-date`,
   showLastSelfPurchaseBaseDate: `${DEALERS_KEY}.show-last-self-purchase-base-date`,
   editLastSelfPurchaseBaseDate: `${DEALERS_KEY}.edit-last-self-purchase-base-date`,
+  showPersonalInfo: `${DEALERS_KEY}.show-personal-info`,
   contactsCreate: `${DEALERS_CONTACTS_KEY}.create`,
   contactsEdit: `${DEALERS_CONTACTS_KEY}.edit`,
+  contactsShowContactInfo: `${DEALERS_CONTACTS_KEY}.show-contact-info`,
   wholesaleCustomersCreate: `${DEALERS_WHOLESALE_CUSTOMERS_KEY}.create`,
   wholesaleCustomersEdit: `${DEALERS_WHOLESALE_CUSTOMERS_KEY}.edit`,
 } as const;
@@ -179,6 +181,13 @@ export const dealersModule: ModuleSeedDeclaration = {
         "甲類的最近一次本人批購基準日(欄位級);無此權限硬送寫入 → API 拒",
     },
     {
+      key: DEALERS_PERMISSIONS.showPersonalInfo,
+      moduleKey: DEALERS_KEY,
+      name: "經銷商基本資訊可見",
+      description:
+        "甲類、乙類的基本資訊(身分證字號、生日、電話 / 手機、email、通訊 / 戶籍地址;欄位級):看得到、可用身分證字號搜尋、可填寫;沒有時不能新增經銷商",
+    },
+    {
       key: DEALERS_PERMISSIONS.contactsCreate,
       moduleKey: DEALERS_CONTACTS_KEY,
       name: "新增關係人",
@@ -189,6 +198,13 @@ export const dealersModule: ModuleSeedDeclaration = {
       moduleKey: DEALERS_CONTACTS_KEY,
       name: "編輯關係人",
       description: "[編輯](含停用、身分)+ 編輯 API",
+    },
+    {
+      key: DEALERS_PERMISSIONS.contactsShowContactInfo,
+      moduleKey: DEALERS_CONTACTS_KEY,
+      name: "關係人聯絡資訊可見",
+      description:
+        "關係人的聯絡資訊(身分證字號、生日、電話、手機、email、通訊 / 戶籍地址;欄位級):看得到、可用手機與身分證字號搜尋、可填寫;沒有時不能新增關係人",
     },
     {
       key: DEALERS_PERMISSIONS.wholesaleCustomersCreate,

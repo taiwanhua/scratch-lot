@@ -142,14 +142,14 @@ export const valuesOf = (
     rentCycle: dealer.rentCycle ?? null,
     rentStartMonth: dealer.rentStartMonth ?? null,
     rentDueDay: numberText(dealer.rentDueDay),
-    nationalId: dealer.nationalId,
+    nationalId: dealer.nationalId ?? "",
     birthday: day(dealer.birthday),
     phone: text(dealer.phone),
     mobile: text(dealer.mobile),
     email: text(dealer.email),
     mailingAddress: text(dealer.mailingAddress),
     residentialAddress: text(dealer.residentialAddress),
-    residentialSameAsMailing: dealer.residentialSameAsMailing,
+    residentialSameAsMailing: dealer.residentialSameAsMailing ?? false,
     note: text(dealer.note),
     shareOrgs: dealer.shareOrgs.map((entry) => ({
       orgId: entry.orgId,
@@ -157,6 +157,20 @@ export const valuesOf = (
     })),
   };
 };
+
+/** 「基本資訊」(個資,`dealers.show-personal-info`):沒有權限不顯示、不送。備註、共用給不在內。 */
+export const PERSONAL_KEYS: ReadonlySet<DealerFormKey> = new Set<DealerFormKey>(
+  [
+    "nationalId",
+    "birthday",
+    "phone",
+    "mobile",
+    "email",
+    "mailingAddress",
+    "residentialAddress",
+    "residentialSameAsMailing",
+  ],
+);
 
 /** 甲類 / 乙類才有的表單欄位(另一類不送)。 */
 const CLASS_A_ONLY: ReadonlySet<DealerFormKey> = new Set<DealerFormKey>([

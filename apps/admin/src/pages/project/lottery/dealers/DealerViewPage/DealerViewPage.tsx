@@ -41,7 +41,8 @@ import { DEALER_DETAIL_TABS } from "./dealer-detail-tabs";
  * 經銷商詳情頁(隱藏頁 `dealers.view-page`;Figma DE-04 甲類、DE-05 乙類)。
  * 標頭(姓名 · 類型 證號、狀態、摘要、[編輯])→ 區塊(經銷商資訊、店面、牌租、基本資訊、系統資訊;
  * 檢視時收合)→ 詳情分頁(`dealer-detail-tabs.ts` 的登記)。
- * [編輯] 看 api 的 `abilities.canEdit`;兩個批購基準日沒有 `show-` 權限時不顯示。
+ * [編輯] 看 api 的 `abilities.canEdit`;兩個批購基準日沒有 `show-` 權限時不顯示;
+ * 基本資訊沒有 `show-personal-info` 時整塊不顯示(備註另成區塊)。
  */
 export const DealerViewPage = ({ routeParam }: ModulePageProps) => {
   const t = useTranslations("admin.lotteryDealers");
@@ -272,40 +273,52 @@ const DealerView = ({ dealer }: { dealer: LotteryDealerFieldsFragment }) => {
           </Section>
         )}
 
-        <Section
-          pageId={pageId}
-          sectionKey="basic"
-          title={t("sections.basic")}
-          summary={dealer.mobile ?? undefined}
-          defaultCollapsed
-        >
-          <FieldGrid>
-            <DealerInfoField label={t("fields.nationalId")}>
-              {dealer.nationalId}
-            </DealerInfoField>
-            <DealerInfoField label={t("fields.birthday")}>
-              {date(dealer.birthday)}
-            </DealerInfoField>
-            <DealerInfoField label={t("fields.mobile")}>
-              {dealer.mobile ?? none}
-            </DealerInfoField>
-            <DealerInfoField label={t("fields.phone")}>
-              {dealer.phone ?? none}
-            </DealerInfoField>
-            <DealerInfoField label={t("fields.email")}>
-              {dealer.email ?? none}
-            </DealerInfoField>
-            <DealerInfoField label={t("fields.mailingAddress")}>
-              {dealer.mailingAddress ?? none}
-            </DealerInfoField>
-            <DealerInfoField label={t("fields.residentialAddress")}>
-              {dealer.residentialAddress ?? none}
-            </DealerInfoField>
-            <DealerInfoField label={t("fields.note")}>
-              {dealer.note ?? none}
-            </DealerInfoField>
-          </FieldGrid>
-        </Section>
+        {access.canSeePersonalInfo ? (
+          <Section
+            pageId={pageId}
+            sectionKey="basic"
+            title={t("sections.basic")}
+            summary={dealer.mobile ?? undefined}
+            defaultCollapsed
+          >
+            <FieldGrid>
+              <DealerInfoField label={t("fields.nationalId")}>
+                {dealer.nationalId ?? none}
+              </DealerInfoField>
+              <DealerInfoField label={t("fields.birthday")}>
+                {date(dealer.birthday)}
+              </DealerInfoField>
+              <DealerInfoField label={t("fields.mobile")}>
+                {dealer.mobile ?? none}
+              </DealerInfoField>
+              <DealerInfoField label={t("fields.phone")}>
+                {dealer.phone ?? none}
+              </DealerInfoField>
+              <DealerInfoField label={t("fields.email")}>
+                {dealer.email ?? none}
+              </DealerInfoField>
+              <DealerInfoField label={t("fields.mailingAddress")}>
+                {dealer.mailingAddress ?? none}
+              </DealerInfoField>
+              <DealerInfoField label={t("fields.residentialAddress")}>
+                {dealer.residentialAddress ?? none}
+              </DealerInfoField>
+              <DealerInfoField label={t("fields.note")}>
+                {dealer.note ?? none}
+              </DealerInfoField>
+            </FieldGrid>
+          </Section>
+        ) : (
+          // 沒有個資權限:基本資訊整塊不顯示(Figma DE-04-2);備註不是個資,另成「備註」區塊(同關係人 DE-08-3)
+          <Section
+            pageId={pageId}
+            sectionKey="note"
+            title={t("sections.note")}
+            defaultCollapsed
+          >
+            <Typography variant="body2">{dealer.note ?? none}</Typography>
+          </Section>
+        )}
 
         <Section
           pageId={pageId}

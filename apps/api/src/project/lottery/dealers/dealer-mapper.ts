@@ -79,7 +79,7 @@ export function contactRefOf(record: ContactRecord): LotteryDealerContactRef {
 /**
  * 一筆經銷商的對外形狀。
  *
- * **兩個批購基準日的「欄位缺席」**:沒有 `show-` 權限時不把鍵放進物件(GraphQL 序列化成 null),
+ * **兩個批購基準日與基本資訊(個資)的「欄位缺席」**:沒有 `show-` 權限時不把鍵放進物件(GraphQL 序列化成 null),
  * 列表與單筆一致;前端依權限集決定渲染與否(module-scaffold「欄位級權限欄的四件事」第 1 件)。
  */
 export function toDealerModel(
@@ -167,14 +167,19 @@ export function toDealerModel(
       nextDue === null
         ? null
         : new Date(startOfLocalDay(nextDue, grant.timezone)),
-    nationalId: record.nationalId,
-    birthday: record.birthday,
-    phone: record.phone,
-    mobile: record.mobile,
-    email: record.email,
-    mailingAddress: record.mailingAddress,
-    residentialAddress: record.residentialAddress,
-    residentialSameAsMailing: record.residentialSameAsMailing,
+    // 基本資訊(個資):沒有 `show-personal-info` 時欄位缺席(同兩個批購基準日)
+    ...(grant.has(DEALERS_PERMISSIONS.showPersonalInfo)
+      ? {
+          nationalId: record.nationalId,
+          birthday: record.birthday,
+          phone: record.phone,
+          mobile: record.mobile,
+          email: record.email,
+          mailingAddress: record.mailingAddress,
+          residentialAddress: record.residentialAddress,
+          residentialSameAsMailing: record.residentialSameAsMailing,
+        }
+      : {}),
     note: record.note,
     createdBy: userRefOf(record.createdBy, context.users),
     createdAt: record.createdAt,

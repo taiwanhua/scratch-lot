@@ -226,8 +226,8 @@ pnpm --filter @repo/db-migrator demo --environment=<env> --mode=<create|purge|re
 | purchasing.transfer    | 表單四條 + `partial-tickets` 零碎張數、`pay` 收貨店付款 / 收到退款、`receive` 出貨店收款 / 退款                                                                                                                                                                                                                                                                                                                                                                                              |
 | accounts               | `view-bank-accounts` 銀行帳戶分頁、`create-bank-account`、`edit-bank-account`、`record-bank-transaction` 登記交易、`reverse-bank-transaction` 沖正、`view-cash` 即時現金帳分頁、`view-outstanding` 待結清款項分頁(按鈕沿用單據的 settle / pay / receive)、`close-period` 關帳                                                                                                                                                                                                                |
 | reports                | `operations` 營運報表、`shift-checkouts` 班次結帳歷史報表、`export` 匯出、`show-cost` 成本與毛利                                                                                                                                                                                                                                                                                                                                                                                             |
-| dealers                | `create`、`edit`;欄位級權限 `show-` / `edit-last-purchase-base-date`、`show-` / `edit-last-self-purchase-base-date`                                                                                                                                                                                                                                                                                                                                                                          |
-| dealers.contacts       | `create`、`edit`                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| dealers                | `create`、`edit`;欄位級權限 `show-` / `edit-last-purchase-base-date`、`show-` / `edit-last-self-purchase-base-date`、`show-personal-info`(基本資訊)                                                                                                                                                                                                                                                                                                                                          |
+| dealers.contacts       | `create`、`edit`;欄位級權限 `show-contact-info`(聯絡資訊)                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | master-data            | `games.create` / `edit` / `delete`、`cash-points.create` / `edit`                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | schedule.my            | `view`、`punch` 打卡、`edit-day-offs` 畫休                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | schedule.manage        | `view`、`edit`、`auto-run`、`publish`、`view-day-offs`、`edit-day-offs` 代改、`edit-calendar`、`use-punch-time` 上下班時間改用打卡時間;表單四條(支援需求單)                                                                                                                                                                                                                                                                                                                                  |
@@ -413,7 +413,7 @@ pnpm --filter @repo/db-migrator demo --environment=<env> --mode=<create|purge|re
 | 證照核准日、到期日                                                                                                                           | ✅        | ✅        | 日期;到期前 30 天警告色、過期錯誤色;側欄計數;負責人提醒「證照到期」(第 3.4 節)                                              |
 | 店面:對應分店(`org_lottery_dealer`,選填但未選時提示)、店名 30、營業地址 60、店面電話 15、終端機編號 20                                       | —         | ✅        |                                                                                                                             |
 | 牌租:費用(整數)、週期(月 / 季 / 年)、起算月份(1–12;週期是季 / 年時必填,月不顯示)、繳費日(每期第一個月的第幾日,1–31;那個月沒有這一天就用月底) | —         | ✅        | 負責人提醒「牌租繳費提醒」(第 3.4 節);付款到銀行登記「牌租」,不對應乙類、不做對帳                                           |
-| 基本資訊:身分證字號(必填、唯一、1 英文字母 + 9 碼數字)、生日、電話 / 手機 15(只能數字)、email 60、通訊 / 戶籍地址 60(附「同通訊地址」)       | ✅        | ✅        |                                                                                                                             |
+| 基本資訊:身分證字號(必填、唯一、1 英文字母 + 9 碼數字)、生日、電話 / 手機 15(只能數字)、email 60、通訊 / 戶籍地址 60(附「同通訊地址」)       | ✅        | ✅        | 個資:欄位級權限 `show-personal-info`(見「規則」)                                                                            |
 | 備註                                                                                                                                         | ✅        | ✅        | 1000 字                                                                                                                     |
 
 **見簽 `lottery_dealer_signins`**:`{dealerId, year, quarter(1–4), signedAt, note}`;唯一 `(dealerId, year, quarter)`;異動寫 audit_log。日期不限定落在該季;已過沒登記的季別警告色;未到的季別停用。
@@ -460,10 +460,11 @@ pnpm --filter @repo/db-migrator demo --environment=<env> --mode=<create|purge|re
 - 只有**營業中**的甲類可以批購;所有營業中的甲類都可以選。
 - 可見範圍:`orgId` = 建立者當時的組織;總部人員看得到全部,店長依可見範圍。另外(資料共用,底座 ADR-0014):編輯頁「共用給」(要 `dealers.edit`;預設不共用)選的組織看得到;乙類的對應分店也看得到。共用進來的只能看。關係人取消身分時,看不到的經銷商上的關聯只告訴筆數(「另有 N 筆你看不到的關聯也會一起解除」),確認後一起解除。
 - 主檔與關聯在同一個交易裡儲存。
+- **個資權限**(2026-12 客戶回饋):「基本資訊」(身分證字號、生日、電話 / 手機、email、通訊 / 戶籍地址)是欄位級權限 `dealers.show-personal-info`;姓名、證號不在內(本來就經引用名稱出口露出),同一區塊的備註、共用給也不在內。沒有權限:api 不回這些欄位、關鍵字不比對身分證字號、不能新增(身分證字號必填)、編輯時這些欄位不能送(`FIELD_FORBIDDEN`)、稽核一律遮蔽;畫面上基本資訊整塊不顯示,備註(與編輯頁的共用給)改放「備註」區塊。預設只有總部管理有(`dealers.*`),店長沒有。
 
 **畫面**
 
-- 甲類列表:證號、姓名、共同銷售處所、距批購 N 天、距本人批購 N 天、證照到期、本季見簽、狀態;快速篩選:逾 150 天、逾 180 天、本季未見簽、證照 30 天內到期、證照已過期;篩選:見簽狀態、距上次批購、證照(全部 / 30 天內到期 / 已過期);文字搜尋:證號、姓名、店名、身分證字號。
+- 甲類列表:證號、姓名、共同銷售處所、距批購 N 天、距本人批購 N 天、證照到期、本季見簽、狀態;快速篩選:逾 150 天、逾 180 天、本季未見簽、證照 30 天內到期、證照已過期;篩選:見簽狀態、距上次批購、證照(全部 / 30 天內到期 / 已過期);文字搜尋:證號、姓名、店名、身分證字號(身分證字號要 `show-personal-info`;沒有時欄位提示改成「關鍵字(證號、姓名)」)。
 - 乙類列表:證號、店名、姓名、對應分店、共同銷售人 N/6(超過 6 紅字,只警告)、證照到期、狀態;快速篩選:證照 30 天內到期、證照已過期;篩選:證照(同甲類);文字搜尋(同甲類)。
 - 「證照到期」欄顯示到期日,色同證照欄位規則(到期前 30 天警告色、過期錯誤色);側欄數字算進去的經銷商,在列表上看得到是哪幾位(證照看這一欄,批購逾期看甲類的距批購 N 天)。
 - 區塊(底座 `Section`):①經銷商資訊(展開)②店面(乙類,展開)③牌租(乙類,收合,摘要「3,000 元 / 月」)④基本資訊(新增頁展開,檢視與編輯頁收合)⑤系統資訊(只在詳情頁,收合;所屬組織、建立時間、建立者、最後修改時間、修改者;進貨單送出 / 駁回 / 作廢讓批購日變了時,修改者 = 處理那張進貨單的人)。
@@ -471,7 +472,7 @@ pnpm --filter @repo/db-migrator demo --environment=<env> --mode=<create|purge|re
 - 新增、編輯是頁面,第一步選類型;關係人挑選器只列出有對應身分且啟用中的人。
 - lookup 來源 `lottery_dealer`:名稱、證號、類型;可篩選 `status`、`type`。
 
-- **沒有權限時**(按鈕直接不顯示,不另畫權限不足畫面):沒有 `dealers.create` 看不到 [+ 新增經銷商];沒有 `dealers.edit` 看不到 [編輯];欄位級權限沒有 `show-…` 時欄位不顯示、沒有 `edit-…` 時欄位唯讀。
+- **沒有權限時**(按鈕直接不顯示,不另畫權限不足畫面):沒有 `dealers.create` 或 `dealers.show-personal-info` 看不到 [+ 新增經銷商];沒有 `dealers.edit` 看不到 [編輯];欄位級權限沒有 `show-…` 時欄位不顯示、沒有 `edit-…` 時欄位唯讀。
 
 ### 5.3 關係人 `lottery_dealer_contacts`(經銷商管理 → 關係人)
 
@@ -479,8 +480,8 @@ pnpm --filter @repo/db-migrator demo --environment=<env> --mode=<create|purge|re
 | ------------------ | ------------------------------------------------ |
 | 姓名               | 文字 10,必填                                     |
 | 身分               | 多選:受託人 / 代理人 / 介紹人,至少一個(固定選項) |
-| 身分證字號         | 必填、租戶內唯一、1 英文字母 + 9 碼數字          |
-| 生日               | 日期                                             |
+| 身分證字號         | 必填、租戶內唯一、1 英文字母 + 9 碼數字;聯絡資訊 |
+| 生日               | 日期;聯絡資訊                                    |
 | 電話、手機         | 15 字,只能數字                                   |
 | email              | 60 字,驗證格式                                   |
 | 通訊地址、戶籍地址 | 60 字;戶籍附「同通訊地址」                       |
@@ -490,10 +491,11 @@ pnpm --filter @repo/db-migrator demo --environment=<env> --mode=<create|purge|re
 - 被關聯的人不能刪除,只能停用;停用後既有關聯保留,不能再被選取。
 - 要取消的身分還有關聯 → 擋下,列出關聯並詢問是否自動解除。
 - 可見範圍同經銷商。
-- 區塊:①基本資料 ②聯絡資訊 ③備註 ④系統資訊(只在詳情頁,收合;同經銷商)。
+- 區塊:①基本資料(姓名、身分、狀態)②聯絡資訊(身分證字號、生日、電話、手機、email、通訊 / 戶籍地址)③備註 ④系統資訊(只在詳情頁,收合;同經銷商)。
+- **個資權限**(2026-12 客戶回饋):「聯絡資訊」整塊是欄位級權限 `dealers.contacts.show-contact-info`,規則同經銷商的基本資訊:沒有權限時 api 不回、聯絡資訊整塊不顯示、列表不顯示手機欄、關鍵字不比對手機與身分證字號、不能新增、編輯時不能送、稽核遮蔽。進貨單選受託人的關係人下拉不顯示手機、不能用手機搜尋。
 - 列表:姓名、身分標籤、手機、狀態、關聯經銷商數;篩選:身分、狀態、關鍵字(姓名、手機、身分證)。詳情頁列出關聯的經銷商。
 
-- **沒有權限時**:沒有 `dealers.contacts.create` 看不到 [+ 新增關係人];沒有 `dealers.contacts.edit` 看不到 [編輯]。
+- **沒有權限時**:沒有 `dealers.contacts.create` 或 `dealers.contacts.show-contact-info` 看不到 [+ 新增關係人];沒有 `dealers.contacts.edit` 看不到 [編輯]。
 
 ### 5.4 關聯 `lottery_relationships`
 

@@ -59,11 +59,21 @@ export const useDealersAccess = () => {
     hasWholesaleCustomers: modules.some(
       (module) => module.key === DEALERS_MODULE_KEYS.wholesaleCustomers,
     ),
+    /** 經銷商的「基本資訊」(個資,欄位級):看得到、搜得到身分證字號、填得了 */
+    canSeePersonalInfo: hasPermission(DEALERS_PERMISSIONS.showPersonalInfo),
+    /** 關係人的「聯絡資訊」(個資,欄位級):看得到、搜得到手機與身分證字號、填得了 */
+    canSeeContactInfo: hasPermission(
+      DEALERS_PERMISSIONS.contactsShowContactInfo,
+    ),
+    // 身分證字號必填、在個資區塊裡:沒有個資權限就新增不了(按鈕不顯示)
     canCreateDealer:
-      routes.create !== null && hasPermission(DEALERS_PERMISSIONS.create),
+      routes.create !== null &&
+      hasPermission(DEALERS_PERMISSIONS.create) &&
+      hasPermission(DEALERS_PERMISSIONS.showPersonalInfo),
     canCreateContact:
       routes.contactCreate !== null &&
-      hasPermission(DEALERS_PERMISSIONS.contactsCreate),
+      hasPermission(DEALERS_PERMISSIONS.contactsCreate) &&
+      hasPermission(DEALERS_PERMISSIONS.contactsShowContactInfo),
     canCreateWholesaleCustomer:
       routes.wholesaleCustomerCreate !== null &&
       hasPermission(DEALERS_PERMISSIONS.wholesaleCustomersCreate),

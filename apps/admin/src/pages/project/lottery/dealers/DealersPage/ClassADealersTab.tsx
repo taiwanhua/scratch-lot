@@ -254,7 +254,11 @@ export const ClassADealersTab = ({ access }: DealersTabProps) => {
           }}
         />
         <TextField
-          label={t("list.filters.classAKeyword")}
+          label={
+            access.canSeePersonalInfo
+              ? t("list.filters.classAKeyword")
+              : t("list.filters.classAKeywordNoId")
+          }
           value={filters.keyword}
           size="small"
           sx={{ width: { xs: "100%", sm: 260 } }}

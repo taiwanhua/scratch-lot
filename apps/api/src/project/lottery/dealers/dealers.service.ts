@@ -18,6 +18,7 @@ import {
   LotteryDealersRepository,
 } from "../../database/lottery-dealers/lottery-dealers.repository";
 import {
+  PERSONAL_FIELDS,
   PROTECTED_FIELDS,
   applyInput,
   changesOf,
@@ -80,7 +81,7 @@ const EDIT_PERMISSION_OF: Record<(typeof PROTECTED_FIELDS)[number], string> = {
  *
  * - **範圍**:`lottery_dealers` 掛 `tenantScopePlugin`,讀寫都吃可見範圍(`orgId` = 建立者當時的組織)
  * - **讀取**:要綁 `dealers`;寫入另由 resolver 守 `dealers.create` / `dealers.edit`
- * - **欄位級權限**:兩個批購基準日的投影、寫入守門、稽核 `[redacted]`、keyword 不比對
+ * - **欄位級權限**:兩個批購基準日與基本資訊(個資)的投影、寫入守門、稽核 `[redacted]`、keyword 不比對
  * - **主檔與關聯同一個交易**(`DealerLinksService.save`),批購日在同一個交易裡重算
  */
 @Injectable()
@@ -184,6 +185,10 @@ export class LotteryDealersService {
     input: CreateLotteryDealerInput,
   ): Promise<LotteryDealerModel> {
     const grant = await this.access.grantOf(operator);
+    // 身分證字號必填、在基本資訊(個資)裡:沒有 `show-personal-info` 不能新增
+    if (!grant.has(DEALERS_PERMISSIONS.showPersonalInfo)) {
+      throw fieldForbiddenError("nationalId");
+    }
     // 新增時 `null` 視同缺席(沒有東西可清):有值才要 `edit-` 權限
     for (const field of PROTECTED_FIELDS) {
       if (
@@ -245,6 +250,13 @@ export class LotteryDealersService {
     // 編輯時欄位一出現(含 `null` 清空)就要 `edit-` 權限
     for (const field of PROTECTED_FIELDS) {
       if (input[field] !== undefined && !grant.has(EDIT_PERMISSION_OF[field])) {
+        throw fieldForbiddenError(field);
+      }
+    }
+    // 基本資訊(個資)看不到就不能送:一出現(含 `null`)就擋
+    if (!grant.has(DEALERS_PERMISSIONS.showPersonalInfo)) {
+      const field = PERSONAL_FIELDS.find((key) => input[key] !== undefined);
+      if (field !== undefined) {
         throw fieldForbiddenError(field);
       }
     }
@@ -411,7 +423,8 @@ export class LotteryDealersService {
   }
 
   /**
-   * 清單條件。**關鍵字不比對兩個批購基準日**(欄位級權限欄);比對證號、姓名、店名、身分證字號。
+   * 清單條件。**關鍵字不比對兩個批購基準日**(欄位級權限欄);比對證號、姓名、店名、身分證字號
+   * (身分證字號要有 `show-personal-info`)。
    * 「逾 N 天」= 最近一次批購日或本人批購日距今超過 N 天(兩個都無紀錄的不算)。
    */
   private async listFilterOf(
@@ -423,12 +436,14 @@ export class LotteryDealersService {
     const keyword = input.keyword?.trim();
     if (keyword) {
       const pattern = { $regex: escapeRegex(keyword), $options: "i" };
+      // 身分證字號是個資:沒有 `show-personal-info` 不比對(免得用搜尋試出字號)
+      const canSeePersonal = grant.has(DEALERS_PERMISSIONS.showPersonalInfo);
       and.push({
         $or: [
           { licenseNo: pattern },
           { name: pattern },
           { storeName: pattern },
-          { nationalId: pattern },
+          ...(canSeePersonal ? [{ nationalId: pattern }] : []),
         ],
       });
     }

@@ -37,8 +37,10 @@ export const P = {
   editBase: `${DEALERS_KEY}.edit-last-purchase-base-date`,
   showSelfBase: `${DEALERS_KEY}.show-last-self-purchase-base-date`,
   editSelfBase: `${DEALERS_KEY}.edit-last-self-purchase-base-date`,
+  showPersonal: `${DEALERS_KEY}.show-personal-info`,
   contactsCreate: `${DEALERS_CONTACTS_KEY}.create`,
   contactsEdit: `${DEALERS_CONTACTS_KEY}.edit`,
+  contactsShowInfo: `${DEALERS_CONTACTS_KEY}.show-contact-info`,
   wholesaleAll: `${DEALERS_WHOLESALE_CUSTOMERS_KEY}.*`,
   wholesaleCreate: `${DEALERS_WHOLESALE_CUSTOMERS_KEY}.create`,
   wholesaleEdit: `${DEALERS_WHOLESALE_CUSTOMERS_KEY}.edit`,
@@ -366,7 +368,7 @@ export interface DealerRow {
   rentCycle: string | null;
   rentStartMonth: number | null;
   nextRentDueAt: string | null;
-  nationalId: string;
+  nationalId: string | null;
   residentialAddress: string | null;
   ownerOrgName: string | null;
   createdBy: { id: string; name: string } | null;

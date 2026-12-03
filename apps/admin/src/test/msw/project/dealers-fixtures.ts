@@ -37,11 +37,13 @@ export const DEALERS_ALL_PERMISSIONS = [
   "dealers.edit-last-purchase-base-date",
   "dealers.show-last-self-purchase-base-date",
   "dealers.edit-last-self-purchase-base-date",
+  "dealers.show-personal-info",
 ];
 
 export const DEALERS_CONTACT_PERMISSIONS = [
   "dealers.contacts.create",
   "dealers.contacts.edit",
+  "dealers.contacts.show-contact-info",
 ];
 
 export const node = (
@@ -345,6 +347,8 @@ const contactBase = {
   residentialAddress: null,
   residentialSameAsMailing: false,
   note: null,
+  dealerCount: 1,
+  links: [],
   ...systemInfo,
   abilities: {
     __typename: "LotteryDealerContactAbilities" as const,
@@ -403,8 +407,6 @@ export const contactFixtures: LotteryDealerContactFieldsFragment[] = [
     nationalId: "C123456789",
     mobile: "0922333444",
     status: LotteryContactStatus.Active,
-    dealerCount: 1,
-    links: [],
   },
   {
     ...contactBase,
@@ -414,8 +416,6 @@ export const contactFixtures: LotteryDealerContactFieldsFragment[] = [
     nationalId: "D123456789",
     mobile: "0933444555",
     status: LotteryContactStatus.Disabled,
-    dealerCount: 1,
-    links: [],
   },
 ];
 

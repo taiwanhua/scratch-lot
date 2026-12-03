@@ -30,8 +30,10 @@ export const DEALERS_PERMISSIONS = {
   editLastPurchaseBaseDate: `${DEALERS_KEY}.edit-last-purchase-base-date`,
   showLastSelfPurchaseBaseDate: `${DEALERS_KEY}.show-last-self-purchase-base-date`,
   editLastSelfPurchaseBaseDate: `${DEALERS_KEY}.edit-last-self-purchase-base-date`,
+  showPersonalInfo: `${DEALERS_KEY}.show-personal-info`,
   contactsCreate: `${DEALERS_CONTACTS_KEY}.create`,
   contactsEdit: `${DEALERS_CONTACTS_KEY}.edit`,
+  contactsShowContactInfo: `${DEALERS_CONTACTS_KEY}.show-contact-info`,
   wholesaleCustomersCreate: `${DEALERS_WHOLESALE_CUSTOMERS_KEY}.create`,
   wholesaleCustomersEdit: `${DEALERS_WHOLESALE_CUSTOMERS_KEY}.edit`,
 } as const;

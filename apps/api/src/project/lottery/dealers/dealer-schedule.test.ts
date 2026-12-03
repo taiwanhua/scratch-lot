@@ -412,7 +412,7 @@ describe("經銷商管理的排程、見簽與側欄計數", () => {
         orgId: t.branchId,
         ownerOrgId: t.tenantId,
         moduleKeys: ALL_MODULES,
-        permissionKeys: [P.create],
+        permissionKeys: [P.create, P.showPersonal],
       });
       await ok(api, branchCreator, CREATE_DEALER, {
         input: dealerInput("B", { licenseExpiresAt: at(-2) }),

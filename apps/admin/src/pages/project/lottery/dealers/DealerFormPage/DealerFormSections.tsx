@@ -128,7 +128,7 @@ export interface DealerFormSectionsProps {
 /**
  * 經銷商表單的區塊(底座 `Section`;規格 5.2「畫面」、Figma DE-03):
  * ①經銷商資訊(展開)②店面(乙類,展開)③牌租(乙類,收合,摘要「3,000 元 / 月」)
- * ④基本資訊(新增頁展開,編輯頁收合)。
+ * ④基本資訊(新增頁展開,編輯頁收合;沒有個資權限時整塊不顯示,備註與共用給改放「備註」區塊)。
  */
 export const DealerFormSections = ({
   form,
@@ -195,6 +195,27 @@ export const DealerFormSections = ({
     cycle: values.rentCycle,
     dueDay: values.rentDueDay === "" ? null : Number(values.rentDueDay),
   });
+
+  /** 備註與共用給:排在基本資訊區塊的最後,但不是個資(沒有個資權限時照樣顯示)。 */
+  const noteAndShare = (
+    <>
+      <Wide>{text("note", { multiline: true })}</Wide>
+      {form.canShare && (
+        <Wide>
+          <ShareOrgsField
+            label={t("fields.shareOrgs")}
+            size="small"
+            value={values.shareOrgs}
+            error={isInvalid("shareOrgs")}
+            helperText={errorText("shareOrgs")}
+            onChange={(next) => {
+              change("shareOrgs", next);
+            }}
+          />
+        </Wide>
+      )}
+    </>
+  );
 
   return (
     <>
@@ -353,53 +374,46 @@ export const DealerFormSections = ({
         </Section>
       )}
 
-      <Section
-        pageId={pageId}
-        sectionKey="basic"
-        title={t("sections.basic")}
-        summary={values.mobile === "" ? undefined : values.mobile}
-        defaultCollapsed={!isCreate}
-      >
-        <FieldGrid>
-          {text("nationalId", { required: true })}
-          {date("birthday")}
-          {text("mobile")}
-          {text("phone")}
-          {text("email")}
-          <Wide>{text("mailingAddress")}</Wide>
-          <Wide>
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={values.residentialSameAsMailing}
-                  onChange={(event) => {
-                    change("residentialSameAsMailing", event.target.checked);
-                  }}
-                />
-              }
-              label={t(LABELS.residentialSameAsMailing)}
-            />
-          </Wide>
-          {!values.residentialSameAsMailing && (
-            <Wide>{text("residentialAddress")}</Wide>
-          )}
-          <Wide>{text("note", { multiline: true })}</Wide>
-          {form.canShare && (
+      {form.canSeePersonalInfo ? (
+        <Section
+          pageId={pageId}
+          sectionKey="basic"
+          title={t("sections.basic")}
+          summary={values.mobile === "" ? undefined : values.mobile}
+          defaultCollapsed={!isCreate}
+        >
+          <FieldGrid>
+            {text("nationalId", { required: true })}
+            {date("birthday")}
+            {text("mobile")}
+            {text("phone")}
+            {text("email")}
+            <Wide>{text("mailingAddress")}</Wide>
             <Wide>
-              <ShareOrgsField
-                label={t("fields.shareOrgs")}
-                size="small"
-                value={values.shareOrgs}
-                error={isInvalid("shareOrgs")}
-                helperText={errorText("shareOrgs")}
-                onChange={(next) => {
-                  change("shareOrgs", next);
-                }}
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={values.residentialSameAsMailing}
+                    onChange={(event) => {
+                      change("residentialSameAsMailing", event.target.checked);
+                    }}
+                  />
+                }
+                label={t(LABELS.residentialSameAsMailing)}
               />
             </Wide>
-          )}
-        </FieldGrid>
-      </Section>
+            {!values.residentialSameAsMailing && (
+              <Wide>{text("residentialAddress")}</Wide>
+            )}
+            {noteAndShare}
+          </FieldGrid>
+        </Section>
+      ) : (
+        // 沒有個資權限:基本資訊整塊不顯示;排在同一塊的備註、共用給(不是個資)另成「備註」區塊(同關係人 DE-08-3)
+        <Section pageId={pageId} sectionKey="note" title={t("sections.note")}>
+          <FieldGrid>{noteAndShare}</FieldGrid>
+        </Section>
+      )}
     </>
   );
 };

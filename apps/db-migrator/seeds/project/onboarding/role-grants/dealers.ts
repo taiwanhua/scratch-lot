@@ -13,7 +13,7 @@ const ALL_MODULES = Object.values(DEALERS_MODULE_KEYS);
  *
  * - 總部管理:全部(三層 `*`)。
  * - 店長:看得到甲類 / 乙類 / 關係人 / 批售客戶與詳情(證照到期、牌租提醒的收件人),**不含主檔修改**,
- *   也不含兩個批購基準日的欄位級權限。
+ *   也不含欄位級權限(兩個批購基準日、經銷商基本資訊與關係人聯絡資訊這兩項個資)。
  * - 店員:不給。
  */
 export const dealersGrants: ModuleRoleGrants = {

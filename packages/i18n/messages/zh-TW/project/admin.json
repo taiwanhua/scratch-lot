@@ -224,7 +224,10 @@
         "role": "身分",
         "contactKeyword": "關鍵字(姓名、手機、身分證)",
         "classAKeyword": "關鍵字(證號、姓名、身分證)",
-        "classBKeyword": "關鍵字(證號、店名、姓名、身分證)"
+        "classBKeyword": "關鍵字(證號、店名、姓名、身分證)",
+        "contactKeywordNameOnly": "關鍵字(姓名)",
+        "classAKeywordNoId": "關鍵字(證號、姓名)",
+        "classBKeywordNoId": "關鍵字(證號、店名、姓名)"
       },
       "columns": {
         "licenseNo": "證號",
