@@ -8,6 +8,9 @@ import {
   useLotteryDealerQuery,
   useLotteryDealerSigninsQuery,
   useLotteryDealersQuery,
+  useLotteryFarmAssociationQuery,
+  useLotteryFarmAssociationSameNamesQuery,
+  useLotteryFarmAssociationsQuery,
   useLotteryOccupiedStoresQuery,
   useLotteryWholesaleCustomerQuery,
   useLotteryWholesaleCustomerSameNamesQuery,
@@ -37,6 +40,9 @@ export const useInvalidateDealers = () => {
       useLotteryWholesaleCustomerSameNamesQuery.getKey({
         input: { storeName: "" },
       }),
+      useLotteryFarmAssociationsQuery.getKey({ input: {} }),
+      useLotteryFarmAssociationQuery.getKey({ id: "" }),
+      useLotteryFarmAssociationSameNamesQuery.getKey({ input: { name: "" } }),
     ];
     await Promise.all(
       keys.map((key) =>

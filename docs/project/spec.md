@@ -186,7 +186,7 @@ pnpm --filter @repo/db-migrator demo --environment=<env> --mode=<create|purge|re
   └ 調貨單        purchasing.transfer       表單模組;側欄計數(待點收)
 帳戶管理        accounts             分頁:銀行帳戶 | 即時現金帳 | 待結清款項 | 關帳
 輸出報表        reports              選報表 → 條件 → [匯出 Excel](主要)[預覽]
-經銷商管理      dealers              分頁:甲類 | 乙類 | 關係人;側欄計數(證照到期、批購逾期,第 5.2 節)
+經銷商管理      dealers              分頁:甲類 | 乙類 | 關係人 | 批售客戶(第 21.2 節)| 農會(第 5.6 節);側欄計數(證照到期、批購逾期,第 5.2 節)
 檔案管理        master-data          分頁:遊戲 | 收銀點
 班表管理(群組)  schedule
   ├ 我的班表    schedule.my          分頁:班表(最上方打卡)| 我的畫休
@@ -217,22 +217,23 @@ pnpm --filter @repo/db-migrator demo --environment=<env> --mode=<create|purge|re
 
 表單模組固定有 `view` / `create` / `edit` / `delete`;開啟 B9b 的模組另有動態權限 `<模組>.create-<formKey>`。其餘為頁內權限(底座 B9a)。
 
-| 模組                   | 權限動作                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| store                  | `sell` 銷售、`undo-sale` 當下撤銷、`split` 拆本、`move` 移櫃(含收回)、`redeem` 兌獎(含當下撤銷兌獎)、`undo-redeem` 撤銷兌獎(已結帳的班或別人登記的;自己登記、班還開著的用 `redeem`)、`open-shift` 開班、`deposit` 投庫、`withdraw` 出庫、`bank-deposit` 存銀行、`stocktake` 盤點、`checkout` 結帳與日結、`skip-stocktake` 跳過盤點、`confirm-lost` 確認遺失;B9b:`create-sale_reversal`、`create-cash_correction`、`create-stocktake_confirm`、`create-checkout_confirm`(formKey 見第 2.1 節) |
-| inventory              | `mark-skipped` 更正跳號、`recover` 尋回、`scrap` 報廢、`show-cost` 顯示成本、`edit-allocations` 修改預計要給本數                                                                                                                                                                                                                                                                                                                                                                             |
-| purchasing.requisition | 表單四條 + `purchase-list` 採購清單分頁                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| purchasing.purchase    | 表單四條 + `settle`(付款、收到退款、沖正)                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| purchasing.transfer    | 表單四條 + `partial-tickets` 零碎張數、`pay` 收貨店付款 / 收到退款、`receive` 出貨店收款 / 退款                                                                                                                                                                                                                                                                                                                                                                                              |
-| accounts               | `view-bank-accounts` 銀行帳戶分頁、`create-bank-account`、`edit-bank-account`、`record-bank-transaction` 登記交易、`reverse-bank-transaction` 沖正、`view-cash` 即時現金帳分頁、`view-outstanding` 待結清款項分頁(按鈕沿用單據的 settle / pay / receive)、`close-period` 關帳                                                                                                                                                                                                                |
-| reports                | `operations` 營運報表、`shift-checkouts` 班次結帳歷史報表、`export` 匯出、`show-cost` 成本與毛利                                                                                                                                                                                                                                                                                                                                                                                             |
-| dealers                | `create`、`edit`;欄位級權限 `show-` / `edit-last-purchase-base-date`、`show-` / `edit-last-self-purchase-base-date`                                                                                                                                                                                                                                                                                                                                                                          |
-| dealers.contacts       | `create`、`edit`                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| master-data            | `games.create` / `edit` / `delete`、`cash-points.create` / `edit`                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| schedule.my            | `view`、`punch` 打卡、`edit-day-offs` 畫休                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| schedule.manage        | `view`、`edit`、`auto-run`、`publish`、`view-day-offs`、`edit-day-offs` 代改、`edit-calendar`、`use-punch-time` 上下班時間改用打卡時間;表單四條(支援需求單)                                                                                                                                                                                                                                                                                                                                  |
-| schedule.settings      | `view`、`edit-templates`、`edit-staff`、`edit-default-rules`、`edit-org-rules`                                                                                                                                                                                                                                                                                                                                                                                                               |
-| schedule.attendance    | 表單四條(補打卡申請)+ `view-all`、`export`、`reassign-punches`                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 模組                      | 權限動作                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| store                     | `sell` 銷售、`undo-sale` 當下撤銷、`split` 拆本、`move` 移櫃(含收回)、`redeem` 兌獎(含當下撤銷兌獎)、`undo-redeem` 撤銷兌獎(已結帳的班或別人登記的;自己登記、班還開著的用 `redeem`)、`open-shift` 開班、`deposit` 投庫、`withdraw` 出庫、`bank-deposit` 存銀行、`stocktake` 盤點、`checkout` 結帳與日結、`skip-stocktake` 跳過盤點、`confirm-lost` 確認遺失;B9b:`create-sale_reversal`、`create-cash_correction`、`create-stocktake_confirm`、`create-checkout_confirm`(formKey 見第 2.1 節) |
+| inventory                 | `mark-skipped` 更正跳號、`recover` 尋回、`scrap` 報廢、`show-cost` 顯示成本、`edit-allocations` 修改預計要給本數                                                                                                                                                                                                                                                                                                                                                                             |
+| purchasing.requisition    | 表單四條 + `purchase-list` 採購清單分頁                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| purchasing.purchase       | 表單四條 + `settle`(付款、收到退款、沖正)                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| purchasing.transfer       | 表單四條 + `partial-tickets` 零碎張數、`pay` 收貨店付款 / 收到退款、`receive` 出貨店收款 / 退款                                                                                                                                                                                                                                                                                                                                                                                              |
+| accounts                  | `view-bank-accounts` 銀行帳戶分頁、`create-bank-account`、`edit-bank-account`、`record-bank-transaction` 登記交易、`reverse-bank-transaction` 沖正、`view-cash` 即時現金帳分頁、`view-outstanding` 待結清款項分頁(按鈕沿用單據的 settle / pay / receive)、`close-period` 關帳                                                                                                                                                                                                                |
+| reports                   | `operations` 營運報表、`shift-checkouts` 班次結帳歷史報表、`export` 匯出、`show-cost` 成本與毛利                                                                                                                                                                                                                                                                                                                                                                                             |
+| dealers                   | `create`、`edit`;欄位級權限 `show-` / `edit-last-purchase-base-date`、`show-` / `edit-last-self-purchase-base-date`、`show-personal-info`(基本資訊)                                                                                                                                                                                                                                                                                                                                          |
+| dealers.farm-associations | `create`、`edit`(店長只看,不給這兩項;第 5.6 節)                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| dealers.contacts          | `create`、`edit`;欄位級權限 `show-contact-info`(聯絡資訊)                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| master-data               | `games.create` / `edit` / `delete`、`cash-points.create` / `edit`                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| schedule.my               | `view`、`punch` 打卡、`edit-day-offs` 畫休                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| schedule.manage           | `view`、`edit`、`auto-run`、`publish`、`view-day-offs`、`edit-day-offs` 代改、`edit-calendar`、`use-punch-time` 上下班時間改用打卡時間;表單四條(支援需求單)                                                                                                                                                                                                                                                                                                                                  |
+| schedule.settings         | `view`、`edit-templates`、`edit-staff`、`edit-default-rules`、`edit-org-rules`                                                                                                                                                                                                                                                                                                                                                                                                               |
+| schedule.attendance       | 表單四條(補打卡申請)+ `view-all`、`export`、`reassign-punches`                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 ### 3.3 開通時建立的角色
 
@@ -348,6 +349,7 @@ pnpm --filter @repo/db-migrator demo --environment=<env> --mode=<create|purge|re
 | `lottery_dealer_signins`                              | 見簽                                                         | 5.2  |
 | `lottery_dealer_contacts`                             | 關係人                                                       | 5.3  |
 | `lottery_wholesale_customers`                         | 批售客戶                                                     | 21.2 |
+| `lottery_farm_associations`                           | 農會(甲類多對一綁定)                                         | 5.6  |
 | `lottery_relationships`                               | 關聯                                                         | 5.4  |
 | `lottery_cash_points`                                 | 收銀點                                                       | 5.5  |
 | `lottery_allocations`                                 | 預計要給本數                                                 | 7.6  |
@@ -408,13 +410,14 @@ pnpm --filter @repo/db-migrator demo --environment=<env> --mode=<create|purge|re
 | 姓名                                                                                                                                         | ✅        | ✅        | 文字 10                                                                                                                     |
 | 狀態 status                                                                                                                                  | ✅        | ✅        | 營業中 / 暫停 / 解約(固定選項,不放欄位管理);預設營業中                                                                      |
 | 共同銷售處所                                                                                                                                 | 選填      | —         | 關聯 `lottery_dealer_lottery_dealer` 指向一位乙類                                                                           |
+| 農會 farmAssociationId                                                                                                                       | 選填      | —         | 多對一,欄位在甲類上(第 5.6 節);只能選啟用中的農會                                                                           |
 | 代理人 / 受託人 / 介紹人                                                                                                                     | 2 / 2 / 1 | 2 / — / 1 | 關聯 `lottery_dealer_lottery_dealer_contact`(meta.role);甲類要先有共同銷售處所才能設代理人                                  |
 | 最近一次批購日、最近一次本人批購日                                                                                                           | 唯讀      | —         | 顯示值 = max(基準日, 有效進貨單上最新的批購日期);N 天標籤:超過 150 天警告色、超過 180 天錯誤色;無紀錄顯示「無紀錄」(一般色) |
 | 最近一次批購基準日、最近一次本人批購基準日                                                                                                   | 選填      | —         | 上線前最後一次批購的日期;欄位級權限 `show-` / `edit-`                                                                       |
 | 證照核准日、到期日                                                                                                                           | ✅        | ✅        | 日期;到期前 30 天警告色、過期錯誤色;側欄計數;負責人提醒「證照到期」(第 3.4 節)                                              |
 | 店面:對應分店(`org_lottery_dealer`,選填但未選時提示)、店名 30、營業地址 60、店面電話 15、終端機編號 20                                       | —         | ✅        |                                                                                                                             |
 | 牌租:費用(整數)、週期(月 / 季 / 年)、起算月份(1–12;週期是季 / 年時必填,月不顯示)、繳費日(每期第一個月的第幾日,1–31;那個月沒有這一天就用月底) | —         | ✅        | 負責人提醒「牌租繳費提醒」(第 3.4 節);付款到銀行登記「牌租」,不對應乙類、不做對帳                                           |
-| 基本資訊:身分證字號(必填、唯一、1 英文字母 + 9 碼數字)、生日、電話 / 手機 15(只能數字)、email 60、通訊 / 戶籍地址 60(附「同通訊地址」)       | ✅        | ✅        |                                                                                                                             |
+| 基本資訊:身分證字號(必填、唯一、1 英文字母 + 9 碼數字)、生日、電話 / 手機 15(只能數字)、email 60、通訊 / 戶籍地址 60(附「同通訊地址」)       | ✅        | ✅        | 個資:欄位級權限 `show-personal-info`(見「規則」)                                                                            |
 | 備註                                                                                                                                         | ✅        | ✅        | 1000 字                                                                                                                     |
 
 **見簽 `lottery_dealer_signins`**:`{dealerId, year, quarter(1–4), signedAt, note}`;唯一 `(dealerId, year, quarter)`;異動寫 audit_log。日期不限定落在該季;已過沒登記的季別警告色;未到的季別停用。
@@ -461,10 +464,11 @@ pnpm --filter @repo/db-migrator demo --environment=<env> --mode=<create|purge|re
 - 只有**營業中**的甲類可以批購;所有營業中的甲類都可以選。
 - 可見範圍:`orgId` = 建立者當時的組織;總部人員看得到全部,店長依可見範圍。另外(資料共用,底座 ADR-0014):編輯頁「共用給」(要 `dealers.edit`;預設不共用)選的組織看得到;乙類的對應分店也看得到。共用進來的只能看。關係人取消身分時,看不到的經銷商上的關聯只告訴筆數(「另有 N 筆你看不到的關聯也會一起解除」),確認後一起解除。
 - 主檔與關聯在同一個交易裡儲存。
+- **個資權限**(2026-12 客戶回饋):「基本資訊」(身分證字號、生日、電話 / 手機、email、通訊 / 戶籍地址)是欄位級權限 `dealers.show-personal-info`;姓名、證號不在內(本來就經引用名稱出口露出),同一區塊的備註、共用給也不在內。沒有權限:api 不回這些欄位、關鍵字不比對身分證字號、不能新增(身分證字號必填)、編輯時這些欄位不能送(`FIELD_FORBIDDEN`)、稽核一律遮蔽;畫面上基本資訊整塊不顯示,備註(與編輯頁的共用給)改放「備註」區塊。預設只有總部管理有(`dealers.*`),店長沒有。
 
 **畫面**
 
-- 甲類列表:證號、姓名、共同銷售處所、距批購 N 天、距本人批購 N 天、證照到期、本季見簽、狀態;快速篩選:逾 150 天、逾 180 天、本季未見簽、證照 30 天內到期、證照已過期;篩選:見簽狀態、距上次批購、證照(全部 / 30 天內到期 / 已過期);文字搜尋:證號、姓名、店名、身分證字號。
+- 甲類列表:證號、姓名、共同銷售處所、農會(綁了 `dealers.farm-associations` 才有這一欄與篩選)、距批購 N 天、距本人批購 N 天、證照到期、本季見簽、狀態;快速篩選:逾 150 天、逾 180 天、本季未見簽、證照 30 天內到期、證照已過期;篩選:見簽狀態、距上次批購、證照(全部 / 30 天內到期 / 已過期);文字搜尋:證號、姓名、店名、身分證字號(身分證字號要 `show-personal-info`;沒有時欄位提示改成「關鍵字(證號、姓名)」)。
 - 乙類列表:證號、店名、姓名、對應分店、共同銷售人 N/6(超過 6 紅字,只警告)、證照到期、狀態;快速篩選:證照 30 天內到期、證照已過期;篩選:證照(同甲類);文字搜尋(同甲類)。
 - 「證照到期」欄顯示到期日,色同證照欄位規則(到期前 30 天警告色、過期錯誤色);側欄數字算進去的經銷商,在列表上看得到是哪幾位(證照看這一欄,批購逾期看甲類的距批購 N 天)。
 - 區塊(底座 `Section`):①經銷商資訊(展開)②店面(乙類,展開)③牌租(乙類,收合,摘要「3,000 元 / 月」)④基本資訊(新增頁展開,檢視與編輯頁收合)⑤系統資訊(只在詳情頁,收合;所屬組織、建立時間、建立者、最後修改時間、修改者;進貨單送出 / 駁回 / 作廢讓批購日變了時,修改者 = 處理那張進貨單的人)。
@@ -472,7 +476,7 @@ pnpm --filter @repo/db-migrator demo --environment=<env> --mode=<create|purge|re
 - 新增、編輯是頁面,第一步選類型;關係人挑選器只列出有對應身分且啟用中的人。
 - lookup 來源 `lottery_dealer`:名稱、證號、類型;可篩選 `status`、`type`。
 
-- **沒有權限時**(按鈕直接不顯示,不另畫權限不足畫面):沒有 `dealers.create` 看不到 [+ 新增經銷商];沒有 `dealers.edit` 看不到 [編輯];欄位級權限沒有 `show-…` 時欄位不顯示、沒有 `edit-…` 時欄位唯讀。
+- **沒有權限時**(按鈕直接不顯示,不另畫權限不足畫面):沒有 `dealers.create` 或 `dealers.show-personal-info` 看不到 [+ 新增經銷商];沒有 `dealers.edit` 看不到 [編輯];欄位級權限沒有 `show-…` 時欄位不顯示、沒有 `edit-…` 時欄位唯讀。
 
 ### 5.3 關係人 `lottery_dealer_contacts`(經銷商管理 → 關係人)
 
@@ -480,8 +484,8 @@ pnpm --filter @repo/db-migrator demo --environment=<env> --mode=<create|purge|re
 | ------------------ | ------------------------------------------------ |
 | 姓名               | 文字 10,必填                                     |
 | 身分               | 多選:受託人 / 代理人 / 介紹人,至少一個(固定選項) |
-| 身分證字號         | 必填、租戶內唯一、1 英文字母 + 9 碼數字          |
-| 生日               | 日期                                             |
+| 身分證字號         | 必填、租戶內唯一、1 英文字母 + 9 碼數字;聯絡資訊 |
+| 生日               | 日期;聯絡資訊                                    |
 | 電話、手機         | 15 字,只能數字                                   |
 | email              | 60 字,驗證格式                                   |
 | 通訊地址、戶籍地址 | 60 字;戶籍附「同通訊地址」                       |
@@ -491,10 +495,11 @@ pnpm --filter @repo/db-migrator demo --environment=<env> --mode=<create|purge|re
 - 被關聯的人不能刪除,只能停用;停用後既有關聯保留,不能再被選取。
 - 要取消的身分還有關聯 → 擋下,列出關聯並詢問是否自動解除。
 - 可見範圍同經銷商。
-- 區塊:①基本資料 ②聯絡資訊 ③備註 ④系統資訊(只在詳情頁,收合;同經銷商)。
+- 區塊:①基本資料(姓名、身分、狀態)②聯絡資訊(身分證字號、生日、電話、手機、email、通訊 / 戶籍地址)③備註 ④系統資訊(只在詳情頁,收合;同經銷商)。
+- **個資權限**(2026-12 客戶回饋):「聯絡資訊」整塊是欄位級權限 `dealers.contacts.show-contact-info`,規則同經銷商的基本資訊:沒有權限時 api 不回、聯絡資訊整塊不顯示、列表不顯示手機欄、關鍵字不比對手機與身分證字號、不能新增、編輯時不能送、稽核遮蔽。進貨單選受託人的關係人下拉不顯示手機、不能用手機搜尋。
 - 列表:姓名、身分標籤、手機、狀態、關聯經銷商數;篩選:身分、狀態、關鍵字(姓名、手機、身分證)。詳情頁列出關聯的經銷商。
 
-- **沒有權限時**:沒有 `dealers.contacts.create` 看不到 [+ 新增關係人];沒有 `dealers.contacts.edit` 看不到 [編輯]。
+- **沒有權限時**:沒有 `dealers.contacts.create` 或 `dealers.contacts.show-contact-info` 看不到 [+ 新增關係人];沒有 `dealers.contacts.edit` 看不到 [編輯]。
 
 ### 5.4 關聯 `lottery_relationships`
 
@@ -505,6 +510,8 @@ pnpm --filter @repo/db-migrator demo --environment=<env> --mode=<create|purge|re
 | `lottery_dealer_lottery_dealer_contact` | 經銷商 → 關係人 | `{ role: agent \| trustee \| introducer }` | 甲類:代理人 2、受託人 2、介紹人 1;乙類:代理人 2、介紹人 1、不能有受託人;關係人要有該身分且啟用;同一人對同一經銷商可同時擔任多種身分;**經銷商本人(身分證字號相同)不能登記** |
 | `lottery_dealer_lottery_dealer`         | 甲類 → 乙類     | —                                          | 共同銷售處所,每位甲類 1;共同銷售人用反查,超過 6 位只警告                                                                                                                   |
 | `org_lottery_dealer`                    | 分店 ↔ 乙類     | —                                          | 一對一;已占用的分店在樹上停用並註明原因                                                                                                                                    |
+
+**例外:甲類 → 農會不放這張表**,存成甲類上的欄位 `farmAssociationId`(多對一,索引 `(tenantId, farmAssociationId)`;第 5.6 節)—— 它只是甲類的一個屬性,沒有身分、人數上限與「解除前先詢問」的流程,放欄位讀寫與篩選都比較單純。
 
 ### 5.5 收銀點 `lottery_cash_points`(檔案管理 → 收銀點)
 
@@ -525,6 +532,42 @@ pnpm --filter @repo/db-migrator demo --environment=<env> --mode=<create|purge|re
 ---
 
 - **沒有權限時**:沒有 `master-data.cash-points.create` 看不到 [+ 新增收銀點];沒有 `master-data.cash-points.edit` 看不到 [編輯]。
+
+### 5.6 農會 `lottery_farm_associations`(經銷商管理 → 農會)
+
+客戶回饋 2026-12 新增。甲類經銷商所屬的農會:一個農會可以有很多位甲類,一位甲類最多屬於一個農會(J4)。寫法照抄批售客戶(第 21.2 節):新表、權限容器 `dealers.farm-associations`、可共用、被綁定不能刪。
+
+| key       | 名稱     | 規則                                                                                                                              |
+| --------- | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `orgId`   | 所屬組織 | 建立者當時的組織(ADR-0005)                                                                                                        |
+| `name`    | 農會名稱 | 選填,文字 30;**可以重複**,同名只提醒、不擋(J6;提醒寫法同批售客戶,看不到的那一筆不帶電話);沒填時畫面以電話、地址、「(未命名)」代替 |
+| `address` | 地址     | 選填,文字 60                                                                                                                      |
+| `phone`   | 電話     | 選填,15 字,只能數字                                                                                                               |
+| `status`  | 狀態     | **必填**,啟用 / 停用,預設啟用(固定選項)                                                                                           |
+| `note`    | 備註     | 選填,1000 字                                                                                                                      |
+
+**規則**
+
+- 綁定欄位在甲類上(`lottery_dealers.farmAssociationId`,第 5.2 節;不走 5.4 的關聯表,理由見 5.4 的例外)。乙類沒有農會。
+- 甲類表單的農會欄選填,只列出**啟用中**的農會;已綁的農會之後停用,綁定保留。
+- 被任何甲類綁定(含操作者看不到的)的農會不能刪除,只能停用。刪除和「甲類綁這個農會」同時發生時,以版本號擋下其中一邊(`lottery_farm_association_locks`),不會留下綁到已刪除農會的甲類。
+- 可見範圍與「共用給」同批售客戶;共用進來的只能看。每次異動寫 audit_log。不算側欄計數、不寄提醒。
+
+**模組與權限**(正本 `apps/db-migrator/seeds/project/dealers.ts`)
+
+| key                                     | sidebarType             | 路由                                       | 權限             |
+| --------------------------------------- | ----------------------- | ------------------------------------------ | ---------------- |
+| `dealers.farm-associations`             | hidden(權限容器,無路由) | —                                          | `create`、`edit` |
+| `dealers.farm-associations.view-page`   | hidden                  | `/dealers/farm-association-view-page/<id>` | 僅 `*`           |
+| `dealers.farm-associations.create-page` | hidden                  | `/dealers/farm-association-create-page`    | 僅 `*`           |
+| `dealers.farm-associations.edit-page`   | hidden                  | `/dealers/farm-association-edit-page/<id>` | 僅 `*`           |
+
+- 分頁順序:甲類 | 乙類 | 關係人 | 批售客戶 | 農會;沒綁 `dealers.farm-associations` 的角色看不到這個分頁,甲類的農會欄、篩選與挑選器也不顯示。
+- 開通角色:總部管理 = `*` 全部;店長 = 綁分頁與詳情(只看,J5);店員 = 不給。既有租戶由 migration 補(只補已綁經銷商管理的角色)。
+- 列表欄位:農會名稱、地址、電話、綁定的甲類(N 位)、狀態、備註;篩選:狀態、關鍵字(名稱、地址、電話)。
+- 詳情:標頭「電話 X · 綁定 N 位甲類」;分頁 基本資料(①基本資料 ②備註 ③系統資訊,收合)| 綁定的甲類。新增、編輯是頁面;編輯頁有 [刪除]。
+- 甲類列表多「農會」欄與篩選;甲類詳情的標頭摘要與經銷商資訊區塊顯示農會。
+- Figma:DE-12、DE-13a、DE-13b、DE-14、DE-01-2、DE-03-2、DE-04-2(節點見 `docs/project/figma-nodes.md`)。
 
 ## 6. 店面管理 `store`
 
@@ -2070,6 +2113,9 @@ Figma 驗收以本表為準:每一格都要有節點才算畫完;框名以畫面
 | DE-06 | Overlay / 登記見簽;移除共同銷售處所的詢問(畫面:a 登記見簽 / b 移除共同銷售處所) | 5.2  | ✅   | 規則 | 規則 |
 | DE-07 | 分頁:關係人(列表)                                                               | 5.3  | ✅   | 規則 | 規則 |
 | DE-08 | 關係人 新增 / 詳情頁                                                            | 5.3  | ✅   | 規則 | 規則 |
+| DE-12 | 分頁:農會(列表)                                                                 | 5.6  | ✅   | ✅   | ✅   |
+| DE-13 | 農會 詳情頁(a 基本資料 / b 綁定的甲類)                                          | 5.6  | ✅   | ✅   | ✅   |
+| DE-14 | 農會 新增 / 編輯頁                                                              | 5.6  | ✅   | ✅   | ✅   |
 
 ### 16.7 檔案管理 `master-data`
 

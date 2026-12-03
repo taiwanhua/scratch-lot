@@ -9,6 +9,8 @@ import { LOTTERY_CHECKOUTS_COLLECTION } from "./lottery-checkouts/lottery-checko
 import { LOTTERY_DEALER_CONTACTS_COLLECTION } from "./lottery-dealers/lottery-dealer-contact.schema";
 import { LOTTERY_DEALER_SIGNINS_COLLECTION } from "./lottery-dealers/lottery-dealer-signin.schema";
 import { LOTTERY_DEALERS_COLLECTION } from "./lottery-dealers/lottery-dealer.schema";
+import { LOTTERY_FARM_ASSOCIATION_LOCKS_COLLECTION } from "./lottery-dealers/lottery-farm-association-lock.schema";
+import { LOTTERY_FARM_ASSOCIATIONS_COLLECTION } from "./lottery-dealers/lottery-farm-association.schema";
 import { LOTTERY_RELATIONSHIPS_COLLECTION } from "./lottery-dealers/lottery-relationship.schema";
 import { LOTTERY_WHOLESALE_CUSTOMER_LOCKS_COLLECTION } from "./lottery-dealers/lottery-wholesale-customer-lock.schema";
 import { LOTTERY_WHOLESALE_CUSTOMERS_COLLECTION } from "./lottery-dealers/lottery-wholesale-customer.schema";
@@ -67,6 +69,8 @@ export const PROJECT_TENANT_PURGE_REGISTRATIONS: readonly TenantPurgeRegistratio
     LOTTERY_RELATIONSHIPS_COLLECTION,
     LOTTERY_WHOLESALE_CUSTOMERS_COLLECTION,
     LOTTERY_WHOLESALE_CUSTOMER_LOCKS_COLLECTION,
+    LOTTERY_FARM_ASSOCIATIONS_COLLECTION,
+    LOTTERY_FARM_ASSOCIATION_LOCKS_COLLECTION,
     LOTTERY_BOOKS_COLLECTION,
     LOTTERY_TICKETS_COLLECTION,
     LOTTERY_TICKET_EVENTS_COLLECTION,

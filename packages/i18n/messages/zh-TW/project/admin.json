@@ -168,7 +168,8 @@
       "classA": "甲類",
       "classB": "乙類",
       "contacts": "關係人",
-      "wholesaleCustomers": "批售客戶"
+      "wholesaleCustomers": "批售客戶",
+      "farmAssociations": "農會"
     },
     "actions": {
       "newDealer": "+ 新增經銷商",
@@ -182,7 +183,8 @@
       "register": "登記",
       "releaseAndRemove": "一併解除並移除",
       "releaseAndSave": "一併解除並儲存",
-      "newWholesaleCustomer": "+ 新增批售客戶"
+      "newWholesaleCustomer": "+ 新增批售客戶",
+      "newFarmAssociation": "+ 新增農會"
     },
     "types": {
       "a": "甲類",
@@ -236,7 +238,11 @@
         "role": "身分",
         "contactKeyword": "關鍵字(姓名、手機、身分證)",
         "classAKeyword": "關鍵字(證號、姓名、身分證)",
-        "classBKeyword": "關鍵字(證號、店名、姓名、身分證)"
+        "classBKeyword": "關鍵字(證號、店名、姓名、身分證)",
+        "contactKeywordNameOnly": "關鍵字(姓名)",
+        "classAKeywordNoId": "關鍵字(證號、姓名)",
+        "classBKeywordNoId": "關鍵字(證號、店名、姓名)",
+        "farmAssociation": "農會"
       },
       "columns": {
         "licenseNo": "證號",
@@ -252,7 +258,8 @@
         "roles": "身分",
         "mobile": "手機",
         "dealerCount": "關聯經銷商",
-        "licenseExpiresAt": "證照到期"
+        "licenseExpiresAt": "證照到期",
+        "farmAssociation": "農會"
       },
       "signed": "已見簽",
       "unsigned": "未見簽",
@@ -302,7 +309,8 @@
       "createdAt": "建立時間",
       "createdBy": "建立者",
       "updatedAt": "最後修改時間",
-      "updatedBy": "修改者"
+      "updatedBy": "修改者",
+      "farmAssociationId": "農會"
     },
     "sections": {
       "dealer": "經銷商資訊",
@@ -322,7 +330,8 @@
       "system": "建立 {date} {name}",
       "classAHeader": "共同銷售處所:{store} · 最近一次批購 {lastPurchase} · 最近一次本人批購 {lastSelfPurchase}",
       "classBHeader": "{name} · 對應分店:{store}",
-      "notSelected": "未選"
+      "notSelected": "未選",
+      "farmAssociation": "農會:{name}"
     },
     "form": {
       "storeOrgHint": "還沒有選對應分店:可以先儲存,但請盡快選擇。",
@@ -343,7 +352,8 @@
         "rentFee": "要填 0 以上的整數",
         "rentDueDay": "要填 1–31 的整數;有牌租週期時必填",
         "roles": "至少要選一個身分"
-      }
+      },
+      "farmAssociationHint": "選填;只列出啟用中的農會"
     },
     "detail": {
       "tabsLabel": "經銷商詳情分頁",
@@ -427,7 +437,9 @@
         "AGENTS_REQUIRE_CO_SALES": "還有代理人,不能移除共同銷售處所",
         "ROLE_IN_USE": "要取消的身分還有關聯",
         "WHOLESALE_LICENSE_NO_DUPLICATE": "這個證號已經有批售客戶使用",
-        "WHOLESALE_CUSTOMER_IN_USE": "{name}已有批售單,不能刪除;不再往來請把狀態改成停用"
+        "WHOLESALE_CUSTOMER_IN_USE": "{name}已有批售單,不能刪除;不再往來請把狀態改成停用",
+        "FARM_ASSOCIATION_IN_USE": "{name}已有甲類綁定,不能刪除;不再往來請把狀態改成停用",
+        "FARM_ASSOCIATION_INACTIVE": "選的農會已停用,不能再被選取"
       }
     },
     "allocations": {
@@ -476,6 +488,44 @@
       "feedback": {
         "createSuccess": "已新增批售客戶",
         "deleteSuccess": "已刪除批售客戶"
+      }
+    },
+    "farm": {
+      "statuses": {
+        "active": "啟用",
+        "inactive": "停用"
+      },
+      "unnamed": "(未命名)",
+      "keyword": "關鍵字(名稱、地址、電話)",
+      "listAria": "農會清單",
+      "boundAria": "綁定的甲類清單",
+      "tabsLabel": "農會詳情分頁",
+      "fields": {
+        "name": "農會名稱",
+        "address": "地址",
+        "phone": "電話",
+        "status": "狀態",
+        "boundDealers": "綁定的甲類"
+      },
+      "boundCount": "{count} 位",
+      "sections": {
+        "basic": "基本資料",
+        "boundDealers": "綁定的甲類"
+      },
+      "summary": {
+        "header": "電話 {phone} · 綁定 {count} 位甲類",
+        "system": "{org} · {date} 建立"
+      },
+      "sameName": "已有同名的農會:{names}",
+      "sameNameItem": "{name}({phone})",
+      "delete": {
+        "action": "刪除",
+        "title": "刪除農會",
+        "body": "確定要刪除「{name}」?"
+      },
+      "feedback": {
+        "createSuccess": "已新增農會",
+        "deleteSuccess": "已刪除農會"
       }
     }
   },
