@@ -3,6 +3,9 @@ import { describe, expect, it } from "@jest/globals";
 import {
   CHECKOUT_DENOMINATIONS,
   type CheckoutDraft,
+  checkoutAdvancesCashOf,
+  checkoutDeclaredProblemsOf,
+  checkoutDeclaredTotalsOf,
   checkoutHandoverProblemOf,
   countStoreRedemptionPostCloseOf,
   countedTotalOf,
@@ -226,5 +229,116 @@ describe("張數店的兌獎合計(客戶回饋 2026-12、M-1)", () => {
         serializeCheckoutDraft({ ...draft, redemptionTotal: -1 }),
       ),
     ).toMatchObject({ ok: false, problem: "redemption_total" });
+  });
+});
+
+describe("交班第 ③ 步申報:電腦型、運彩、客戶代墊款(客戶回饋 2026-12)", () => {
+  const items = [
+    { kind: "opening", amount: 3000 },
+    { kind: "sales", amount: 14_550 },
+    { kind: "redemptions", amount: -1200 },
+    { kind: "deposits", amount: -4000 },
+  ];
+  const declared = {
+    computerSales: 8000,
+    computerRedemptions: 1500,
+    sportsBalance: 10_000,
+    customerAdvances: [
+      {
+        accountId: "ca-1",
+        direction: "advance" as const,
+        amount: 3000,
+        note: null,
+      },
+    ],
+  };
+
+  it("ST-18-2 驗算:應有 = 12,350 + (8,000 − 1,500) + 10,000 − 3,000 = 25,850;申報三項放最後", () => {
+    const all = withDeclaredCashItems(items, { declared });
+    expect(all.slice(-3).map((item) => [item.kind, item.amount])).toEqual([
+      ["computer_lottery", 6500],
+      ["sports_lottery", 10_000],
+      ["customer_advances", -3000],
+    ]);
+    expect(expectedCashTotalOf(all)).toBe(25_850);
+    // 舊的結帳內容(沒有申報)原樣
+    expect(withDeclaredCashItems(items, {})).toEqual(items);
+  });
+
+  it("代墊 −、應付客戶 +;運彩結餘可以負數", () => {
+    expect(
+      checkoutAdvancesCashOf([
+        { direction: "advance", amount: 3000 },
+        { direction: "payable", amount: 1200 },
+      ]),
+    ).toBe(-1800);
+    expect(
+      checkoutDeclaredProblemsOf({ ...declared, sportsBalance: -2500 }),
+    ).toEqual([]);
+  });
+
+  it("檢查:電腦型不能負數;代墊款列要帳戶、金額 > 0", () => {
+    expect(
+      checkoutDeclaredProblemsOf({
+        computerSales: -1,
+        computerRedemptions: 0,
+        sportsBalance: 1.5,
+        customerAdvances: [
+          { accountId: "", direction: "payable", amount: 0, note: null },
+        ],
+      }),
+    ).toEqual([
+      "computerSales",
+      "sportsBalance",
+      "customerAdvances.0.accountId",
+      "customerAdvances.0.amount",
+    ]);
+  });
+
+  it("結帳內容:申報讀得回來;缺席 = 不帶;方向不對 → 讀不懂", () => {
+    const withDeclared: CheckoutDraft = { ...draft, declared };
+    const parsed = parseCheckoutDraft(serializeCheckoutDraft(withDeclared));
+    expect(parsed).toEqual({ ok: true, draft: withDeclared });
+    expect(parseCheckoutDraft(serializeCheckoutDraft(draft))).toEqual({
+      ok: true,
+      draft,
+    });
+    const broken = JSON.stringify({
+      ...withDeclared,
+      stocktake: { mode: "reuse", submissionId: "s-1" },
+      declared: {
+        ...declared,
+        customerAdvances: [
+          { accountId: "ca-1", direction: "collect", amount: 1 },
+        ],
+      },
+    });
+    expect(parseCheckoutDraft(broken)).toEqual({
+      ok: false,
+      problem: "declared",
+    });
+  });
+
+  it("送出快照 / 營運報表的申報合計:代墊、應付客戶依方向分開加總", () => {
+    expect(
+      checkoutDeclaredTotalsOf({
+        computerSales: 8000,
+        computerRedemptions: 1500,
+        sportsBalance: -2000,
+        customerAdvances: [
+          { direction: "advance", amount: 3000 },
+          { direction: "advance", amount: 200 },
+          { direction: "payable", amount: 500 },
+        ],
+      }),
+    ).toEqual({
+      computerSales: 8000,
+      computerRedemptions: 1500,
+      sportsBalance: -2000,
+      advanceCount: 2,
+      advanceAmount: 3200,
+      payableCount: 1,
+      payableAmount: 500,
+    });
   });
 });

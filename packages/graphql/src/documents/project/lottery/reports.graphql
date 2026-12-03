@@ -170,6 +170,16 @@ query LotteryOperationsReport($input: LotteryOperationsReportInput!) {
         customerOwes
         storeOwes
       }
+      shiftDeclared {
+        checkoutCount
+        computerSales
+        computerRedemptions
+        sportsBalance
+        advanceCount
+        advanceAmount
+        payableCount
+        payableAmount
+      }
       outstanding {
         items {
           kind
@@ -270,6 +280,9 @@ query LotteryShiftCheckoutsReport($input: LotteryShiftCheckoutsReportInput!) {
       taskPosition
       taskName
       redemptions
+      computerNet
+      sportsBalance
+      advanceNet
       expected
       counted
       difference

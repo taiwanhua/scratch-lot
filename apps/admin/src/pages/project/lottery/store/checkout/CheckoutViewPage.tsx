@@ -29,6 +29,7 @@ import type { ModulePageProps } from "@/lib/base/module-tree";
 import { DailyCloseSheet } from "../daily-close/DailyCloseSheet";
 import { useRedemptionFlow } from "../redemption/useRedemptionFlow";
 import { moneyText } from "../store-text";
+import { CheckoutDeclaredSummary } from "./CheckoutDeclaredSummary";
 import { ExpectedCashList } from "./ExpectedCashList";
 import { pendingImpactsText, signedMoneyText } from "./checkout-text";
 import { useCheckoutReceipt } from "./useCheckoutReceipt";
@@ -250,6 +251,9 @@ export const CheckoutViewPage = ({ routeParam }: ModulePageProps) => {
                   expected={detail.expected}
                   onOpenRedemption={redemption.openDetail}
                   hint={null}
+                  inputs={
+                    <CheckoutDeclaredSummary declared={detail.declared} />
+                  }
                 />
                 <Stack spacing={0.5}>
                   {facts.slice(3).map(([label, value, strong]) => (

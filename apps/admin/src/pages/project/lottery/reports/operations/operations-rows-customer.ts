@@ -1,4 +1,4 @@
-/** 營運報表的客戶代墊款區塊(專案規格 10.5;接在 6 銀行後面)。 */
+/** 營運報表的交班申報、客戶代墊款區塊(專案規格 10.5、11.2;接在 6 銀行後面)。 */
 import type { SheetSection } from "@/lib/base/reports/excel";
 
 import {
@@ -73,5 +73,72 @@ export const customerAdvanceSection = (
     footnotes: [
       t("admin.lotteryReports.operations.footnotes.customerAdvances"),
     ],
+  };
+};
+
+/** 扣掉的列是負數(0 不寫成 −0)。 */
+const minus = (amount: number) => (amount === 0 ? 0 : -amount);
+
+/**
+ * 交班申報(客戶回饋 2026-12 X7;L-2):期間內第一次送出、期末那一刻有效的那一次交班結帳的第 ③ 步申報合計
+ * (和 5a 交班差額同口徑)。電腦型、運彩、代墊 / 應付客戶都已算進那一班的應有現金;不另列在 5b。
+ */
+export const shiftDeclaredSection = (
+  store: OperationsStore,
+  t: T,
+): SheetSection => {
+  const declared = store.shiftDeclared;
+  const item = (key: string) =>
+    t(`admin.lotteryReports.operations.shiftDeclared.${key}`);
+  return {
+    title: t("admin.lotteryReports.operations.blocks.shiftDeclared"),
+    description: t(
+      "admin.lotteryReports.operations.descriptions.shiftDeclared",
+      { count: declared.checkoutCount },
+    ),
+    columns: [
+      textColumn("item", t("admin.lotteryReports.operations.columns.item"), 22),
+      numberColumn(
+        "count",
+        t("admin.lotteryReports.operations.columns.records"),
+      ),
+      numberColumn(
+        "amount",
+        t("admin.lotteryReports.operations.columns.amount"),
+        14,
+      ),
+    ],
+    rows: [
+      line({ item: item("computerSales"), amount: declared.computerSales }),
+      line({
+        item: item("computerRedemptions"),
+        amount: minus(declared.computerRedemptions),
+      }),
+      totalLine({
+        item: item("computerNet"),
+        amount: declared.computerSales - declared.computerRedemptions,
+      }),
+      line({ item: item("sportsBalance"), amount: declared.sportsBalance }),
+      line({
+        item: item("advance"),
+        count: declared.advanceCount,
+        amount: minus(declared.advanceAmount),
+      }),
+      line({
+        item: item("payable"),
+        count: declared.payableCount,
+        amount: declared.payableAmount,
+      }),
+      totalLine({
+        item: item("total"),
+        amount:
+          declared.computerSales -
+          declared.computerRedemptions +
+          declared.sportsBalance -
+          declared.advanceAmount +
+          declared.payableAmount,
+      }),
+    ],
+    footnotes: [t("admin.lotteryReports.operations.footnotes.shiftDeclared")],
   };
 };

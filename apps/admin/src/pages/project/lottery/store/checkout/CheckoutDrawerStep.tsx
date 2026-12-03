@@ -13,6 +13,7 @@ import { ReasonFields } from "@/components/project/lottery/ReasonFields/ReasonFi
 
 import type { RedemptionFlow } from "../redemption/useRedemptionFlow";
 import { moneyText } from "../store-text";
+import { CheckoutDeclaredFields } from "./CheckoutDeclaredFields";
 import { ExpectedCashList } from "./ExpectedCashList";
 import { pendingImpactsText, signedMoneyText } from "./checkout-text";
 import type { CheckoutWizard, CheckoutWizardData } from "./useCheckoutWizard";
@@ -24,7 +25,8 @@ export interface CheckoutDrawerStepProps {
 }
 
 /**
- * 交班精靈第 ③ 步 抽屜(規格 6.9;Figma ST-18):左欄應有現金逐項(每筆可點回單據),右欄依面額清點
+ * 交班精靈第 ③ 步 抽屜(規格 6.9;Figma ST-18、ST-18-2):左欄應有現金逐項(每筆可點回單據),
+ * 紀錄算的項目之後是交班時輸入的申報(電腦型、運彩、客戶代墊款;`CheckoutDeclaredFields`,即時算進應有),右欄依面額清點
  * (`DenominationCount`)、實點合計、差額 = 實點 − 應有、差額原因(不為 0 時必填)、審核中的單據自動帶入差額原因。
  */
 export const CheckoutDrawerStep = ({
@@ -59,6 +61,12 @@ export const CheckoutDrawerStep = ({
             {t("drawer.expectedTitle")}
           </Typography>
           <ExpectedCashList
+            inputs={
+              <CheckoutDeclaredFields
+                orgId={wizard.shift.orgId}
+                declared={flow.declared}
+              />
+            }
             items={flow.expectedItems}
             expected={flow.expected}
             onOpenRedemption={redemption.openDetail}

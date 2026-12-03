@@ -190,3 +190,16 @@ export const wholesaleOf = (
     pendingAtEnd: wholesaleDocuments(1, 1, 100, 18_600, ["W-0003"]),
   };
 };
+
+/** 交班申報區塊(X7):第一家店 1 張有申報(電腦型銷售 8,000、代墊 1 筆 3,000),其他店沒有。 */
+export const shiftDeclaredOf = (index: number) => ({
+  __typename: "LotteryOperationsShiftDeclared" as const,
+  checkoutCount: index === 0 ? 1 : 0,
+  computerSales: index === 0 ? 8000 : 0,
+  computerRedemptions: 0,
+  sportsBalance: 0,
+  advanceCount: index === 0 ? 1 : 0,
+  advanceAmount: index === 0 ? 3000 : 0,
+  payableCount: 0,
+  payableAmount: 0,
+});

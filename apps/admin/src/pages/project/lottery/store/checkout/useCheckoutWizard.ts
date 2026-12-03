@@ -28,6 +28,7 @@ import { lostChoicesReady, unhandledOf } from "../stocktake/stocktake-model";
 import { useStocktakeFlow } from "../stocktake/useStocktakeFlow";
 import { useStocktakeFlowSession } from "../stocktake/useStocktakeSession";
 import { CHECKOUT_STEPS, type CheckoutStep } from "./checkout-keys";
+import { useCheckoutDeclared } from "./useCheckoutDeclared";
 
 export type CheckoutWizardData = WizardQuery["lotteryCheckoutWizard"];
 
@@ -102,6 +103,8 @@ export const useCheckoutWizard = ({
       ? ""
       : String(initialDraft.redemptionTotal),
   );
+  // 第 ③ 步申報:電腦型、運彩、客戶代墊款(客戶回饋 2026-12;兩種店都有)
+  const declared = useCheckoutDeclared(initialDraft?.declared);
   const stocktake = useStocktakeFlow({
     orgId: wizard.shift.orgId,
     scopeCashPointId: wizard.shift.cashPoint.id,
@@ -133,6 +136,7 @@ export const useCheckoutWizard = ({
   const expectedItems = withDeclaredCashItems(wizard.expectedItems, {
     redemptionTotal:
       redemptionProblem === null ? declaredRedemptionTotal : null,
+    declared: declared.preview,
   });
   const expected = expectedCashTotalOf(expectedItems);
   const counted = countedTotalOf(denominations);
@@ -171,8 +175,9 @@ export const useCheckoutWizard = ({
     }
   })();
   const drawerReady =
-    !isDiffReasonRequired(difference) ||
-    missingReasonFields(diffReason).length === 0;
+    declared.ready &&
+    (!isDiffReasonRequired(difference) ||
+      missingReasonFields(diffReason).length === 0);
   const confirmReady = handoverProblem === null;
 
   const canContinue = (() => {
@@ -252,6 +257,7 @@ export const useCheckoutWizard = ({
       ...(declaredRedemptionTotal === null
         ? {}
         : { redemptionTotal: declaredRedemptionTotal }),
+      declared: declared.value,
     };
   };
 
@@ -312,6 +318,7 @@ export const useCheckoutWizard = ({
     redemptionTotal,
     setRedemptionTotal,
     redemptionProblem,
+    declared,
     expectedItems,
     expected,
     valuesOf,

@@ -118,6 +118,18 @@ query LotteryCheckout($submissionId: ID!) {
     }
     expected
     declaredRedemptionTotal
+    declared {
+      computerSales
+      computerRedemptions
+      sportsBalance
+      customerAdvances {
+        accountId
+        accountName
+        direction
+        amount
+        note
+      }
+    }
     denominations {
       value
       count

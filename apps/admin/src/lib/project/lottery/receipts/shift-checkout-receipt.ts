@@ -41,6 +41,15 @@ export interface ShiftCheckoutReceiptInput {
   stocktake: ReceiptStocktake;
   /** 張數店交班時輸入的兌獎合計(台彩投注機;客戶回饋 2026-12);編號店、舊單 = null / 沒有 */
   redemptionTotal?: number | null;
+  /**
+   * 交班第 ③ 步申報(客戶回饋 2026-12):電腦型(銷售 − 兌獎)、運動彩券現金結餘、客戶代墊款(− 代墊 + 應付客戶);
+   * 舊單、日結 = null / 沒有
+   */
+  declared?: {
+    computerNet: number;
+    sportsBalance: number;
+    advanceNet: number;
+  } | null;
   expected: number;
   counted: number;
   difference: number;
@@ -114,6 +123,22 @@ export const shiftCheckoutReceiptOf = (
             receiptMoney(input.redemptionTotal),
           ] as [string, string],
         ]),
+    ...(input.declared == null
+      ? []
+      : ([
+          [
+            t("shiftCheckout.computerNet"),
+            receiptSignedMoney(input.declared.computerNet),
+          ],
+          [
+            t("shiftCheckout.sportsBalance"),
+            receiptSignedMoney(input.declared.sportsBalance),
+          ],
+          [
+            t("shiftCheckout.advanceNet"),
+            receiptSignedMoney(input.declared.advanceNet),
+          ],
+        ] as [string, string][])),
     [t("shiftCheckout.expected"), receiptMoney(input.expected)],
     [t("counted"), receiptMoney(input.counted)],
     [t("difference"), differenceTextOf(input.difference, input.diffReason, t)],
@@ -176,6 +201,20 @@ export const shiftCheckoutInputOf = (
   successor: detail.successor?.name ?? null,
   stocktake: receiptStocktakeOf(detail, timeText),
   redemptionTotal: detail.declaredRedemptionTotal ?? null,
+  declared:
+    detail.declared == null
+      ? null
+      : {
+          computerNet:
+            detail.declared.computerSales - detail.declared.computerRedemptions,
+          sportsBalance: detail.declared.sportsBalance,
+          // 代墊 −、應付客戶 +(`checkoutAdvanceCashOf`;GraphQL 的方向是字串)
+          advanceNet: detail.declared.customerAdvances.reduce(
+            (sum, row) =>
+              sum + (row.direction === "advance" ? -row.amount : row.amount),
+            0,
+          ),
+        },
   expected: detail.expected,
   counted: detail.counted,
   difference: detail.difference,

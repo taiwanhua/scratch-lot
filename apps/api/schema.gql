@@ -1707,6 +1707,21 @@ type LotteryCheckoutCoveredShift {
   submissionId: ID!
 }
 
+type LotteryCheckoutDeclared {
+  computerRedemptions: Int!
+  computerSales: Int!
+  customerAdvances: [LotteryCheckoutDeclaredAdvance!]!
+  sportsBalance: Int!
+}
+
+type LotteryCheckoutDeclaredAdvance {
+  accountId: ID!
+  accountName: String!
+  amount: Int!
+  direction: String!
+  note: String
+}
+
 type LotteryCheckoutDenomination {
   count: Int!
   value: Int!
@@ -1722,6 +1737,7 @@ type LotteryCheckoutDetail {
   coveredFrom: DateTime
   coveredShifts: [LotteryCheckoutCoveredShift!]!
   coveredTo: DateTime
+  declared: LotteryCheckoutDeclared
   declaredRedemptionTotal: Int
   denominations: [LotteryCheckoutDenomination!]!
   diffReason: String
@@ -2759,6 +2775,17 @@ type LotteryOperationsSales {
   undo: LotteryReportQty!
 }
 
+type LotteryOperationsShiftDeclared {
+  advanceAmount: Int!
+  advanceCount: Int!
+  checkoutCount: Int!
+  computerRedemptions: Int!
+  computerSales: Int!
+  payableAmount: Int!
+  payableCount: Int!
+  sportsBalance: Int!
+}
+
 type LotteryOperationsSkipReason {
   count: Int!
   reason: String!
@@ -2776,6 +2803,7 @@ type LotteryOperationsStore {
   period: LotteryReportStorePeriod!
   redemption: LotteryOperationsRedemption!
   sales: LotteryOperationsSales!
+  shiftDeclared: LotteryOperationsShiftDeclared!
   wholesale: LotteryOperationsWholesale!
 }
 
@@ -3431,9 +3459,11 @@ type LotterySettlementSide {
 }
 
 type LotteryShiftCheckoutRow {
+  advanceNet: Float
   cashPointId: ID!
   cashPointName: String!
   checkoutId: ID!
+  computerNet: Float
   counted: Float!
   diffReason: String
   difference: Float!
@@ -3446,6 +3476,7 @@ type LotteryShiftCheckoutRow {
   postCloseEntries: [LotteryShiftPostCloseEntry!]!
   redemptions: Float!
   skipReason: String
+  sportsBalance: Float
   status: String!
   stocktakeMode: String!
   submittedAt: DateTime!

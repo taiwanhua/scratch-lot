@@ -79,6 +79,15 @@ export class CustomerAdvanceLedger {
     return account;
   }
 
+  /** 帳戶(不分狀態);不存在 = null(交班核准時記帳用)。 */
+  findAccount(
+    reader: OperatorContext,
+    id: Types.ObjectId,
+    session?: ClientSession,
+  ): Promise<CustomerAdvanceAccountRecord | null> {
+    return this.accounts.findById(reader, id, { session: sessionOf(session) });
+  }
+
   /** 交班 / 看板要用的帳戶:使用中、而且是這家分店的;否則 `CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE`。 */
   async mustFindUsable(
     operator: OperatorContext,

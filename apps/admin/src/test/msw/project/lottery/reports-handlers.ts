@@ -14,6 +14,7 @@ import {
   inventoryOf,
   movement,
   outstandingItem,
+  shiftDeclaredOf,
   wholesaleOf,
 } from "./operations-report-fixtures";
 
@@ -151,6 +152,7 @@ export const operationsStore = (
         movement("correction", 1, 100, 0),
       ],
     },
+    shiftDeclared: shiftDeclaredOf(index),
     customerAdvances: {
       __typename: "LotteryOperationsCustomerAdvances",
       types: [],

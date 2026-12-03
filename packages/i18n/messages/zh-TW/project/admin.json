@@ -1002,7 +1002,8 @@
         "notes": "8 註記",
         "compare": "分店比較",
         "profitEstimated": "2 毛利(估算)",
-        "customerAdvances": "6b 客戶代墊款"
+        "customerAdvances": "6b 客戶代墊款",
+        "shiftDeclared": "6a 交班申報(電腦型、運彩、客戶代墊款)"
       },
       "descriptions": {
         "sales": "這段期間賣了多少。撤銷是負數,可能是以前賣出的。不含批售,見 2b。",
@@ -1022,12 +1023,14 @@
         "compare": "各分店的重要數字放在一起比較;合計和「全部分店合計」工作表相同。",
         "estimated": "本期有系統預設帶入的張號:遊戲合計精確,逐本銷售、已售成本、毛利、期末庫存成本是估算。",
         "gamesCount": "售出 = 刷條碼 + 手動標記 + 依張數標記售出 + 補登售出;依遊戲代號排序。毛利率 = 毛利 ÷ 淨銷售金額。",
-        "customerAdvances": "依交易時間歸期間(交班結帳的代墊、應付客戶以送出審核的時間為準),沖正在沖正那一期以負數扣回。期末客戶欠店、店欠客戶是期間結束那一刻各帳戶餘額的合計,不是期間內發生的。"
+        "customerAdvances": "依交易時間歸期間(交班結帳的代墊、應付客戶以送出審核的時間為準),沖正在沖正那一期以負數扣回。期末客戶欠店、店欠客戶是期間結束那一刻各帳戶餘額的合計,不是期間內發生的。",
+        "shiftDeclared": "期間內第一次送出的交班結帳({count} 張有申報),看期末那一刻有效的那一次送出(退回後再送出照新的那次;和 5a 交班差額同一個口徑)。日結、舊的結帳單沒有申報,不算。"
       },
       "footnotes": {
         "cashMovement": "5b 不是完整的現金帳:賣出收的現金在 1 銷售、兌獎付的現金在 3 兌獎,這裡不重複列。要看抽屜和小金庫的完整應有,請看帳戶管理的即時現金帳。",
         "bank": "同一類型合成一列,沖正算在同一列。期末餘額 = 期初餘額 + 期末以前所有交易,包含別家店的。",
-        "customerAdvances": "收回、支付客戶的現金也在 5b 現金移動;代墊、應付客戶的現金在交班結帳的應有現金裡,不另列在 5b。"
+        "customerAdvances": "收回、支付客戶的現金也在 5b 現金移動;代墊、應付客戶的現金在交班結帳的應有現金裡,不另列在 5b。",
+        "shiftDeclared": "這些金額都已算進那一班的應有現金,不另列在 5b 現金移動;代墊、應付客戶核准後記進客戶代墊款帳戶,6b 是帳戶的角度,不和這裡相加。"
       },
       "columns": {
         "item": "項目",
@@ -1262,6 +1265,15 @@
         "payout": "支付客戶",
         "customerOwes": "期末客戶欠店",
         "storeOwes": "期末店欠客戶"
+      },
+      "shiftDeclared": {
+        "computerSales": "電腦型總銷售",
+        "computerRedemptions": "電腦型總兌獎",
+        "computerNet": "電腦型淨額",
+        "sportsBalance": "運動彩券現金結餘",
+        "advance": "代墊(應有扣掉)",
+        "payable": "應付客戶(應有加回)",
+        "total": "對應有現金的合計"
       }
     },
     "shiftCheckouts": {
@@ -1280,7 +1292,10 @@
         "postClose": "事後更正",
         "stocktake": "盤點",
         "status": "審核",
-        "redemptions": "兌獎"
+        "redemptions": "兌獎",
+        "computerNet": "電腦型淨額",
+        "sportsBalance": "運彩結餘",
+        "advanceNet": "代墊淨額"
       },
       "status": {
         "pending": "待審核",
@@ -3745,7 +3760,9 @@
     "WHOLESALE_NOT_DRAFT": "只有草稿可以刪除;送出過的批售單請駁回或作廢",
     "WHOLESALE_BOOKS_IN_USE": "批售出去的刮刮樂狀態已變,不能作廢",
     "CHECKOUT_REDEMPTION_TOTAL_REQUIRED": "請填兌獎合計(台彩投注機的立即型遊戲兌獎金額總計)",
-    "CHECKOUT_REDEMPTION_TOTAL_BELOW_REGISTERED": "兌獎合計不能小於已刷條碼登記的兌獎"
+    "CHECKOUT_REDEMPTION_TOTAL_BELOW_REGISTERED": "兌獎合計不能小於已刷條碼登記的兌獎",
+    "CHECKOUT_DECLARED_INVALID": "交班時輸入的金額格式不對(電腦型要 0 或正整數、運彩要整數;代墊款每一筆要選帳戶、金額要正整數)",
+    "CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE": "客戶代墊款選的帳戶不是這家店的,或已停用"
   },
   "lotteryStore": {
     "fieldErrors": {
@@ -4832,7 +4849,37 @@
         "pendingItem": "{form} #{serialNo} {amount}",
         "toggleAria": "展開 {item} 的明細",
         "openEntry": "點開單據",
-        "pendingNote": "審核中:{items}"
+        "pendingNote": "審核中:{items}",
+        "declared": {
+          "machinesTitle": "交班時輸入(台彩投注機、運彩機)",
+          "fields": {
+            "computerSales": "電腦型總銷售金額",
+            "computerRedemptions": "電腦型總兌獎金額",
+            "sportsBalance": "運動彩券現金結餘"
+          },
+          "errors": {
+            "computerSales": "請填 0 或正整數",
+            "computerRedemptions": "請填 0 或正整數",
+            "sportsBalance": "請填整數(可以是負數)",
+            "amount": "請填正整數"
+          },
+          "sportsHint": "空白當 0。運動彩券現金結餘可以是負數(客人中大獎、付出比收進多時)。",
+          "advancesTitle": "客戶代墊款",
+          "rowAria": "客戶代墊款第 {index} 筆",
+          "account": "客戶代墊款帳戶",
+          "noAccount": "這家店還沒有使用中的客戶帳戶,請到帳戶管理的客戶代墊款新增",
+          "direction": "方向",
+          "directions": {
+            "advance": "代墊",
+            "payable": "應付客戶"
+          },
+          "amount": "金額",
+          "note": "備註",
+          "remove": "移除",
+          "add": "+ 新增一筆",
+          "advancesHint": "代墊 = 店先替客戶付了、錢不在抽屜(應有扣掉);應付客戶 = 錢在抽屜但其實是客戶的(應有加回)。核准後才記進客戶代墊款帳戶。",
+          "rowText": "{name} · {direction}"
+        }
       },
       "items": {
         "opening": "期初零用金",
@@ -4852,7 +4899,10 @@
         "bank_withdrawals": "銀行提領",
         "unregistered_redemptions": "未逐張登記的兌獎",
         "customer_collects": "客戶代墊款收回",
-        "customer_payouts": "支付客戶運動彩金"
+        "customer_payouts": "支付客戶運動彩金",
+        "computer_lottery": "電腦型(銷售 − 兌獎)",
+        "sports_lottery": "運動彩券現金結餘",
+        "customer_advances": "客戶代墊款"
       },
       "itemCount": {
         "sales": "({count} 張)",
@@ -5116,7 +5166,10 @@
         "leftForNext": "留給下一班",
         "handedSign": "交班人簽名",
         "successorSign": "接班人簽名",
-        "redemptionTotal": "兌獎合計(台彩投注機)"
+        "redemptionTotal": "兌獎合計(台彩投注機)",
+        "computerNet": "電腦型(銷售 − 兌獎)",
+        "sportsBalance": "運彩現金結餘",
+        "advanceNet": "客戶代墊款"
       },
       "dailyClose": {
         "title": "日結單",

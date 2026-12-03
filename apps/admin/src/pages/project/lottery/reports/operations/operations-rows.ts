@@ -17,7 +17,10 @@ import {
   cashDifferenceSection,
   cashMovementSection,
 } from "./operations-rows-cash";
-import { customerAdvanceSection } from "./operations-rows-customer";
+import {
+  customerAdvanceSection,
+  shiftDeclaredSection,
+} from "./operations-rows-customer";
 import { inventoryInfoSection } from "./operations-rows-inventory-info";
 import {
   bankSection,
@@ -372,6 +375,7 @@ export const operationsSectionsOf = (
     cashDifferenceSection(store, t),
     cashMovementSection(store, t),
     bankSection(store, t),
+    shiftDeclaredSection(store, t),
     customerAdvanceSection(store, t),
     outstandingSection(store, t),
     notesSection(store, t, options),

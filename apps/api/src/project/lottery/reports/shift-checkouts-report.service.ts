@@ -2,7 +2,10 @@ import { Injectable } from "@nestjs/common";
 import { Types } from "mongoose";
 
 import { compareDisplayName } from "@repo/domain/collation";
-import { CHECKOUT_TYPE } from "@repo/domain/project/lottery";
+import {
+  CHECKOUT_TYPE,
+  checkoutAdvancesCashOf,
+} from "@repo/domain/project/lottery";
 import { SCHEDULE_FIELD_CATEGORY_KEYS } from "@repo/domain/project/schedule-fields";
 
 import type { OperatorContext } from "../../../database/operator-context";
@@ -206,6 +209,16 @@ export class ShiftCheckoutsReportService {
                 ? null
                 : (labels.tasks.get(snapshot.taskKey) ?? snapshot.taskKey),
             redemptions: redemptionsOf(record.expectedItems),
+            computerNet:
+              record.declared === null
+                ? null
+                : record.declared.computerSales -
+                  record.declared.computerRedemptions,
+            sportsBalance: record.declared?.sportsBalance ?? null,
+            advanceNet:
+              record.declared === null
+                ? null
+                : checkoutAdvancesCashOf(record.declared.customerAdvances),
             expected: record.expected,
             counted: record.counted,
             difference: record.difference,

@@ -122,6 +122,11 @@ const latestOf = (stores: readonly OperationsStore[]) => {
   return latest;
 };
 
+const sumOf = (
+  stores: readonly OperationsStore[],
+  pick: (store: OperationsStore) => number,
+): number => stores.reduce((sum, store) => sum + pick(store), 0);
+
 /** 全部分店合計(每家店的數字加總;成本是 null 的(沒有 show-cost)維持 null)。 */
 export const totalStoreOf = (
   stores: readonly OperationsStore[],
@@ -232,6 +237,35 @@ export const totalStoreOf = (
           (item) => item.accountId === account.accountId,
         )?.endingBalance ?? account.endingBalance,
     })),
+    // 交班申報:各店相加
+    shiftDeclared: {
+      checkoutCount: sumOf(
+        stores,
+        (store) => store.shiftDeclared.checkoutCount,
+      ),
+      computerSales: sumOf(
+        stores,
+        (store) => store.shiftDeclared.computerSales,
+      ),
+      computerRedemptions: sumOf(
+        stores,
+        (store) => store.shiftDeclared.computerRedemptions,
+      ),
+      sportsBalance: sumOf(
+        stores,
+        (store) => store.shiftDeclared.sportsBalance,
+      ),
+      advanceCount: sumOf(stores, (store) => store.shiftDeclared.advanceCount),
+      advanceAmount: sumOf(
+        stores,
+        (store) => store.shiftDeclared.advanceAmount,
+      ),
+      payableCount: sumOf(stores, (store) => store.shiftDeclared.payableCount),
+      payableAmount: sumOf(
+        stores,
+        (store) => store.shiftDeclared.payableAmount,
+      ),
+    },
     // 客戶代墊款:帳戶歸屬一家分店(C1),各店相加
     customerAdvances: {
       types: mergeBy(

@@ -78,6 +78,22 @@ const columnsOf = (t: T, withStore: boolean): SheetColumn[] => [
     header: t("admin.lotteryReports.shiftCheckouts.columns.redemptions"),
     ...money,
   },
+  // 交班第 ③ 步申報(客戶回饋 2026-12 X7;已含在應有裡;舊資料空白)
+  {
+    key: "computerNet",
+    header: t("admin.lotteryReports.shiftCheckouts.columns.computerNet"),
+    ...money,
+  },
+  {
+    key: "sportsBalance",
+    header: t("admin.lotteryReports.shiftCheckouts.columns.sportsBalance"),
+    ...money,
+  },
+  {
+    key: "advanceNet",
+    header: t("admin.lotteryReports.shiftCheckouts.columns.advanceNet"),
+    ...money,
+  },
   {
     key: "expected",
     header: t("admin.lotteryReports.shiftCheckouts.columns.expected"),
@@ -239,6 +255,9 @@ const rowOf = (
     task: taskText(row, t),
     time: `${time(row.openedAt)} / ${time(row.submittedAt)}`,
     redemptions: row.redemptions,
+    computerNet: row.computerNet ?? null,
+    sportsBalance: row.sportsBalance ?? null,
+    advanceNet: row.advanceNet ?? null,
     expected: row.expected,
     counted: row.counted,
     difference: row.difference,

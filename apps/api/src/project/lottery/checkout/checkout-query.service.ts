@@ -565,6 +565,16 @@ export class CheckoutQueryService {
       expectedItems: record.expectedItems.map((item) => itemModelOf(item)),
       expected: record.expected,
       declaredRedemptionTotal: record.redemptionTotal ?? null,
+      declared:
+        record.declared == null
+          ? null
+          : {
+              ...record.declared,
+              customerAdvances: record.declared.customerAdvances.map((row) => ({
+                ...row,
+                accountId: String(row.accountId),
+              })),
+            },
       denominations: record.denominations.map((row) => ({
         value: row.value,
         count: row.count,
@@ -689,6 +699,22 @@ export class CheckoutQueryService {
       ...(record.redemptionTotal == null
         ? {}
         : { redemptionTotal: record.redemptionTotal }),
+      // 第 ③ 步申報(舊結帳單沒有 → 不帶)
+      ...(record.declared == null
+        ? {}
+        : {
+            declared: {
+              computerSales: record.declared.computerSales,
+              computerRedemptions: record.declared.computerRedemptions,
+              sportsBalance: record.declared.sportsBalance,
+              customerAdvances: record.declared.customerAdvances.map((row) => ({
+                accountId: String(row.accountId),
+                direction: row.direction,
+                amount: row.amount,
+                note: row.note,
+              })),
+            },
+          }),
     };
     if (record.stocktakeMode === "skip") {
       return {

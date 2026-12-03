@@ -192,6 +192,16 @@ const OPERATIONS = /* GraphQL */ `
           }
           endingBalance
         }
+        shiftDeclared {
+          checkoutCount
+          computerSales
+          computerRedemptions
+          sportsBalance
+          advanceCount
+          advanceAmount
+          payableCount
+          payableAmount
+        }
         outstanding {
           items {
             kind
@@ -242,6 +252,9 @@ const SHIFT_CHECKOUTS = /* GraphQL */ `
         helpers
         taskRole
         redemptions
+        computerNet
+        sportsBalance
+        advanceNet
         expected
         counted
         difference
@@ -271,6 +284,17 @@ type Store = Record<string, unknown> & {
   outstanding: Record<string, unknown>;
   notes: Record<string, unknown>;
 };
+
+/** 交班申報合計(X7 測試用)。 */
+const declaredTotals = (sales: number, advance: number) => ({
+  computerSales: sales,
+  computerRedemptions: 1500,
+  sportsBalance: -2000,
+  advanceCount: 1,
+  advanceAmount: advance,
+  payableCount: 1,
+  payableAmount: 500,
+});
 
 const base = () => {
   const now = new Date();
@@ -4532,5 +4556,93 @@ describe("輸出報表:營運報表、班次結帳歷史報表(GraphQL 端點 + 
     expect(firstOf(wednesday.stores).redemption).toMatchObject({
       unregisteredAmount: 0,
     });
+  });
+
+  it("交班申報(客戶回饋 2026-12 X7):營運報表看期末那一刻有效的那一次送出的申報合計(退回前那次不算);歷史報表多電腦型淨額、運彩結餘、代墊淨額,舊資料 = null", async () => {
+    const attemptOf = (
+      submittedAt: Date,
+      returnedAt: Date | null,
+      declared: ReturnType<typeof declaredTotals>,
+    ) => ({
+      submittedAt,
+      returnedAt,
+      difference: 0,
+      stocktakeMode: "new",
+      skipReason: null,
+      coveredShiftIds: [],
+      declared,
+    });
+    const day = "2026-12-23";
+    // 沒有申報的舊交班結帳(同一天):不算進區塊、歷史報表 = null
+    await shiftOf({
+      orgId: zhongshan,
+      openedAt: taipei(day, "08:00"),
+      closedAt: taipei(day, "12:00"),
+      openedBy: hq.userId,
+      checkout: {},
+    });
+    await shiftOf({
+      orgId: zhongshan,
+      openedAt: taipei(day, "17:00"),
+      closedAt: taipei(day, "22:00"),
+      openedBy: hq.userId,
+      checkout: {
+        submittedAt: taipei(day, "22:20"),
+        firstSubmittedAt: taipei(day, "22:00"),
+        declared: {
+          computerSales: 8000,
+          computerRedemptions: 1500,
+          sportsBalance: -2000,
+          customerAdvances: [
+            {
+              accountId: new Types.ObjectId(),
+              accountName: "陳先生",
+              direction: "advance",
+              amount: 3000,
+              note: null,
+            },
+            {
+              accountId: new Types.ObjectId(),
+              accountName: "王小姐",
+              direction: "payable",
+              amount: 500,
+              note: null,
+            },
+          ],
+        },
+        attempts: [
+          attemptOf(
+            taipei(day, "22:00"),
+            taipei(day, "22:10"),
+            declaredTotals(9000, 1000),
+          ),
+          attemptOf(taipei(day, "22:20"), null, declaredTotals(8000, 3000)),
+        ],
+      },
+    });
+
+    const report = await operations(hq, {
+      ...dayOf(day),
+      orgIds: [String(zhongshan)],
+    });
+    expect(firstOf(report.stores).shiftDeclared).toEqual({
+      checkoutCount: 1,
+      ...declaredTotals(8000, 3000),
+    });
+    const history = await ok<{
+      lotteryShiftCheckoutsReport: { rows: Record<string, unknown>[] };
+    }>(hq, SHIFT_CHECKOUTS, {
+      input: { ...dayOf(day), orgIds: [String(zhongshan)] },
+    });
+    expect(
+      history.lotteryShiftCheckoutsReport.rows.map((row) => [
+        row.computerNet,
+        row.sportsBalance,
+        row.advanceNet,
+      ]),
+    ).toEqual([
+      [null, null, null],
+      [6500, -2000, -2500],
+    ]);
   });
 });
