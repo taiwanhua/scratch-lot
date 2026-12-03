@@ -300,10 +300,19 @@ let bookSequence = 100_000;
 let rowSequence = 0;
 
 /** 一本:遊戲、本號(7 位)、最後張號、批購金額率。 */
+/** 張號補成三位數。 */
+function pad(no: number): string {
+  return String(no).padStart(3, "0");
+}
+
 interface BookLine {
   rowId: string;
   game: string;
+  /** r6 進貨方式:整本 / 零散 */
+  mode: "whole" | "scattered";
   book_no: string;
+  /** 零散列的張號區段(例 `061-100`) */
+  ticket_nos?: string;
   last_ticket_no: number;
   tickets: number;
   book_price: number;
@@ -347,6 +356,7 @@ describe("進貨單(規格 8.2、8.3)", () => {
     return {
       rowId: `00000000-0000-4000-8000-${String(rowSequence).padStart(12, "0")}`,
       game: String(gameId),
+      mode: "whole",
       book_no: `0${String(bookSequence).padStart(6, "0")}`,
       last_ticket_no: 100,
       tickets: 100,
@@ -354,6 +364,32 @@ describe("進貨單(規格 8.2、8.3)", () => {
       rate: 92,
       ...overrides,
     };
+  }
+
+  /** 零散列:同一本(`book_no`)的一段張號 `from`–`to`,金額 = 面額 × 張數。 */
+  function scattered(
+    gameId: Types.ObjectId,
+    bookNo: string,
+    from: number,
+    to: number,
+    overrides: Partial<BookLine> = {},
+  ): BookLine {
+    const count = to - from + 1;
+    const unitPrice = gameId.equals(gameGold) ? 100 : 200;
+    return book(gameId, {
+      mode: "scattered",
+      book_no: bookNo,
+      ticket_nos: from === to ? pad(from) : `${pad(from)}-${pad(to)}`,
+      last_ticket_no: to,
+      tickets: count,
+      book_price: unitPrice * count,
+      ...overrides,
+    });
+  }
+
+  /** 新的本號(還沒用過)。 */
+  function freshBookNo(): string {
+    return book(gameHot).book_no;
   }
 
   function header(
@@ -667,7 +703,7 @@ describe("進貨單(規格 8.2、8.3)", () => {
       input: { key: FORM, moduleKey: MODULE, name: "進貨單" },
     });
     await publishDefinition(api, root, FORM, purchaseDefinition(), null);
-    // 受管表單的依欄位共用(`purchase.r5.seed.ts`):進貨分店看得到這張單
+    // 受管表單的依欄位共用(`purchase.r6.seed.ts`):進貨分店看得到這張單
     await ok(api, root, UPDATE_FORM, {
       input: { key: FORM, sharedByFieldKeys: [PURCHASE_FIELD_KEYS.branch] },
     });
@@ -832,6 +868,72 @@ describe("進貨單(規格 8.2、8.3)", () => {
           (value) => value.reason,
         ),
       ).toBe("PURCHASE_LINE_INVALID");
+    });
+
+    it("零散列(r6):張號連號一段、張數、面額 × 張數、最後張號要對;同一本這張單可以分兩段", async () => {
+      const bookNo = freshBookNo();
+      expect(
+        await submitBlocked([
+          scattered(gameHot, bookNo, 61, 100, { book_price: 20_000 }),
+        ]).then((value) => value.reason),
+      ).toBe("PURCHASE_LINE_INVALID");
+      expect(
+        await submitBlocked([
+          scattered(gameHot, bookNo, 61, 100, { ticket_nos: "061,063" }),
+        ]).then((value) => value.reason),
+      ).toBe("PURCHASE_LINE_INVALID");
+      expect(
+        await submitBlocked([
+          scattered(gameHot, bookNo, 1, 10),
+          scattered(gameHot, bookNo, 10, 20),
+        ]).then((value) => value.reason),
+      ).toBe("PURCHASE_BOOK_DUPLICATE");
+      const ok2 = await submit([
+        scattered(gameHot, bookNo, 1, 10),
+        scattered(gameHot, bookNo, 61, 100),
+      ]);
+      expect(ok2.status).toBe("REVIEWING");
+    });
+
+    it("零散列擋下(Figma PU-05-3):整本已在系統、和其他有效進貨單張號重疊或整本、之前由別位甲類進貨", async () => {
+      // 整本已在系統
+      const whole = book(gameHot);
+      const purchase = await submit([whole]);
+      await receiveAll(purchase.id, [whole]);
+      expect(
+        await submitBlocked([scattered(gameHot, whole.book_no, 1, 5)]).then(
+          (value) => value.reason,
+        ),
+      ).toBe("PURCHASE_SCATTERED_WHOLE_EXISTS");
+      // 其他有效進貨單:整本列 → 重疊
+      const onWhole = book(gameHot);
+      await submit([onWhole]);
+      expect(
+        await submitBlocked([scattered(gameHot, onWhole.book_no, 1, 5)]).then(
+          (value) => value.reason,
+        ),
+      ).toBe("PURCHASE_SCATTERED_OVERLAP");
+      // 其他有效進貨單:零散列張號重疊 → 重疊;不重疊但甲類不同 → 擋下;同一位甲類 → 可以
+      const bookNo = freshBookNo();
+      await submit([scattered(gameHot, bookNo, 1, 10)]);
+      expect(
+        await submitBlocked([scattered(gameHot, bookNo, 5, 20)]).then(
+          (value) => value.reason,
+        ),
+      ).toBe("PURCHASE_SCATTERED_OVERLAP");
+      expect(
+        await submitBlocked([scattered(gameHot, bookNo, 11, 20)], branchA, {
+          dealer: String(dealerOther),
+        }).then((value) => value.reason),
+      ).toBe("PURCHASE_SCATTERED_DEALER_MISMATCH");
+      const next = await submit([scattered(gameHot, bookNo, 11, 20)]);
+      expect(next.status).toBe("REVIEWING");
+      // 整本列對其他單上的零散列 → 本號重複
+      expect(
+        await submitBlocked([book(gameHot, { book_no: bookNo })]).then(
+          (value) => value.reason,
+        ),
+      ).toBe("PURCHASE_BOOK_DUPLICATE");
     });
 
     it("叫貨單要是同一家分店、待購買的", async () => {

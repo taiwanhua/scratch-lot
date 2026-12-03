@@ -5,17 +5,21 @@ import { type StoredValues, formatTemporal } from "@repo/domain/form";
 import {
   LAST_TICKET_NO_MAX,
   PURCHASE_FORM_KEY,
+  PURCHASE_MODE,
   PURCHASE_MODULE_KEY,
   PURCHASE_SETTLEMENT_SIDE,
   type PurchaseLineValue,
   TICKET_EVENT_TYPE,
+  TICKET_STATUS,
   bookKeyOf,
   duplicateBookKeysOf,
+  isScatteredBook,
   purchaseHeaderOf,
   purchaseLinesOf,
   purchasePayableOf,
   purchaseRedemptionRemainderOf,
   purchaseRedemptionsOf,
+  scatteredLineProblemOf,
 } from "@repo/domain/project/lottery";
 import { GAME_STATUS } from "@repo/domain/project/lottery-master-data";
 
@@ -76,6 +80,15 @@ export function toObjectId(id: string | null): Types.ObjectId | null {
   return id !== null && Types.ObjectId.isValid(id)
     ? new Types.ObjectId(id)
     : null;
+}
+
+/** 已點收的列(比對「已點收的列沒被改」用)。零散列帶這一批的張號、率與金額。 */
+interface ReceivedRowFacts {
+  rowId: string;
+  bookId: Types.ObjectId;
+  ticketNos?: string[] | null;
+  rate?: number | null;
+  amount?: number | null;
 }
 
 function block(code: string, message: string): FormGuardResult {
@@ -175,7 +188,8 @@ export class PurchaseRules {
       reader,
       { submissionId },
       {
-        select: "rowId bookId receivedAt receivedBy batchId batchedAt",
+        select:
+          "rowId bookId ticketNos rate amount receivedAt receivedBy batchId batchedAt",
         session,
       },
     );
@@ -210,14 +224,7 @@ export class PurchaseRules {
     if (lineProblem !== null) {
       return lineProblem;
     }
-    const changed = await this.receivedRowsChanged(
-      reader,
-      lines,
-      received.map((receipt) => ({
-        rowId: receipt.rowId,
-        bookId: receipt.bookId,
-      })),
-    );
+    const changed = await this.receivedRowsChanged(reader, lines, received);
     if (changed) {
       return block(
         PURCHASE_REASONS.receivedRowChanged,
@@ -227,6 +234,7 @@ export class PurchaseRules {
     if (
       await this.receivedHeaderChanged(
         reader,
+        submission._id,
         purchaseHeaderOf(record),
         received.map((receipt) => receipt.bookId),
       )
@@ -240,9 +248,12 @@ export class PurchaseRules {
     if (duplicateBookKeysOf(lines, codeOf).length > 0) {
       return block(PURCHASE_REASONS.bookDuplicate, "Duplicate book numbers");
     }
+    // 整本列:本號不能在任何地方出現過;零散列另依張號比對(`scatteredProblemOf`)
     const keys = lines.flatMap((line) => {
       const code = codeOf(line.gameId);
-      return code === undefined || line.bookNo === null
+      return code === undefined ||
+        line.bookNo === null ||
+        line.mode === PURCHASE_MODE.scattered
         ? []
         : [bookKeyOf(code, line.bookNo)];
     });
@@ -259,6 +270,15 @@ export class PurchaseRules {
         PURCHASE_REASONS.bookDuplicate,
         "Book numbers are used by another purchase or an existing book",
       );
+    }
+    const scatteredProblem = await this.scatteredProblemOf(reader, {
+      submissionId: submission._id,
+      dealerId: purchaseHeaderOf(record).dealerId,
+      lines: lines.filter((line) => !receivedRowIds.has(line.rowId)),
+      games,
+    });
+    if (scatteredProblem !== null) {
+      return scatteredProblem;
     }
     const headerProblem = await this.headerProblemOf(
       operator,
@@ -488,6 +508,21 @@ export class PurchaseRules {
           "Purchase has discontinued games",
         );
       }
+      const isRateValid =
+        Number.isInteger(line.rate) && line.rate >= 0 && line.rate <= 100;
+      if (line.mode === PURCHASE_MODE.scattered) {
+        if (
+          line.bookNo === null ||
+          !isRateValid ||
+          scatteredLineProblemOf(line, game) !== null
+        ) {
+          return block(
+            PURCHASE_REASONS.lineInvalid,
+            `Line ${line.rowId} does not match its game`,
+          );
+        }
+        continue;
+      }
       const isValid =
         line.bookNo !== null &&
         Number.isInteger(line.lastTicketNo) &&
@@ -495,9 +530,7 @@ export class PurchaseRules {
         line.lastTicketNo <= LAST_TICKET_NO_MAX &&
         line.tickets === game.ticketsPerBook &&
         line.bookPrice === game.bookPrice &&
-        Number.isInteger(line.rate) &&
-        line.rate >= 0 &&
-        line.rate <= 100;
+        isRateValid;
       if (!isValid) {
         return block(
           PURCHASE_REASONS.lineInvalid,
@@ -508,11 +541,14 @@ export class PurchaseRules {
     return null;
   }
 
-  /** 已點收的列:還在、而且遊戲 / 本號 / 最後張號 / 批購金額率 / 成本和點收時建的本相同。 */
+  /**
+   * 已點收的列:還在、而且遊戲 / 本號 / 最後張號 / 批購金額率 / 成本和點收時建的本相同。零散列的本可能是
+   * 別張進貨單先建的(快照是第一批),改和這張單自己的點收紀錄比(張號、率、金額;H-2)。
+   */
   private async receivedRowsChanged(
     reader: OperatorContext,
     lines: readonly PurchaseLineValue[],
-    received: readonly { rowId: string; bookId: Types.ObjectId }[],
+    received: readonly ReceivedRowFacts[],
   ): Promise<boolean> {
     if (received.length === 0) {
       return false;
@@ -527,11 +563,25 @@ export class PurchaseRules {
     return received.some((receipt) => {
       const line = lineOf.get(receipt.rowId);
       const book = bookOf.get(String(receipt.bookId));
-      return (
+      if (
         line === undefined ||
         book === undefined ||
         String(book.gameId) !== line.gameId ||
-        book.bookNo !== line.bookNo ||
+        book.bookNo !== line.bookNo
+      ) {
+        return true;
+      }
+      const ticketNos = receipt.ticketNos ?? [];
+      if (ticketNos.length > 0) {
+        return (
+          line.mode !== PURCHASE_MODE.scattered ||
+          line.ticketNos.join(",") !== ticketNos.join(",") ||
+          receipt.rate !== Math.round(line.rate) ||
+          receipt.amount !== Math.round(line.amount)
+        );
+      }
+      return (
+        line.mode !== PURCHASE_MODE.whole ||
         Number(book.lastTicketNo) !== line.lastTicketNo ||
         book.rate !== Math.round(line.rate) ||
         book.cost !== Math.round(line.amount)
@@ -542,10 +592,12 @@ export class PurchaseRules {
   /**
    * 有已點收的本時,單頭的批購甲類與批購日期要和點收時寫在本上的進貨快照相同(`purchaseDealerId`、
    * `purchasedAt`):本上的快照只在建本時寫一次,退回後改了單頭兩邊會對不上(2026-12 客戶回饋:
-   * 進貨的本不開放改批購甲類,以進貨單為準)。
+   * 進貨的本不開放改批購甲類,以進貨單為準)。零散本的快照是第一批:別張單先建的本只比甲類
+   * (同一本要同一位甲類),批購日期以那張單為準、不比。
    */
   private async receivedHeaderChanged(
     reader: OperatorContext,
+    submissionId: Types.ObjectId,
     header: ReturnType<typeof purchaseHeaderOf>,
     bookIds: readonly Types.ObjectId[],
   ): Promise<boolean> {
@@ -555,7 +607,7 @@ export class PurchaseRules {
     const books = await this.books.findMany(
       reader,
       { _id: { $in: [...bookIds] } },
-      { select: "purchaseDealerId purchasedAt" },
+      { select: "purchaseDealerId purchasedAt purchaseSubmissionId" },
     );
     const dealerId = header.dealerId ?? null;
     const dateMs = header.purchaseDate?.getTime() ?? null;
@@ -564,7 +616,8 @@ export class PurchaseRules {
         (book.purchaseDealerId === null
           ? null
           : String(book.purchaseDealerId)) !== dealerId ||
-        (book.purchasedAt?.getTime() ?? null) !== dateMs,
+        (book.purchaseSubmissionId?.equals(submissionId) === true &&
+          (book.purchasedAt?.getTime() ?? null) !== dateMs),
     );
   }
 
@@ -621,6 +674,155 @@ export class PurchaseRules {
         wanted.has(bookKeyOf(code, line.bookNo))
       );
     });
+  }
+
+  /**
+   * 零散列(還沒點收的)送出前的三種擋下(2026-12 客戶回饋 P8;Figma PU-05-3,畫面在加列時先擋一次):
+   *
+   * - 這本已整本在系統裡(本存在、沒有未進貨的張;作廢撤銷的本也算)→ `PURCHASE_SCATTERED_WHOLE_EXISTS`
+   * - 張號和系統裡已進貨的張重疊,或和其他有效進貨單同一本的列重疊(整本列算全部重疊)→ `PURCHASE_SCATTERED_OVERLAP`
+   * - 這本之前由別位甲類進貨(本上的快照 / 其他有效進貨單)→ `PURCHASE_SCATTERED_DEALER_MISMATCH`
+   */
+  private async scatteredProblemOf(
+    reader: OperatorContext,
+    input: {
+      submissionId: Types.ObjectId;
+      dealerId: string | null;
+      lines: readonly PurchaseLineValue[];
+      games: ReadonlyMap<string, PurchaseGameFacts>;
+    },
+  ): Promise<FormGuardResult> {
+    const wanted = new Map<string, PurchaseLineValue[]>();
+    for (const line of input.lines) {
+      const code = input.games.get(line.gameId)?.gameCode;
+      if (
+        line.mode === PURCHASE_MODE.scattered &&
+        code !== undefined &&
+        line.bookNo !== null
+      ) {
+        const key = bookKeyOf(code, line.bookNo);
+        wanted.set(key, [...(wanted.get(key) ?? []), line]);
+      }
+    }
+    if (wanted.size === 0) {
+      return null;
+    }
+    const existing = await this.existingScatteredProblemOf(
+      reader,
+      wanted,
+      input.dealerId,
+    );
+    return (
+      existing ??
+      (await this.otherPurchasesScatteredProblemOf(reader, wanted, input))
+    );
+  }
+
+  /** 零散列對系統裡已有的本:整本已在系統、張號重疊、甲類不同。 */
+  private async existingScatteredProblemOf(
+    reader: OperatorContext,
+    wanted: ReadonlyMap<string, readonly PurchaseLineValue[]>,
+    dealerId: string | null,
+  ): Promise<FormGuardResult> {
+    const books = await this.books.findMany(
+      reader,
+      { bookKey: { $in: [...wanted.keys()] } },
+      { select: "_id bookKey status purchaseDealerId ticketCounts" },
+    );
+    for (const book of books) {
+      if (book.status === "revoked" || !isScatteredBook(book.ticketCounts)) {
+        return block(
+          PURCHASE_REASONS.scatteredWholeExists,
+          `Book ${book.bookKey} is already in the system as a whole book`,
+        );
+      }
+      const bookDealer =
+        book.purchaseDealerId === null ? null : String(book.purchaseDealerId);
+      if (bookDealer !== dealerId) {
+        return block(
+          PURCHASE_REASONS.scatteredDealerMismatch,
+          `Book ${book.bookKey} was purchased from another dealer`,
+        );
+      }
+      const ticketNos = (wanted.get(book.bookKey) ?? []).flatMap(
+        (line) => line.ticketNos,
+      );
+      const taken = await this.tickets.findOne(
+        reader,
+        {
+          bookId: book._id,
+          ticketNo: { $in: ticketNos },
+          status: { $ne: TICKET_STATUS.notPurchased },
+        },
+        { select: "_id" },
+      );
+      if (taken !== null) {
+        return block(
+          PURCHASE_REASONS.scatteredOverlap,
+          `Tickets of book ${book.bookKey} are already purchased`,
+        );
+      }
+    }
+    return null;
+  }
+
+  /** 零散列對其他有效進貨單同一本的列:整本列或張號重疊 → 重疊;甲類不同 → 擋下。 */
+  private async otherPurchasesScatteredProblemOf(
+    reader: OperatorContext,
+    wanted: ReadonlyMap<string, readonly PurchaseLineValue[]>,
+    input: {
+      submissionId: Types.ObjectId;
+      dealerId: string | null;
+      games: ReadonlyMap<string, PurchaseGameFacts>;
+    },
+  ): Promise<FormGuardResult> {
+    const bookNos = [...wanted.keys()].map((key) =>
+      key.slice(key.indexOf("-") + 1),
+    );
+    const others = await this.submissions.findMany(
+      reader,
+      {
+        _id: { $ne: input.submissionId },
+        moduleKey: PURCHASE_MODULE_KEY,
+        formKey: PURCHASE_FORM_KEY,
+        status: { $in: [...PURCHASE_LIVE_STATUSES] },
+        "values.lines.book_no": { $in: bookNos },
+      },
+      { select: "values" },
+    );
+    for (const other of others) {
+      const values = other.values as Record<string, unknown>;
+      const otherLines = purchaseLinesOf(values);
+      const otherGames = await this.gamesOf(reader, otherLines);
+      const otherDealer = purchaseHeaderOf(values).dealerId;
+      for (const line of otherLines) {
+        const code = otherGames.get(line.gameId)?.gameCode;
+        const mine =
+          code === undefined || line.bookNo === null
+            ? undefined
+            : wanted.get(bookKeyOf(code, line.bookNo));
+        if (mine === undefined) {
+          continue;
+        }
+        const theirs = new Set(line.ticketNos);
+        const overlaps =
+          line.mode === PURCHASE_MODE.whole ||
+          mine.some((row) => row.ticketNos.some((no) => theirs.has(no)));
+        if (overlaps) {
+          return block(
+            PURCHASE_REASONS.scatteredOverlap,
+            "Tickets are on another purchase",
+          );
+        }
+        if (otherDealer !== input.dealerId) {
+          return block(
+            PURCHASE_REASONS.scatteredDealerMismatch,
+            "The book is on another purchase from another dealer",
+          );
+        }
+      }
+    }
+    return null;
   }
 
   private async headerProblemOf(

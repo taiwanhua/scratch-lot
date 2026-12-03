@@ -13,6 +13,12 @@ export const PURCHASE_REASONS = {
   gameDiscontinued: "PURCHASE_GAME_DISCONTINUED",
   /** 本號和這張單的其他列、其他有效進貨單或既有的本重複:送出擋下 */
   bookDuplicate: "PURCHASE_BOOK_DUPLICATE",
+  /** 零散列:這本已經整本在系統裡(沒有未進貨的張),不能再零散進貨:送出擋下 */
+  scatteredWholeExists: "PURCHASE_SCATTERED_WHOLE_EXISTS",
+  /** 零散列:張號和系統裡已進貨的張、或其他有效進貨單的零散列重疊:送出擋下 */
+  scatteredOverlap: "PURCHASE_SCATTERED_OVERLAP",
+  /** 零散列:這本之前由別位甲類進貨(同一本要同一位批購甲類):送出擋下 */
+  scatteredDealerMismatch: "PURCHASE_SCATTERED_DEALER_MISMATCH",
   /** 已點收的列被改或刪(rowId 比對):送出擋下 */
   receivedRowChanged: "PURCHASE_RECEIVED_ROW_CHANGED",
   /** 有已點收的本時改了批購甲類或批購日期(本上的進貨快照會和單據對不上) */

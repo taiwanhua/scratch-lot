@@ -5,12 +5,15 @@ import {
   type PurchaseLineValue,
   duplicateBookKeysOf,
   groupPurchaseLines,
+  isContiguousTicketNos,
   matchReceiveScan,
   purchaseAmountOf,
   purchaseHeaderOf,
   purchaseLinesOf,
   purchasePayableOf,
   receivingSummaryOf,
+  scatteredLineProblemOf,
+  scatteredTicketNosText,
 } from "./purchase";
 
 function row(
@@ -41,8 +44,10 @@ function line(
   return {
     rowId,
     gameId: "g1",
+    mode: "whole",
     bookNo: "0056527",
     lastTicketNo: 100,
+    ticketNos: [],
     tickets: 100,
     bookPrice: 20_000,
     rate: 92,
@@ -280,5 +285,142 @@ describe("點收進度與「這一次」(規格 8.2 情境表)", () => {
     const summary = receivingSummaryOf(lines, all, new Set(["r9", "r10"]));
     expect(summary.thisTime.map((item) => item.rowId)).toEqual(["r9", "r10"]);
     expect(summary.notArrived).toEqual([]);
+  });
+});
+
+const scattered = (
+  rowId: string,
+  ticketNos: string[],
+  overrides: Partial<PurchaseLineValue> = {},
+): PurchaseLineValue =>
+  line(rowId, {
+    mode: "scattered",
+    ticketNos,
+    lastTicketNo: Number(ticketNos.at(-1)),
+    tickets: ticketNos.length,
+    bookPrice: 200 * ticketNos.length,
+    amount: purchaseAmountOf(200 * ticketNos.length, 92),
+    ...overrides,
+  });
+const range = (from: number, to: number): string[] =>
+  Array.from({ length: to - from + 1 }, (_, index) =>
+    String(from + index).padStart(3, "0"),
+  );
+
+describe("零散進貨(整本 / 零散兩種列)", () => {
+  it("存值:mode 零散 + 張號區段 → 張號;舊版次沒有 mode = 整本", () => {
+    const [scatteredLine, wholeLine] = purchaseLinesOf({
+      [K.lines]: [
+        row("r1", {
+          [K.mode]: "scattered",
+          [K.ticketNos]: "061-063",
+          [K.lastTicketNo]: 63,
+          [K.tickets]: 3,
+          [K.bookPrice]: 600,
+        }),
+        row("r2", { [K.bookNo]: "056528" }),
+      ],
+    });
+    expect(scatteredLine).toMatchObject({
+      mode: "scattered",
+      ticketNos: ["061", "062", "063"],
+    });
+    expect(wholeLine).toMatchObject({ mode: "whole", ticketNos: [] });
+  });
+
+  it("零散列和遊戲相符:連號一段、張數、面額 × 張數、最後張號", () => {
+    const ok = scattered("r1", range(61, 100));
+    expect(scatteredLineProblemOf(ok, { unitPrice: 200 })).toBeNull();
+    expect(
+      scatteredLineProblemOf(scattered("r1", ["061", "063"]), {
+        unitPrice: 200,
+      }),
+    ).toBe("not_contiguous");
+    expect(
+      scatteredLineProblemOf({ ...ok, tickets: 39 }, { unitPrice: 200 }),
+    ).toBe("tickets_mismatch");
+    expect(
+      scatteredLineProblemOf({ ...ok, bookPrice: 20_000 }, { unitPrice: 200 }),
+    ).toBe("amount_mismatch");
+    expect(
+      scatteredLineProblemOf({ ...ok, lastTicketNo: 99 }, { unitPrice: 200 }),
+    ).toBe("last_ticket_mismatch");
+    expect(
+      scatteredLineProblemOf({ ...ok, ticketNos: [] }, { unitPrice: 200 }),
+    ).toBe("no_tickets");
+    expect(isContiguousTicketNos(range(1, 5))).toBe(true);
+    expect(scatteredTicketNosText(100, 61)).toBe("061-100");
+    expect(scatteredTicketNosText(71, 71)).toBe("071");
+  });
+
+  it("同一本可以分好幾段零散;張號重疊或和整本同一本 → 重複", () => {
+    expect(
+      duplicateBookKeysOf(
+        [scattered("r1", range(1, 10)), scattered("r2", range(12, 20))],
+        codeOf,
+      ),
+    ).toEqual([]);
+    expect(
+      duplicateBookKeysOf(
+        [scattered("r1", range(1, 10)), scattered("r2", range(10, 20))],
+        codeOf,
+      ),
+    ).toEqual(["5164-0056527"]);
+    expect(
+      duplicateBookKeysOf([line("r1"), scattered("r2", range(1, 3))], codeOf),
+    ).toEqual(["5164-0056527"]);
+  });
+
+  it("點收零散列:刷頭尾兩張(先刷哪端都可以);只刷一端 = 等另一端;刷到中間或不在這段 → 擋下", () => {
+    const lines = [
+      scattered("r1", range(61, 100)),
+      scattered("r2", ["071"], { bookNo: "0056528" }),
+    ];
+    expect(
+      matchReceiveScan(lines, new Set(), "0056527100", codeOf),
+    ).toMatchObject({ kind: "scattered_end", ticketNo: 100, otherEnd: 61 });
+    expect(
+      matchReceiveScan(
+        lines,
+        new Set(),
+        "0056527061",
+        codeOf,
+        null,
+        "0056527100",
+      ),
+    ).toEqual({ kind: "match", row: lines[0] });
+    expect(matchReceiveScan(lines, new Set(), "0056527080", codeOf)).toEqual({
+      kind: "scattered_not_end",
+      row: lines[0],
+    });
+    expect(matchReceiveScan(lines, new Set(), "0056527020", codeOf)).toEqual({
+      kind: "last_ticket_mismatch",
+      row: lines[0],
+    });
+    // 只有一張的段:刷那一張就完成
+    expect(matchReceiveScan(lines, new Set(), "0056528071", codeOf)).toEqual({
+      kind: "match",
+      row: lines[1],
+    });
+    expect(
+      matchReceiveScan(lines, new Set(["r1"]), "0056527100", codeOf),
+    ).toEqual({ kind: "already_received", row: lines[0] });
+  });
+
+  it("點收進度整本、零散分開:整本 X / M、零散 Y 張", () => {
+    const lines = [
+      line("r1"),
+      line("r2", { bookNo: "0056528" }),
+      scattered("r3", range(61, 100), { bookNo: "0056529" }),
+    ];
+    const summary = receivingSummaryOf(lines, new Set(["r1", "r3"]), new Set());
+    expect(summary).toMatchObject({
+      receivedCount: 2,
+      totalCount: 3,
+      wholeReceivedCount: 1,
+      wholeTotalCount: 2,
+      scatteredReceivedTickets: 40,
+      scatteredTotalTickets: 40,
+    });
   });
 });
