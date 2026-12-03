@@ -124,6 +124,74 @@ export class LotteryPurchaseOptionsModel {
   /** 進貨分店每個販售中遊戲的預計要給本數 / 已給 / 在途。 */
   @Field(() => [LotteryPurchaseAllocationModel])
   allocations!: LotteryPurchaseAllocationModel[];
+
+  /**
+   * 能不能加零散列(r6 起才有進貨方式與張號欄):編輯中的單綁的版次沒有這兩欄(r5 以前的草稿 / 退回單,
+   * 表單引擎不升級有流程的單)→ false,畫面只給整本;新增 = 表單現在的版次。
+   */
+  @Field(() => Boolean)
+  scatteredAllowed!: boolean;
+}
+
+/** 零散列的一個問題(新增頁加列時查;Figma PU-05-3)。 */
+@ObjectType("LotteryPurchaseScatteredProblem")
+export class LotteryPurchaseScatteredProblemModel {
+  @Field(() => String)
+  rowId!: string;
+
+  /** `whole_exists` 整本已在系統 / `overlap` 張號重疊 / `dealer_mismatch` 之前由別位甲類進貨。 */
+  @Field(() => String)
+  kind!: string;
+
+  /** 重疊的張號。 */
+  @Field(() => [String])
+  ticketNos!: string[];
+
+  /** 重疊的其他有效進貨單單號。 */
+  @Field(() => [String])
+  serialNos!: string[];
+
+  /** 整本已在系統:這本的所在分店名稱。 */
+  @Field(() => String, { nullable: true })
+  storeName!: string | null;
+
+  /** 甲類不同:這本之前的批購甲類名稱。 */
+  @Field(() => String, { nullable: true })
+  dealerName!: string | null;
+}
+
+@InputType()
+export class LotteryPurchaseScatteredLineInput {
+  @Field(() => String)
+  rowId!: string;
+
+  @Field(() => ID)
+  gameId!: string;
+
+  /** 6 或 7 位本號。 */
+  @Field(() => String)
+  bookNo!: string;
+
+  /** 這段的張號(三位數字串)。 */
+  @Field(() => [String])
+  ticketNos!: string[];
+}
+
+@InputType()
+export class LotteryPurchaseScatteredChecksInput {
+  @Field(() => ID)
+  orgId!: string;
+
+  /** 編輯中的那張(不和自己比);新增 = 缺席。 */
+  @Field(() => ID, { nullable: true })
+  submissionId?: string | null;
+
+  /** 單頭的批購甲類;還沒選 = 缺席(甲類不同就一律擋)。 */
+  @Field(() => ID, { nullable: true })
+  dealerId?: string | null;
+
+  @Field(() => [LotteryPurchaseScatteredLineInput])
+  lines!: LotteryPurchaseScatteredLineInput[];
 }
 
 /** 點收區塊的一本(明細一列)。 */

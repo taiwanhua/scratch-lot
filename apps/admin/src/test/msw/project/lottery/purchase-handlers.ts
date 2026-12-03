@@ -5,6 +5,7 @@ import type {
   LotteryDealerPurchasesQuery,
   LotteryPurchaseProgressQueryVariables,
   LotteryPurchaseReceivingFieldsFragment,
+  LotteryPurchaseScatteredChecksQueryVariables,
   ReceiveLotteryPurchaseBookMutationVariables,
 } from "@repo/graphql";
 
@@ -23,6 +24,9 @@ import {
  * [通知總部更正]、列表的點收進度與結算、甲類的批購紀錄。進貨單本身走表單執行端的 world(`purchaseFormWorld`)。
  */
 export const WRONG_STORE_CODE = "5201-1-060116-100-0-6";
+
+/** 零散進貨加列時先查:這一本整本已在系統(中山店);其他本都可以進。 */
+export const SCATTERED_WHOLE_EXISTS_BOOK = "0056600";
 
 export interface PurchaseWorld {
   handlers: Parameters<typeof server.use>;
@@ -162,6 +166,25 @@ export const purchaseWorld = ({
           data: { lotteryPurchaseOptions: purchaseOptions() },
         }),
       ),
+      api.query("LotteryPurchaseScatteredChecks", ({ variables }) => {
+        const { input } =
+          variables as LotteryPurchaseScatteredChecksQueryVariables;
+        return HttpResponse.json({
+          data: {
+            lotteryPurchaseScatteredChecks: input.lines
+              .filter((line) => line.bookNo === SCATTERED_WHOLE_EXISTS_BOOK)
+              .map((line) => ({
+                __typename: "LotteryPurchaseScatteredProblem" as const,
+                rowId: line.rowId,
+                kind: "whole_exists",
+                ticketNos: [],
+                serialNos: [],
+                storeName: "中山店",
+                dealerName: null,
+              })),
+          },
+        });
+      }),
       api.query("LotteryPurchaseReceiving", () =>
         HttpResponse.json({ data: { lotteryPurchaseReceiving: receiving } }),
       ),

@@ -7,6 +7,8 @@ import {
   PURCHASE_FORM_KEY,
   PURCHASE_MODE,
   PURCHASE_MODULE_KEY,
+  type PurchaseLineValue,
+  normalizeBookNo,
   purchaseHeaderOf,
   purchaseLinesOf,
 } from "@repo/domain/project/lottery";
@@ -14,6 +16,8 @@ import { GAME_STATUS } from "@repo/domain/project/lottery-master-data";
 
 import {
   FormSubmissionsRepository,
+  FormVersionsRepository,
+  FormsRepository,
   OrgsRepository,
 } from "../../../database/database.module";
 import {
@@ -43,9 +47,15 @@ import type {
   LotteryPurchaseOptionsModel,
   LotteryPurchaseProgressModel,
   LotteryPurchaseRequisitionModel,
+  LotteryPurchaseScatteredChecksInput,
+  LotteryPurchaseScatteredProblemModel,
 } from "./models/purchase.model";
 import { notFoundError } from "./purchase-error";
-import { PURCHASE_LIVE_STATUSES, toObjectId } from "./purchase-rules.service";
+import {
+  PURCHASE_LIVE_STATUSES,
+  PurchaseRules,
+  toObjectId,
+} from "./purchase-rules.service";
 
 const DEALER_CONTACT = "lottery_dealer_lottery_dealer_contact";
 
@@ -86,6 +96,9 @@ export class PurchaseQueryService {
     private readonly settlement: SettlementService,
     private readonly ledger: SettlementLedger,
     private readonly allocations: LotteryAllocationsService,
+    private readonly forms: FormsRepository,
+    private readonly formVersions: FormVersionsRepository,
+    private readonly rules: PurchaseRules,
   ) {}
 
   async optionsOf(
@@ -142,6 +155,7 @@ export class PurchaseQueryService {
       ),
       accounts,
       requisitions,
+      scatteredAllowed: await this.scatteredAllowedOf(operator, editingId),
       games: games
         .map((game) => ({
           id: String(game._id),
@@ -156,6 +170,137 @@ export class PurchaseQueryService {
           left.gameCode.localeCompare(right.gameCode, "zh-Hant"),
         ),
     };
+  }
+
+  /**
+   * 能不能加零散列:編輯中的單綁的版次(新增 = 表單現在的版次)的明細有「進貨方式」欄(r6 起)。
+   * 有流程的受管表單,草稿與退回單一直綁原本的版次(L-5),r5 以前的單沒有這欄、存了也會被丟掉。
+   */
+  private async scatteredAllowedOf(
+    operator: OperatorContext,
+    editingId: Types.ObjectId | null,
+  ): Promise<boolean> {
+    const editing =
+      editingId === null
+        ? null
+        : await this.submissions.findOne(
+            await tenantBoundaryContext(
+              this.orgs,
+              null,
+              tenantOfOperator(operator)?.tenantId ?? null,
+            ),
+            { _id: editingId },
+            { select: "version" },
+          );
+    const form =
+      editing === null
+        ? await this.forms.findOne(
+            operator,
+            { key: PURCHASE_FORM_KEY },
+            { select: "currentVersion" },
+          )
+        : null;
+    const version = editing?.version ?? form?.currentVersion ?? null;
+    if (version === null) {
+      return false;
+    }
+    const definition = await this.formVersions.findOne(
+      operator,
+      { formKey: PURCHASE_FORM_KEY, version },
+      { select: "fields" },
+    );
+    const lines = definition?.fields.find(
+      (field) => field.key === PURCHASE_FIELD_KEYS.lines,
+    );
+    return (
+      lines?.columns?.some(
+        (column) => column.key === PURCHASE_FIELD_KEYS.mode,
+      ) ?? false
+    );
+  }
+
+  /**
+   * 新增頁加零散列時先查(Figma PU-05-3):整本已在系統、張號重疊(帶重疊的張號與單號)、之前由別位甲類進貨。
+   * 規則同送出前(`PurchaseRules.scatteredProblemsOf`);以租戶邊界讀(反查),只回名稱。
+   */
+  async scatteredChecksOf(
+    operator: OperatorContext,
+    input: LotteryPurchaseScatteredChecksInput,
+    editingId: Types.ObjectId | null,
+  ): Promise<LotteryPurchaseScatteredProblemModel[]> {
+    const tenantId = tenantOfOperator(operator)?.tenantId ?? null;
+    const orgId = toObjectId(input.orgId);
+    if (tenantId === null || orgId === null || !isOrgVisible(operator, orgId)) {
+      throw notFoundError("分店不存在");
+    }
+    const lines = input.lines.flatMap((line): PurchaseLineValue[] => {
+      const bookNo = normalizeBookNo(line.bookNo);
+      const last = line.ticketNos.at(-1);
+      return bookNo === null || last === undefined
+        ? []
+        : [
+            {
+              rowId: line.rowId,
+              gameId: line.gameId,
+              mode: PURCHASE_MODE.scattered,
+              bookNo,
+              lastTicketNo: Number(last),
+              ticketNos: [...line.ticketNos],
+              tickets: line.ticketNos.length,
+              bookPrice: 0,
+              rate: 0,
+              amount: 0,
+            },
+          ];
+    });
+    const reader = await tenantBoundaryContext(this.orgs, null, tenantId);
+    const problems = await this.rules.scatteredProblemsOf(reader, {
+      submissionId: editingId,
+      dealerId: input.dealerId ?? null,
+      lines,
+      games: await this.rules.gamesOf(reader, lines),
+    });
+    const orgIds = problems.flatMap((problem) =>
+      problem.orgId === null ? [] : [problem.orgId],
+    );
+    const dealerIds = problems.flatMap((problem) => {
+      const id = toObjectId(problem.dealerId);
+      return id === null ? [] : [id];
+    });
+    const [orgs, dealers] = await Promise.all([
+      orgIds.length === 0
+        ? Promise.resolve([])
+        : this.orgs.findMany(
+            reader,
+            { _id: { $in: orgIds } },
+            { select: "name" },
+          ),
+      dealerIds.length === 0
+        ? Promise.resolve([])
+        : this.dealers.findMany(
+            reader,
+            { _id: { $in: dealerIds } },
+            { select: "name" },
+          ),
+    ]);
+    const orgName = new Map(orgs.map((org) => [String(org._id), org.name]));
+    const dealerName = new Map(
+      dealers.map((dealer) => [String(dealer._id), dealer.name]),
+    );
+    return problems.map((problem) => ({
+      rowId: problem.rowId,
+      kind: problem.kind,
+      ticketNos: problem.ticketNos,
+      serialNos: problem.serialNos,
+      storeName:
+        problem.orgId === null
+          ? null
+          : (orgName.get(String(problem.orgId)) ?? null),
+      dealerName:
+        problem.dealerId === null
+          ? null
+          : (dealerName.get(problem.dealerId) ?? null),
+    }));
   }
 
   async progressOf(

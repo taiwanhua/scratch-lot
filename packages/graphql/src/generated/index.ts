@@ -3175,6 +3175,7 @@ export type LotteryPurchaseOptions = {
   dealers: Array<LotteryPurchaseOption>;
   games: Array<LotteryPurchaseGame>;
   requisitions: Array<LotteryPurchaseRequisition>;
+  scatteredAllowed: Scalars['Boolean']['output'];
   trustees: Array<LotteryPurchaseTrustee>;
 };
 
@@ -3254,6 +3255,30 @@ export type LotteryPurchaseRequisitionLine = {
   __typename?: 'LotteryPurchaseRequisitionLine';
   books: Scalars['Int']['output'];
   gameId: Scalars['ID']['output'];
+};
+
+export type LotteryPurchaseScatteredChecksInput = {
+  dealerId?: InputMaybe<Scalars['ID']['input']>;
+  lines: Array<LotteryPurchaseScatteredLineInput>;
+  orgId: Scalars['ID']['input'];
+  submissionId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+export type LotteryPurchaseScatteredLineInput = {
+  bookNo: Scalars['String']['input'];
+  gameId: Scalars['ID']['input'];
+  rowId: Scalars['String']['input'];
+  ticketNos: Array<Scalars['String']['input']>;
+};
+
+export type LotteryPurchaseScatteredProblem = {
+  __typename?: 'LotteryPurchaseScatteredProblem';
+  dealerName?: Maybe<Scalars['String']['output']>;
+  kind: Scalars['String']['output'];
+  rowId: Scalars['String']['output'];
+  serialNos: Array<Scalars['String']['output']>;
+  storeName?: Maybe<Scalars['String']['output']>;
+  ticketNos: Array<Scalars['String']['output']>;
 };
 
 export type LotteryPurchaseTrustee = {
@@ -7033,6 +7058,7 @@ export type Query = {
   lotteryPurchaseReceiving: LotteryPurchaseReceiving;
   lotteryPurchaseRedemptionRecords: Array<LotteryRedemption>;
   lotteryPurchaseRedemptions: LotteryPurchaseRedemptionsPayload;
+  lotteryPurchaseScatteredChecks: Array<LotteryPurchaseScatteredProblem>;
   lotteryReceiptLinks: LotteryReceiptLinks;
   lotteryRecentRedemptions: Array<LotteryRedemption>;
   lotteryRedemption: LotteryRedemptionPayload;
@@ -7496,6 +7522,11 @@ export type QueryLotteryPurchaseRedemptionRecordsArgs = {
 export type QueryLotteryPurchaseRedemptionsArgs = {
   orgId: Scalars['ID']['input'];
   submissionId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+
+export type QueryLotteryPurchaseScatteredChecksArgs = {
+  input: LotteryPurchaseScatteredChecksInput;
 };
 
 
@@ -12371,7 +12402,14 @@ export type LotteryPurchaseOptionsQueryVariables = Exact<{
 }>;
 
 
-export type LotteryPurchaseOptionsQuery = { __typename?: 'Query', lotteryPurchaseOptions: { __typename?: 'LotteryPurchaseOptions', dealers: Array<{ __typename?: 'LotteryPurchaseOption', id: string, label: string }>, trustees: Array<{ __typename?: 'LotteryPurchaseTrustee', dealerId: string, id: string, label: string }>, accounts: Array<{ __typename?: 'LotteryPurchaseOption', id: string, label: string }>, requisitions: Array<{ __typename?: 'LotteryPurchaseRequisition', id: string, serialNo?: string | null, lines: Array<{ __typename?: 'LotteryPurchaseRequisitionLine', gameId: string, books: number }> }>, games: Array<{ __typename?: 'LotteryPurchaseGame', id: string, gameCode: string, name: string, unitPrice: number, ticketsPerBook: number, bookPrice: number, defaultRate: number }>, allocations: Array<{ __typename?: 'LotteryPurchaseAllocation', gameId: string, plannedBooks?: number | null, givenBooks: number, inTransitBooks: number }> } };
+export type LotteryPurchaseOptionsQuery = { __typename?: 'Query', lotteryPurchaseOptions: { __typename?: 'LotteryPurchaseOptions', scatteredAllowed: boolean, dealers: Array<{ __typename?: 'LotteryPurchaseOption', id: string, label: string }>, trustees: Array<{ __typename?: 'LotteryPurchaseTrustee', dealerId: string, id: string, label: string }>, accounts: Array<{ __typename?: 'LotteryPurchaseOption', id: string, label: string }>, requisitions: Array<{ __typename?: 'LotteryPurchaseRequisition', id: string, serialNo?: string | null, lines: Array<{ __typename?: 'LotteryPurchaseRequisitionLine', gameId: string, books: number }> }>, games: Array<{ __typename?: 'LotteryPurchaseGame', id: string, gameCode: string, name: string, unitPrice: number, ticketsPerBook: number, bookPrice: number, defaultRate: number }>, allocations: Array<{ __typename?: 'LotteryPurchaseAllocation', gameId: string, plannedBooks?: number | null, givenBooks: number, inTransitBooks: number }> } };
+
+export type LotteryPurchaseScatteredChecksQueryVariables = Exact<{
+  input: LotteryPurchaseScatteredChecksInput;
+}>;
+
+
+export type LotteryPurchaseScatteredChecksQuery = { __typename?: 'Query', lotteryPurchaseScatteredChecks: Array<{ __typename?: 'LotteryPurchaseScatteredProblem', rowId: string, kind: string, ticketNos: Array<string>, serialNos: Array<string>, storeName?: string | null, dealerName?: string | null }> };
 
 export type LotteryPurchaseReceivingQueryVariables = Exact<{
   submissionId: Scalars['ID']['input'];
@@ -25364,6 +25402,7 @@ export const LotteryPurchaseOptionsDocument = `
       givenBooks
       inTransitBooks
     }
+    scatteredAllowed
   }
 }
     `;
@@ -25390,6 +25429,42 @@ useLotteryPurchaseOptionsQuery.getKey = (variables: LotteryPurchaseOptionsQueryV
 
 
 useLotteryPurchaseOptionsQuery.fetcher = (client: GraphQLClient, variables: LotteryPurchaseOptionsQueryVariables, headers?: RequestInit['headers']) => fetcher<LotteryPurchaseOptionsQuery, LotteryPurchaseOptionsQueryVariables>(client, LotteryPurchaseOptionsDocument, variables, headers);
+
+export const LotteryPurchaseScatteredChecksDocument = `
+    query LotteryPurchaseScatteredChecks($input: LotteryPurchaseScatteredChecksInput!) {
+  lotteryPurchaseScatteredChecks(input: $input) {
+    rowId
+    kind
+    ticketNos
+    serialNos
+    storeName
+    dealerName
+  }
+}
+    `;
+
+export const useLotteryPurchaseScatteredChecksQuery = <
+      TData = LotteryPurchaseScatteredChecksQuery,
+      TError = unknown
+    >(
+      client: GraphQLClient,
+      variables: LotteryPurchaseScatteredChecksQueryVariables,
+      options?: Omit<UseQueryOptions<LotteryPurchaseScatteredChecksQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<LotteryPurchaseScatteredChecksQuery, TError, TData>['queryKey'] },
+      headers?: RequestInit['headers']
+    ) => {
+    
+    return useQuery<LotteryPurchaseScatteredChecksQuery, TError, TData>(
+      {
+    queryKey: ['LotteryPurchaseScatteredChecks', variables],
+    queryFn: fetcher<LotteryPurchaseScatteredChecksQuery, LotteryPurchaseScatteredChecksQueryVariables>(client, LotteryPurchaseScatteredChecksDocument, variables, headers),
+    ...options
+  }
+    )};
+
+useLotteryPurchaseScatteredChecksQuery.getKey = (variables: LotteryPurchaseScatteredChecksQueryVariables) => ['LotteryPurchaseScatteredChecks', variables];
+
+
+useLotteryPurchaseScatteredChecksQuery.fetcher = (client: GraphQLClient, variables: LotteryPurchaseScatteredChecksQueryVariables, headers?: RequestInit['headers']) => fetcher<LotteryPurchaseScatteredChecksQuery, LotteryPurchaseScatteredChecksQueryVariables>(client, LotteryPurchaseScatteredChecksDocument, variables, headers);
 
 export const LotteryPurchaseReceivingDocument = `
     query LotteryPurchaseReceiving($submissionId: ID!) {

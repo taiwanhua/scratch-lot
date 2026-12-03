@@ -80,6 +80,21 @@ query LotteryPurchaseOptions($orgId: ID!, $submissionId: ID) {
       givenBooks
       inTransitBooks
     }
+    scatteredAllowed
+  }
+}
+
+# 新增 / 編輯頁加零散列時先查三種擋下(Figma PU-05-3;送出前 api 再驗)
+query LotteryPurchaseScatteredChecks(
+  $input: LotteryPurchaseScatteredChecksInput!
+) {
+  lotteryPurchaseScatteredChecks(input: $input) {
+    rowId
+    kind
+    ticketNos
+    serialNos
+    storeName
+    dealerName
   }
 }
 

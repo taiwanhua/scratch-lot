@@ -2916,6 +2916,7 @@ type LotteryPurchaseOptions {
   dealers: [LotteryPurchaseOption!]!
   games: [LotteryPurchaseGame!]!
   requisitions: [LotteryPurchaseRequisition!]!
+  scatteredAllowed: Boolean!
   trustees: [LotteryPurchaseTrustee!]!
 }
 
@@ -2987,6 +2988,29 @@ type LotteryPurchaseRequisition {
 type LotteryPurchaseRequisitionLine {
   books: Int!
   gameId: ID!
+}
+
+input LotteryPurchaseScatteredChecksInput {
+  dealerId: ID
+  lines: [LotteryPurchaseScatteredLineInput!]!
+  orgId: ID!
+  submissionId: ID
+}
+
+input LotteryPurchaseScatteredLineInput {
+  bookNo: String!
+  gameId: ID!
+  rowId: String!
+  ticketNos: [String!]!
+}
+
+type LotteryPurchaseScatteredProblem {
+  dealerName: String
+  kind: String!
+  rowId: String!
+  serialNos: [String!]!
+  storeName: String
+  ticketNos: [String!]!
 }
 
 type LotteryPurchaseTrustee {
@@ -5565,6 +5589,7 @@ type Query {
   lotteryPurchaseReceiving(submissionId: ID!): LotteryPurchaseReceiving!
   lotteryPurchaseRedemptionRecords(submissionId: ID!): [LotteryRedemption!]!
   lotteryPurchaseRedemptions(orgId: ID!, submissionId: ID): LotteryPurchaseRedemptionsPayload!
+  lotteryPurchaseScatteredChecks(input: LotteryPurchaseScatteredChecksInput!): [LotteryPurchaseScatteredProblem!]!
   lotteryReceiptLinks: LotteryReceiptLinks!
   lotteryRecentRedemptions(shiftId: ID!): [LotteryRedemption!]!
   lotteryRedemption(id: ID!): LotteryRedemptionPayload!

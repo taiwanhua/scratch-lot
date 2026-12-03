@@ -1,14 +1,23 @@
 import type { StoredValues } from "@repo/domain/form";
 import {
   PURCHASE_FIELD_KEYS as K,
+  PURCHASE_MODE,
+  type PurchaseMode,
   displayBookNo,
   parseTicketInput,
   purchaseAmountOf,
   purchaseHeaderOf,
   purchaseLinesOf,
   referenceIdOf,
+  ticketNosText,
 } from "@repo/domain/project/lottery";
 import type { LotteryPurchaseOptionsQuery } from "@repo/graphql";
+
+import {
+  addScatteredEnd,
+  ticketNosOfRow,
+  wholeRowsOf,
+} from "./purchase-scattered";
 
 /**
  * 進貨單新增頁的純函式(規格 8.2;Figma PU-05):刷條碼加一本、依遊戲分組、批購金額率逐本 / 整組改
@@ -27,6 +36,12 @@ export interface ScannedBook {
   lastTicketNo: number;
   /** 批購金額率(整數 %)。 */
   rate: number;
+  /** 進貨方式(r6;2026-12 客戶回饋 P8);沒有 = 整本。 */
+  mode?: PurchaseMode;
+  /** 零散列的張號(三位數字串,由小到大);等另一端時 = 空。 */
+  ticketNos?: string[];
+  /** 零散列只刷了一端:那一張的張號(等另一端;不能存草稿 / 送出)。 */
+  pendingEnd?: number;
   /**
    * 編輯頁鎖住的列(已點收):張數與整本金額照存的,不照遊戲現在的值重算
    * (api 以點收時建的本比對);沒有 = 照遊戲
@@ -43,7 +58,11 @@ export type AddBookResult =
   /** 遊戲代號不是販售中的遊戲 */
   | { kind: "unknown_game"; gameCode: string }
   /** 這張單已經有這本 */
-  | { kind: "duplicate"; bookNo: string };
+  | { kind: "duplicate"; bookNo: string }
+  /** 零散:刷了這段的一端,等另一端(列已加上、標「等另一端」) */
+  | { kind: "waiting"; books: ScannedBook[]; bookNo: string; ticketNo: number }
+  /** 零散:這張和這張單同一本的另一段重疊 */
+  | { kind: "overlap"; bookNo: string };
 
 /**
  * 刷一本(刷這本的最後一張):背面編號帶遊戲代號;正面的碼沒有遊戲代號時用 `fallbackGameId`
@@ -62,6 +81,7 @@ export const addScannedBook = (
   fallbackGameId: string | null,
   newRowId: () => string,
   groupRates: GroupRates = NO_GROUP_RATES,
+  mode: PurchaseMode = PURCHASE_MODE.whole,
 ): AddBookResult => {
   const parsed = parseTicketInput(raw);
   if (parsed === null) {
@@ -77,11 +97,19 @@ export const addScannedBook = (
       ? { kind: "no_game" }
       : { kind: "unknown_game", gameCode };
   }
-  if (
-    books.some(
-      (book) => book.gameId === game.id && book.bookNo === parsed.bookNo,
-    )
-  ) {
+  const sameBook = books.filter(
+    (book) => book.gameId === game.id && book.bookNo === parsed.bookNo,
+  );
+  if (mode === PURCHASE_MODE.scattered) {
+    return addScatteredEnd(books, sameBook, {
+      game,
+      bookNo: parsed.bookNo,
+      ticketNo: Number(parsed.ticketNo),
+      rate: groupRates.get(game.id) ?? game.defaultRate,
+      newRowId,
+    });
+  }
+  if (sameBook.length > 0) {
     return { kind: "duplicate", bookNo: displayBookNo(parsed.bookNo) };
   }
   return {
@@ -182,17 +210,24 @@ export const groupBooks = (
     }
     const rows = books
       .filter((book) => book.gameId === gameId)
-      .map((book) => ({
-        ...book,
-        displayBookNo: displayBookNo(book.bookNo),
-        tickets: book.stored?.tickets ?? game.ticketsPerBook,
-        bookPrice: book.stored?.bookPrice ?? game.bookPrice,
-        amount: purchaseAmountOf(
-          book.stored?.bookPrice ?? game.bookPrice,
-          book.rate,
-        ),
-        isRateEdited: book.rate !== game.defaultRate,
-      }));
+      .map((book) => {
+        // 零散列:張數 = 這段的張數、金額 = 面額 × 張數(等另一端 = 0)
+        const isScattered = book.mode === PURCHASE_MODE.scattered;
+        const tickets =
+          book.stored?.tickets ??
+          (isScattered ? ticketNosOfRow(book).length : game.ticketsPerBook);
+        const bookPrice =
+          book.stored?.bookPrice ??
+          (isScattered ? game.unitPrice * tickets : game.bookPrice);
+        return {
+          ...book,
+          displayBookNo: displayBookNo(book.bookNo),
+          tickets,
+          bookPrice,
+          amount: purchaseAmountOf(bookPrice, book.rate),
+          isRateEdited: book.rate !== game.defaultRate,
+        };
+      });
     return [
       {
         game,
@@ -221,7 +256,11 @@ export const requisitionProgressOf = (
       (sum, group) => sum + (group.requestedBooks ?? 0),
       0,
     ),
-    scanned: requested.reduce((sum, group) => sum + group.rows.length, 0),
+    // 叫貨單叫的是本:只算整本列
+    scanned: requested.reduce(
+      (sum, group) => sum + wholeRowsOf(group.rows).length,
+      0,
+    ),
   };
 };
 
@@ -277,15 +316,23 @@ export const purchaseValuesOf = (
   [K.note]: header.note.trim() === "" ? null : header.note.trim(),
   [K.lines]: [
     ...groups.flatMap((group) =>
-      group.rows.map((row): Record<string, unknown> => ({
-        rowId: row.rowId,
-        [K.game]: { id: group.game.id, label: group.game.name },
-        [K.bookNo]: row.bookNo,
-        [K.lastTicketNo]: row.lastTicketNo,
-        [K.tickets]: row.tickets,
-        [K.bookPrice]: row.bookPrice,
-        [K.rate]: row.rate,
-      })),
+      group.rows
+        .filter((row) => row.pendingEnd === undefined)
+        .map((row): Record<string, unknown> => ({
+          rowId: row.rowId,
+          [K.game]: { id: group.game.id, label: group.game.name },
+          // r6:進貨方式與零散列的張號(r5 以前的版次沒有這兩欄,存了也會被引擎丟掉)
+          [K.mode]: row.mode ?? PURCHASE_MODE.whole,
+          [K.bookNo]: row.bookNo,
+          [K.lastTicketNo]: row.lastTicketNo,
+          [K.ticketNos]:
+            row.mode === PURCHASE_MODE.scattered
+              ? ticketNosText(ticketNosOfRow(row))
+              : null,
+          [K.tickets]: row.tickets,
+          [K.bookPrice]: row.bookPrice,
+          [K.rate]: row.rate,
+        })),
     ),
     ...keptLines.map((line) => ({ ...line })),
   ],
@@ -356,6 +403,8 @@ export const purchaseFormStateOf = (
             bookNo: line.bookNo,
             lastTicketNo: line.lastTicketNo,
             rate: line.rate,
+            mode: line.mode,
+            ticketNos: [...line.ticketNos],
             stored: { tickets: line.tickets, bookPrice: line.bookPrice },
           },
         ],
@@ -415,5 +464,7 @@ export const storedOnlyForLocked = (
           bookNo: book.bookNo,
           lastTicketNo: book.lastTicketNo,
           rate: book.rate,
+          mode: book.mode,
+          ticketNos: book.ticketNos,
         },
   );

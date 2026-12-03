@@ -2939,7 +2939,8 @@
           "invalid": "看不懂這個碼,請刷這本最後一張的背面編號或正面條碼",
           "no_game": "正面條碼沒有遊戲代號,請先選「正面條碼的遊戲」",
           "unknown_game": "遊戲代號 {gameCode} 不是販售中的遊戲",
-          "duplicate": "本號 {bookNo} 已經在這張單上"
+          "duplicate": "本號 {bookNo} 已經在這張單上",
+          "overlap": "本號 {bookNo} 這一張和這張單同一本的另一段重疊"
         },
         "pickBranch": "請先選進貨分店",
         "empty": "還沒刷任何一本:刷這本最後一張的條碼加入",
@@ -2949,7 +2950,9 @@
           "tickets": "張數",
           "bookPrice": "整本金額",
           "rate": "批購金額率",
-          "amount": "批購金額"
+          "amount": "批購金額",
+          "ticketOrSegment": "最後張號 / 張號",
+          "faceAmount": "面額金額"
         },
         "rateOf": "本號 {bookNo} 的批購金額率",
         "groupTitle": "{code} {name} · {price} 元({books} 本)小計 {subtotal}",
@@ -2963,7 +2966,26 @@
         "saveDraft": "存草稿",
         "submit": "送出",
         "draftSaved": "已存草稿",
-        "submitted": "進貨單已送出"
+        "submitted": "進貨單已送出",
+        "groupTitleScattered": "{code} {name} · {price} 元({books} 本 + 零散 {tickets} 張)小計 {subtotal}",
+        "scattered": {
+          "mode": "進貨方式",
+          "modes": {
+            "whole": "整本",
+            "scattered": "零散(不是整本)"
+          },
+          "detail": "零散",
+          "waiting": "等另一端:{bookNo} 已刷 #{ticketNo},刷這段的另一端,或按 [只要這一張]",
+          "keepSingle": "只要這一張",
+          "waitingRow": "已刷 #{ticketNo} · 等另一端",
+          "waitingFooter": "還有 {count} 列在等另一端:刷這段的另一端,或按 [只要這一張]",
+          "problems": {
+            "whole_exists": "{bookNo} 整本已在系統({store}),不能再進",
+            "overlap": "#{ticketNos} 已經進過貨{documents},同一張不能再進,請改刷別的張",
+            "dealer_mismatch": "這本之前由{dealer}進貨,同一本要同一位批購甲類"
+          },
+          "problemsFooter": "有 {count} 列零散不能進,請移除或改刷後再送出"
+        }
       },
       "view": {
         "title": "進貨單",

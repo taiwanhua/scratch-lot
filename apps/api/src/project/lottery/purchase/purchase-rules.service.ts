@@ -91,6 +91,77 @@ interface ReceivedRowFacts {
   amount?: number | null;
 }
 
+/** 零散列送出前的三種擋下(`scatteredProblemsOf`)。 */
+export type ScatteredProblemKind =
+  "whole_exists" | "overlap" | "dealer_mismatch";
+
+/** 一列零散列的問題(新增頁逐列顯示;送出前取第一個擋下)。 */
+export interface ScatteredRowProblem {
+  rowId: string;
+  kind: ScatteredProblemKind;
+  /** 重疊的張號 */
+  ticketNos: string[];
+  /** 重疊的其他有效進貨單單號 */
+  serialNos: string[];
+  /** 整本已在系統:這本的所在分店 */
+  orgId: Types.ObjectId | null;
+  /** 甲類不同:這本之前的批購甲類 */
+  dealerId: string | null;
+}
+
+const SCATTERED_REASONS: Record<ScatteredProblemKind, string> = {
+  whole_exists: PURCHASE_REASONS.scatteredWholeExists,
+  overlap: PURCHASE_REASONS.scatteredOverlap,
+  dealer_mismatch: PURCHASE_REASONS.scatteredDealerMismatch,
+};
+
+function problemOf(
+  row: PurchaseLineValue,
+  kind: ScatteredProblemKind,
+  extra: Partial<Omit<ScatteredRowProblem, "rowId" | "kind">> = {},
+): ScatteredRowProblem {
+  return {
+    rowId: row.rowId,
+    kind,
+    ticketNos: [],
+    serialNos: [],
+    orgId: null,
+    dealerId: null,
+    ...extra,
+  };
+}
+
+/** 其他有效進貨單的單頭(比對零散列用)。 */
+interface OtherPurchaseFacts {
+  dealerId: string | null;
+  serialNos: string[];
+}
+
+/** 零散列對其他有效進貨單同一本的一列:整本列或張號重疊 → 重疊;不重疊而甲類不同 → 甲類不同。 */
+const againstOtherLine = (
+  row: PurchaseLineValue,
+  line: PurchaseLineValue,
+  other: OtherPurchaseFacts,
+  dealerId: string | null,
+): ScatteredRowProblem[] => {
+  const theirs = new Set(line.ticketNos);
+  const hits =
+    line.mode === PURCHASE_MODE.whole
+      ? row.ticketNos
+      : row.ticketNos.filter((no) => theirs.has(no));
+  if (hits.length > 0) {
+    return [
+      problemOf(row, "overlap", {
+        ticketNos: hits,
+        serialNos: other.serialNos,
+      }),
+    ];
+  }
+  return other.dealerId === dealerId
+    ? []
+    : [problemOf(row, "dealer_mismatch", { dealerId: other.dealerId })];
+};
+
 /** 點收紀錄的張號(整本列與舊資料 = 空)。 */
 function receiptTicketNosOf(receipt: ReceivedRowFacts): string[] {
   return receipt.ticketNos ?? [];
@@ -276,14 +347,17 @@ export class PurchaseRules {
         "Book numbers are used by another purchase or an existing book",
       );
     }
-    const scatteredProblem = await this.scatteredProblemOf(reader, {
+    const [scatteredProblem] = await this.scatteredProblemsOf(reader, {
       submissionId: submission._id,
       dealerId: purchaseHeaderOf(record).dealerId,
       lines: lines.filter((line) => !receivedRowIds.has(line.rowId)),
       games,
     });
-    if (scatteredProblem !== null) {
-      return scatteredProblem;
+    if (scatteredProblem !== undefined) {
+      return block(
+        SCATTERED_REASONS[scatteredProblem.kind],
+        `Scattered line ${scatteredProblem.rowId}: ${scatteredProblem.kind}`,
+      );
     }
     const headerProblem = await this.headerProblemOf(
       operator,
@@ -698,21 +772,22 @@ export class PurchaseRules {
   }
 
   /**
-   * 零散列(還沒點收的)送出前的三種擋下(2026-12 客戶回饋 P8;Figma PU-05-3,畫面在加列時先擋一次):
+   * 零散列(還沒點收的)送出前的三種擋下(2026-12 客戶回饋 P8;Figma PU-05-3;新增頁加列時以
+   * `lotteryPurchaseScatteredChecks` 先查一次,送出前再驗),逐列回:
    *
-   * - 這本已整本在系統裡(本存在、沒有未進貨的張;作廢撤銷的本也算)→ `PURCHASE_SCATTERED_WHOLE_EXISTS`
-   * - 張號和系統裡已進貨的張重疊,或和其他有效進貨單同一本的列重疊(整本列算全部重疊)→ `PURCHASE_SCATTERED_OVERLAP`
-   * - 這本之前由別位甲類進貨(本上的快照 / 其他有效進貨單)→ `PURCHASE_SCATTERED_DEALER_MISMATCH`
+   * - `whole_exists`:這本已整本在系統裡(本存在、沒有未進貨的張;作廢撤銷的本也算)→ `PURCHASE_SCATTERED_WHOLE_EXISTS`
+   * - `overlap`:張號和系統裡已進貨的張、或其他有效進貨單同一本的列重疊(整本列算全部重疊)→ `PURCHASE_SCATTERED_OVERLAP`
+   * - `dealer_mismatch`:這本之前由別位甲類進貨(本上的快照 / 其他有效進貨單)→ `PURCHASE_SCATTERED_DEALER_MISMATCH`
    */
-  private async scatteredProblemOf(
+  async scatteredProblemsOf(
     reader: OperatorContext,
     input: {
-      submissionId: Types.ObjectId;
+      submissionId: Types.ObjectId | null;
       dealerId: string | null;
       lines: readonly PurchaseLineValue[];
       games: ReadonlyMap<string, PurchaseGameFacts>;
     },
-  ): Promise<FormGuardResult> {
+  ): Promise<ScatteredRowProblem[]> {
     const wanted = new Map<string, PurchaseLineValue[]>();
     for (const line of input.lines) {
       const code = input.games.get(line.gameId)?.gameCode;
@@ -726,124 +801,130 @@ export class PurchaseRules {
       }
     }
     if (wanted.size === 0) {
-      return null;
+      return [];
     }
-    const existing = await this.existingScatteredProblemOf(
+    const existing = await this.existingScatteredProblemsOf(
       reader,
       wanted,
       input.dealerId,
     );
-    return (
-      existing ??
-      (await this.otherPurchasesScatteredProblemOf(reader, wanted, input))
+    // 整本已在系統的列不再列其他單的重疊(同一件事)
+    const whole = new Set(
+      existing
+        .filter((problem) => problem.kind === "whole_exists")
+        .map((problem) => problem.rowId),
     );
+    const others = await this.otherPurchasesScatteredProblemsOf(
+      reader,
+      wanted,
+      input,
+    );
+    return [
+      ...existing,
+      ...others.filter((problem) => !whole.has(problem.rowId)),
+    ];
   }
 
-  /** 零散列對系統裡已有的本:整本已在系統、張號重疊、甲類不同。 */
-  private async existingScatteredProblemOf(
+  /** 零散列對系統裡已有的本:整本已在系統、甲類不同、張號重疊。 */
+  private async existingScatteredProblemsOf(
     reader: OperatorContext,
     wanted: ReadonlyMap<string, readonly PurchaseLineValue[]>,
     dealerId: string | null,
-  ): Promise<FormGuardResult> {
+  ): Promise<ScatteredRowProblem[]> {
     const books = await this.books.findMany(
       reader,
       { bookKey: { $in: [...wanted.keys()] } },
-      { select: "_id bookKey status purchaseDealerId ticketCounts" },
+      { select: "_id orgId bookKey status purchaseDealerId ticketCounts" },
     );
+    const problems: ScatteredRowProblem[] = [];
     for (const book of books) {
+      const rows = wanted.get(book.bookKey) ?? [];
       if (book.status === "revoked" || !isScatteredBook(book.ticketCounts)) {
-        return block(
-          PURCHASE_REASONS.scatteredWholeExists,
-          `Book ${book.bookKey} is already in the system as a whole book`,
+        problems.push(
+          ...rows.map((row) =>
+            problemOf(row, "whole_exists", { orgId: book.orgId }),
+          ),
         );
+        continue;
       }
       const bookDealer =
         book.purchaseDealerId === null ? null : String(book.purchaseDealerId);
       if (bookDealer !== dealerId) {
-        return block(
-          PURCHASE_REASONS.scatteredDealerMismatch,
-          `Book ${book.bookKey} was purchased from another dealer`,
+        problems.push(
+          ...rows.map((row) =>
+            problemOf(row, "dealer_mismatch", { dealerId: bookDealer }),
+          ),
         );
+        continue;
       }
-      const ticketNos = (wanted.get(book.bookKey) ?? []).flatMap(
-        (line) => line.ticketNos,
-      );
-      const taken = await this.tickets.findOne(
+      const taken = await this.tickets.findMany(
         reader,
         {
           bookId: book._id,
-          ticketNo: { $in: ticketNos },
+          ticketNo: { $in: rows.flatMap((row) => row.ticketNos) },
           status: { $ne: TICKET_STATUS.notPurchased },
         },
-        { select: "_id" },
+        { select: "ticketNo" },
       );
-      if (taken !== null) {
-        return block(
-          PURCHASE_REASONS.scatteredOverlap,
-          `Tickets of book ${book.bookKey} are already purchased`,
-        );
+      const takenNos = new Set(taken.map((ticket) => ticket.ticketNo));
+      for (const row of rows) {
+        const hits = row.ticketNos.filter((no) => takenNos.has(no));
+        if (hits.length > 0) {
+          problems.push(problemOf(row, "overlap", { ticketNos: hits }));
+        }
       }
     }
-    return null;
+    return problems;
   }
 
-  /** 零散列對其他有效進貨單同一本的列:整本列或張號重疊 → 重疊;甲類不同 → 擋下。 */
-  private async otherPurchasesScatteredProblemOf(
+  /** 零散列對其他有效進貨單同一本的列:整本列或張號重疊 → 重疊(帶單號);甲類不同 → 擋下。 */
+  private async otherPurchasesScatteredProblemsOf(
     reader: OperatorContext,
     wanted: ReadonlyMap<string, readonly PurchaseLineValue[]>,
     input: {
-      submissionId: Types.ObjectId;
+      submissionId: Types.ObjectId | null;
       dealerId: string | null;
-      games: ReadonlyMap<string, PurchaseGameFacts>;
     },
-  ): Promise<FormGuardResult> {
+  ): Promise<ScatteredRowProblem[]> {
     const bookNos = [...wanted.keys()].map((key) =>
       key.slice(key.indexOf("-") + 1),
     );
     const others = await this.submissions.findMany(
       reader,
       {
-        _id: { $ne: input.submissionId },
+        ...(input.submissionId === null
+          ? {}
+          : { _id: { $ne: input.submissionId } }),
         moduleKey: PURCHASE_MODULE_KEY,
         formKey: PURCHASE_FORM_KEY,
         status: { $in: [...PURCHASE_LIVE_STATUSES] },
         "values.lines.book_no": { $in: bookNos },
       },
-      { select: "values" },
+      { select: "values serialNo" },
     );
+    const problems: ScatteredRowProblem[] = [];
     for (const other of others) {
       const values = other.values as Record<string, unknown>;
       const otherLines = purchaseLinesOf(values);
       const otherGames = await this.gamesOf(reader, otherLines);
-      const otherDealer = purchaseHeaderOf(values).dealerId;
+      const facts: OtherPurchaseFacts = {
+        dealerId: purchaseHeaderOf(values).dealerId,
+        serialNos: other.serialNo == null ? [] : [other.serialNo],
+      };
       for (const line of otherLines) {
         const code = otherGames.get(line.gameId)?.gameCode;
         const mine =
           code === undefined || line.bookNo === null
-            ? undefined
-            : wanted.get(bookKeyOf(code, line.bookNo));
-        if (mine === undefined) {
-          continue;
-        }
-        const theirs = new Set(line.ticketNos);
-        const overlaps =
-          line.mode === PURCHASE_MODE.whole ||
-          mine.some((row) => row.ticketNos.some((no) => theirs.has(no)));
-        if (overlaps) {
-          return block(
-            PURCHASE_REASONS.scatteredOverlap,
-            "Tickets are on another purchase",
-          );
-        }
-        if (otherDealer !== input.dealerId) {
-          return block(
-            PURCHASE_REASONS.scatteredDealerMismatch,
-            "The book is on another purchase from another dealer",
-          );
-        }
+            ? []
+            : (wanted.get(bookKeyOf(code, line.bookNo)) ?? []);
+        problems.push(
+          ...mine.flatMap((row) =>
+            againstOtherLine(row, line, facts, input.dealerId),
+          ),
+        );
       }
     }
-    return null;
+    return problems;
   }
 
   private async headerProblemOf(

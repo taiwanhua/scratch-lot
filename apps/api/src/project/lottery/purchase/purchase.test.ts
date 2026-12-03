@@ -251,6 +251,20 @@ const OPTIONS = /* GraphQL */ `
         plannedBooks
         inTransitBooks
       }
+      scatteredAllowed
+    }
+  }
+`;
+
+const SCATTERED_CHECKS = /* GraphQL */ `
+  query TestScatteredChecks($input: LotteryPurchaseScatteredChecksInput!) {
+    lotteryPurchaseScatteredChecks(input: $input) {
+      rowId
+      kind
+      ticketNos
+      serialNos
+      storeName
+      dealerName
     }
   }
 `;
@@ -2194,6 +2208,76 @@ describe("進貨單(規格 8.2、8.3)", () => {
       // 本號釋出:可以再整本進貨
       const again = await submit([book(gameHot, { book_no: onlyNo })]);
       expect(again.status).toBe("REVIEWING");
+    });
+
+    it("新增頁加列時先查(PU-05-3):整本已在系統(帶所在分店)、張號重疊(帶張號與單號)、之前由別位甲類進貨;r6 起可以零散", async () => {
+      const options = await ok<{
+        lotteryPurchaseOptions: { scatteredAllowed: boolean };
+      }>(api, hq.token, OPTIONS, { orgId: String(branchA) });
+      expect(options.lotteryPurchaseOptions.scatteredAllowed).toBe(true);
+
+      const whole = book(gameHot);
+      const wholePurchase = await submit([whole]);
+      await receiveAll(wholePurchase.id, [whole]);
+      const onPurchase = freshBookNo();
+      const other = await submit([scattered(gameHot, onPurchase, 1, 10)]);
+      expect(other.status).toBe("REVIEWING");
+      const checks = await ok<{
+        lotteryPurchaseScatteredChecks: Record<string, unknown>[];
+      }>(api, hq.token, SCATTERED_CHECKS, {
+        input: {
+          orgId: String(branchA),
+          dealerId: String(dealer),
+          lines: [
+            {
+              rowId: "r-whole",
+              gameId: String(gameHot),
+              bookNo: whole.book_no,
+              ticketNos: ["001"],
+            },
+            {
+              rowId: "r-overlap",
+              gameId: String(gameHot),
+              bookNo: onPurchase,
+              ticketNos: ["009", "010", "011"],
+            },
+          ],
+        },
+      });
+      expect(checks.lotteryPurchaseScatteredChecks).toEqual([
+        expect.objectContaining({
+          rowId: "r-whole",
+          kind: "whole_exists",
+          storeName: "中山店",
+        }),
+        expect.objectContaining({
+          rowId: "r-overlap",
+          kind: "overlap",
+          ticketNos: ["009", "010"],
+        }),
+      ]);
+      const dealerChecks = await ok<{
+        lotteryPurchaseScatteredChecks: Record<string, unknown>[];
+      }>(api, hq.token, SCATTERED_CHECKS, {
+        input: {
+          orgId: String(branchA),
+          dealerId: String(dealerOther),
+          lines: [
+            {
+              rowId: "r-dealer",
+              gameId: String(gameHot),
+              bookNo: onPurchase,
+              ticketNos: ["020"],
+            },
+          ],
+        },
+      });
+      expect(dealerChecks.lotteryPurchaseScatteredChecks).toEqual([
+        expect.objectContaining({
+          kind: "dealer_mismatch",
+          dealerName: "林甲",
+        }),
+      ]);
     });
 
     it("甲類批購紀錄:整本本數與零散張數分開;在途只算整本列", async () => {

@@ -2939,7 +2939,8 @@
           "invalid": "Unknown code; scan the back number or front barcode of the last ticket",
           "no_game": "Front barcodes have no game code; pick the game first",
           "unknown_game": "Game code {gameCode} is not on sale",
-          "duplicate": "Book {bookNo} is already on this purchase"
+          "duplicate": "Book {bookNo} is already on this purchase",
+          "overlap": "This ticket of book {bookNo} overlaps another segment on this purchase"
         },
         "pickBranch": "Pick the receiving store first",
         "empty": "No books yet: scan the last ticket of a book",
@@ -2949,7 +2950,9 @@
           "tickets": "Tickets",
           "bookPrice": "Book price",
           "rate": "Purchase rate",
-          "amount": "Purchase amount"
+          "amount": "Purchase amount",
+          "ticketOrSegment": "Last ticket / tickets",
+          "faceAmount": "Face amount"
         },
         "rateOf": "Purchase rate of book {bookNo}",
         "groupTitle": "{code} {name} · {price} ({books} books) subtotal {subtotal}",
@@ -2963,7 +2966,26 @@
         "saveDraft": "Save draft",
         "submit": "Submit",
         "draftSaved": "Draft saved",
-        "submitted": "Purchase submitted"
+        "submitted": "Purchase submitted",
+        "groupTitleScattered": "{code} {name} · {price} ({books} books + {tickets} scattered tickets) subtotal {subtotal}",
+        "scattered": {
+          "mode": "Purchase type",
+          "modes": {
+            "whole": "Whole book",
+            "scattered": "Scattered (not a whole book)"
+          },
+          "detail": "Scattered",
+          "waiting": "Waiting for the other end: {bookNo} #{ticketNo} scanned. Scan the other end of the segment, or press [Just this ticket]",
+          "keepSingle": "Just this ticket",
+          "waitingRow": "#{ticketNo} scanned · waiting for the other end",
+          "waitingFooter": "{count} rows are waiting for the other end: scan the other end of the segment, or press [Just this ticket]",
+          "problems": {
+            "whole_exists": "Book {bookNo} is already in the system as a whole book ({store}) and cannot be purchased again",
+            "overlap": "#{ticketNos} were already purchased{documents}; scan other tickets",
+            "dealer_mismatch": "This book was purchased from {dealer} before; a book must be purchased from the same class A dealer"
+          },
+          "problemsFooter": "{count} scattered rows cannot be purchased; remove or rescan them before submitting"
+        }
       },
       "view": {
         "title": "Purchase",

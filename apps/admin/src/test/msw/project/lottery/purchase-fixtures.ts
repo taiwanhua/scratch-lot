@@ -276,6 +276,7 @@ export const purchaseFormWorld = (
 export const purchaseOptions =
   (): LotteryPurchaseOptionsQuery["lotteryPurchaseOptions"] => ({
     __typename: "LotteryPurchaseOptions",
+    scatteredAllowed: true,
     dealers: [
       {
         __typename: "LotteryPurchaseOption",

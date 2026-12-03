@@ -16,6 +16,8 @@ import {
   LotteryPurchaseOptionsModel,
   LotteryPurchaseProgressModel,
   LotteryPurchaseReceivingModel,
+  LotteryPurchaseScatteredChecksInput,
+  LotteryPurchaseScatteredProblemModel,
   ReceiveLotteryPurchaseBookInput,
   ReceiveLotteryPurchaseBookPayload,
 } from "./models/purchase.model";
@@ -54,6 +56,22 @@ export class PurchaseResolver {
       operator,
       new Types.ObjectId(orgId),
       await this.receiving.readableIdOf(operator, submissionId),
+    );
+  }
+
+  /** 新增 / 編輯頁加零散列時先查三種擋下(Figma PU-05-3;送出前 api 再驗)。 */
+  @RequirePermission(PURCHASE_PERMISSIONS.create)
+  @Query(() => [LotteryPurchaseScatteredProblemModel], {
+    name: "lotteryPurchaseScatteredChecks",
+  })
+  async lotteryPurchaseScatteredChecks(
+    @Args("input") input: LotteryPurchaseScatteredChecksInput,
+    @CurrentOperator() operator: OperatorContext,
+  ): Promise<LotteryPurchaseScatteredProblemModel[]> {
+    return this.query.scatteredChecksOf(
+      operator,
+      input,
+      await this.receiving.readableIdOf(operator, input.submissionId),
     );
   }
 
