@@ -29,6 +29,7 @@ import {
   sampleInventoryBooks,
   sampleInvestigatingBookDetail,
 } from "./inventory-fixtures";
+import { gameStatsHandler } from "./inventory-game-stats-handler";
 import {
   sampleAllocationCells,
   sampleInvestigations,
@@ -172,6 +173,7 @@ export const inventoryWorld = ({
         },
       });
     }),
+    gameStatsHandler(books, has(PERMISSIONS.showCost)),
     api.query("LotteryInventoryBook", ({ variables }) => {
       const { id } = variables as LotteryInventoryBookQueryVariables;
       const item = detailState.find((detail) => detail.book.id === id);

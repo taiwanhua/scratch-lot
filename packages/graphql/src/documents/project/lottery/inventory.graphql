@@ -276,6 +276,7 @@ query LotteryAllocations($input: LotteryAllocationsInput!) {
 # LotteryInventoryGameStatsInput: { orgId? }(含下層分店;沒有 inventory.show-cost 時 cost 為 null)
 query LotteryInventoryGameStats($input: LotteryInventoryGameStatsInput!) {
   lotteryInventoryGameStats(input: $input) {
+    orgName
     items {
       gameId
       gameCode

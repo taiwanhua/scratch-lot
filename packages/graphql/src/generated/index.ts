@@ -2523,6 +2523,7 @@ export type LotteryInventoryGameStatsPayload = {
   cost?: Maybe<Scalars['Int']['output']>;
   faceAmount: Scalars['Int']['output'];
   items: Array<LotteryInventoryGameStatsRow>;
+  orgName?: Maybe<Scalars['String']['output']>;
   remaining: Scalars['Int']['output'];
   total: Scalars['Int']['output'];
 };
@@ -12144,7 +12145,7 @@ export type LotteryInventoryGameStatsQueryVariables = Exact<{
 }>;
 
 
-export type LotteryInventoryGameStatsQuery = { __typename?: 'Query', lotteryInventoryGameStats: { __typename?: 'LotteryInventoryGameStatsPayload', remaining: number, total: number, faceAmount: number, cost?: number | null, items: Array<{ __typename?: 'LotteryInventoryGameStatsRow', gameId: string, gameCode: string, gameName: string, unitPrice: number, bookCount: number, remaining: number, total: number, faceAmount: number, cost?: number | null }> } };
+export type LotteryInventoryGameStatsQuery = { __typename?: 'Query', lotteryInventoryGameStats: { __typename?: 'LotteryInventoryGameStatsPayload', orgName?: string | null, remaining: number, total: number, faceAmount: number, cost?: number | null, items: Array<{ __typename?: 'LotteryInventoryGameStatsRow', gameId: string, gameCode: string, gameName: string, unitPrice: number, bookCount: number, remaining: number, total: number, faceAmount: number, cost?: number | null }> } };
 
 export type LotteryStockOverviewQueryVariables = Exact<{
   input: LotteryStockOverviewInput;
@@ -24177,6 +24178,7 @@ useLotteryAllocationsQuery.fetcher = (client: GraphQLClient, variables: LotteryA
 export const LotteryInventoryGameStatsDocument = `
     query LotteryInventoryGameStats($input: LotteryInventoryGameStatsInput!) {
   lotteryInventoryGameStats(input: $input) {
+    orgName
     items {
       gameId
       gameCode

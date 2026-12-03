@@ -984,6 +984,25 @@
       "qualified": "合格",
       "unqualified": "不合格",
       "unknown": "不確定"
+    },
+    "gameStats": {
+      "open": "依遊戲統計",
+      "title": "依遊戲統計",
+      "titleWithOrg": "依遊戲統計 · {org}",
+      "summaryCount": "目前庫存總張數 {count} 張",
+      "summaryAmount": "總庫存金額(面額){amount} 元",
+      "summaryAmountWithCost": "總庫存金額(面額){amount} 元 · 總批購成本 {cost} 元",
+      "columns": {
+        "game": "遊戲",
+        "remaining": "剩餘 / 總張數",
+        "faceAmount": "庫存金額(面額)",
+        "cost": "批購成本"
+      },
+      "remaining": "{remaining} / {total}",
+      "totalRow": "合計",
+      "listAria": "依遊戲統計",
+      "empty": "沒有庫存",
+      "close": "關閉"
     }
   },
   "lotteryReports": {

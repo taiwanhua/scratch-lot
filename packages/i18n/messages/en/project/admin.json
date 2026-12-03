@@ -984,6 +984,25 @@
       "qualified": "Eligible",
       "unqualified": "Not eligible",
       "unknown": "Unknown"
+    },
+    "gameStats": {
+      "open": "Stats by game",
+      "title": "Stats by game",
+      "titleWithOrg": "Stats by game · {org}",
+      "summaryCount": "Tickets in stock: {count}",
+      "summaryAmount": "Stock value (face) {amount}",
+      "summaryAmountWithCost": "Stock value (face) {amount} · Purchase cost {cost}",
+      "columns": {
+        "game": "Game",
+        "remaining": "Remaining / total",
+        "faceAmount": "Stock value (face)",
+        "cost": "Purchase cost"
+      },
+      "remaining": "{remaining} / {total}",
+      "totalRow": "Total",
+      "listAria": "Stats by game",
+      "empty": "No stock",
+      "close": "Close"
     }
   },
   "lotteryReports": {

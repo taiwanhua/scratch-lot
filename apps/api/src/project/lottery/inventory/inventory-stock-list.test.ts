@@ -84,6 +84,7 @@ const DEALER_OPTIONS = /* GraphQL */ `
 const GAME_STATS = /* GraphQL */ `
   query StockListGameStats($input: LotteryInventoryGameStatsInput!) {
     lotteryInventoryGameStats(input: $input) {
+      orgName
       items {
         gameCode
         bookCount
@@ -142,6 +143,7 @@ interface BooksData {
 
 interface GameStatsData {
   lotteryInventoryGameStats: {
+    orgName: string | null;
     items: {
       gameCode: string;
       bookCount: number;
@@ -860,6 +862,7 @@ describe("庫存列表:停售日、合格銷售、入庫天數、依遊戲統計
         },
       ]);
       expect(stats).toMatchObject({
+        orgName: "中山店",
         remaining: 490,
         total: 500,
         faceAmount: 98_000,

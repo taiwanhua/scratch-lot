@@ -457,6 +457,7 @@ export class InventoryStockService {
       0,
     );
     return {
+      orgName: onlyOrg?.name ?? null,
       items,
       remaining: sum((row) => row.remaining),
       total: sum((row) => row.total),

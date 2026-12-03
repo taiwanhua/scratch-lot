@@ -758,6 +758,10 @@ export class LotteryInventoryGameStatsRowModel {
 /** 依遊戲統計(庫存分頁 [依遊戲統計];依遊戲代號排序,上方合計)。 */
 @ObjectType("LotteryInventoryGameStatsPayload")
 export class LotteryInventoryGameStatsPayload {
+  /** 統計的分店名稱(對話框標題「依遊戲統計 · 中山店」);看得到的全部分店 = null。 */
+  @Field(() => String, { nullable: true })
+  orgName!: string | null;
+
   @Field(() => [LotteryInventoryGameStatsRowModel])
   items!: LotteryInventoryGameStatsRowModel[];
 
