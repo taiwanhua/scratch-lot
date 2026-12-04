@@ -49,6 +49,8 @@ const MOVEMENT_KIND: Readonly<Record<string, ExpectedCashItemKind>> = {
   [CASH_MOVEMENT_TYPE.refund]: "refunds",
   [CASH_MOVEMENT_TYPE.correctionIncrease]: "corrections",
   [CASH_MOVEMENT_TYPE.correctionDecrease]: "corrections",
+  [CASH_MOVEMENT_TYPE.customerAdvanceCollect]: "customer_collects",
+  [CASH_MOVEMENT_TYPE.customerPayout]: "customer_payouts",
 };
 
 /** 公式的順序(規格 6.9):期初 + 銷售 − 兌獎 − 投庫 + 出庫 − 調貨支出 + 調貨收入 − 批售支出 + 批售收入 − 退貨退款 ± 現金更正。 */
@@ -64,6 +66,8 @@ const ITEM_ORDER: readonly ExpectedCashItemKind[] = [
   "wholesale_in",
   "refunds",
   "corrections",
+  "customer_collects",
+  "customer_payouts",
 ];
 
 /** 流水指回的單據(撤銷售出申請、現金更正單、調貨單、批售單)用單號當顯示文字。 */

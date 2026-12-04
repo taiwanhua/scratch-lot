@@ -7,6 +7,7 @@ import { RequirePermission } from "../../../permission/require-permission.decora
 import { RequireTenant } from "../../tenant-scope/require-tenant.decorator";
 import {
   DepositLotteryShiftCashInput,
+  LotteryShiftCustomerCashInput,
   OpenLotteryShiftInput,
   ReassignLotteryShiftEntryInput,
   WithdrawLotteryShiftCashInput,
@@ -117,6 +118,24 @@ export class LotteryStoreResolver {
     @CurrentOperator() operator: OperatorContext,
   ): Promise<LotteryStoreShiftPayload> {
     return this.cash.deposit(operator, input);
+  }
+
+  @RequirePermission("store.customer-cash")
+  @Mutation(() => LotteryStoreShiftPayload)
+  async collectLotteryCustomerAdvance(
+    @Args("input") input: LotteryShiftCustomerCashInput,
+    @CurrentOperator() operator: OperatorContext,
+  ): Promise<LotteryStoreShiftPayload> {
+    return this.cash.collectCustomerAdvance(operator, input);
+  }
+
+  @RequirePermission("store.customer-cash")
+  @Mutation(() => LotteryStoreShiftPayload)
+  async payLotteryCustomer(
+    @Args("input") input: LotteryShiftCustomerCashInput,
+    @CurrentOperator() operator: OperatorContext,
+  ): Promise<LotteryStoreShiftPayload> {
+    return this.cash.payCustomer(operator, input);
   }
 
   @RequirePermission("store.withdraw")

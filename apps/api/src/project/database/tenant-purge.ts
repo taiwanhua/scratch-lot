@@ -2,6 +2,8 @@ import type { TenantPurgeRegistration } from "../../database/tenant-purge";
 import { LOTTERY_BANK_ACCOUNTS_COLLECTION } from "./lottery-accounts/lottery-bank-account.schema";
 import { LOTTERY_BANK_TRANSACTIONS_COLLECTION } from "./lottery-accounts/lottery-bank-transaction.schema";
 import { LOTTERY_CASH_MOVEMENTS_COLLECTION } from "./lottery-accounts/lottery-cash-movement.schema";
+import { LOTTERY_CUSTOMER_ADVANCE_ACCOUNTS_COLLECTION } from "./lottery-accounts/lottery-customer-advance-account.schema";
+import { LOTTERY_CUSTOMER_ADVANCE_TRANSACTIONS_COLLECTION } from "./lottery-accounts/lottery-customer-advance-transaction.schema";
 import { LOTTERY_PERIOD_CLOSES_COLLECTION } from "./lottery-accounts/lottery-period-close.schema";
 import { LOTTERY_SETTLEMENT_MARKS_COLLECTION } from "./lottery-accounts/lottery-settlement-mark.schema";
 import { LOTTERY_CASH_POINTS_COLLECTION } from "./lottery-cash-points/lottery-cash-point.schema";
@@ -9,6 +11,8 @@ import { LOTTERY_CHECKOUTS_COLLECTION } from "./lottery-checkouts/lottery-checko
 import { LOTTERY_DEALER_CONTACTS_COLLECTION } from "./lottery-dealers/lottery-dealer-contact.schema";
 import { LOTTERY_DEALER_SIGNINS_COLLECTION } from "./lottery-dealers/lottery-dealer-signin.schema";
 import { LOTTERY_DEALERS_COLLECTION } from "./lottery-dealers/lottery-dealer.schema";
+import { LOTTERY_FARM_ASSOCIATION_LOCKS_COLLECTION } from "./lottery-dealers/lottery-farm-association-lock.schema";
+import { LOTTERY_FARM_ASSOCIATIONS_COLLECTION } from "./lottery-dealers/lottery-farm-association.schema";
 import { LOTTERY_RELATIONSHIPS_COLLECTION } from "./lottery-dealers/lottery-relationship.schema";
 import { LOTTERY_WHOLESALE_CUSTOMER_LOCKS_COLLECTION } from "./lottery-dealers/lottery-wholesale-customer-lock.schema";
 import { LOTTERY_WHOLESALE_CUSTOMERS_COLLECTION } from "./lottery-dealers/lottery-wholesale-customer.schema";
@@ -67,6 +71,8 @@ export const PROJECT_TENANT_PURGE_REGISTRATIONS: readonly TenantPurgeRegistratio
     LOTTERY_RELATIONSHIPS_COLLECTION,
     LOTTERY_WHOLESALE_CUSTOMERS_COLLECTION,
     LOTTERY_WHOLESALE_CUSTOMER_LOCKS_COLLECTION,
+    LOTTERY_FARM_ASSOCIATIONS_COLLECTION,
+    LOTTERY_FARM_ASSOCIATION_LOCKS_COLLECTION,
     LOTTERY_BOOKS_COLLECTION,
     LOTTERY_TICKETS_COLLECTION,
     LOTTERY_TICKET_EVENTS_COLLECTION,
@@ -75,6 +81,8 @@ export const PROJECT_TENANT_PURGE_REGISTRATIONS: readonly TenantPurgeRegistratio
     LOTTERY_BANK_ACCOUNTS_COLLECTION,
     LOTTERY_BANK_TRANSACTIONS_COLLECTION,
     LOTTERY_CASH_MOVEMENTS_COLLECTION,
+    LOTTERY_CUSTOMER_ADVANCE_ACCOUNTS_COLLECTION,
+    LOTTERY_CUSTOMER_ADVANCE_TRANSACTIONS_COLLECTION,
     LOTTERY_REQUISITION_LINES_COLLECTION,
     LOTTERY_PURCHASE_RECEIPTS_COLLECTION,
     LOTTERY_TRANSFER_RECEIPTS_COLLECTION,

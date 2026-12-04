@@ -22,6 +22,7 @@ const row = (overrides: Partial<ShiftCheckoutRow>): ShiftCheckoutRow => ({
   orgId: "org-zhongshan",
   cashPointId: "cp-1",
   cashPointName: "店內櫃台",
+  redemptions: 0,
   openedAt: "2026-10-16T08:00:00.000Z",
   submittedAt: "2026-10-16T14:10:00.000Z",
   leader: "李大華",

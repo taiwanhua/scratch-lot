@@ -225,8 +225,10 @@ describe("依遊戲分組、批購金額率、叫貨單帶入", () => {
         {
           rowId: "a",
           game: { id: "g-5164", label: "發大財" },
+          mode: "whole",
           book_no: "0056527",
           last_ticket_no: 100,
+          ticket_nos: null,
           tickets: 100,
           book_price: 20_000,
           rate: 92,

@@ -17,6 +17,9 @@ import { AccountsBadge } from "./accounts-badge";
 import { LotteryBankAccountsResolver } from "./accounts.resolver";
 import { BankAccountsService } from "./bank-accounts.service";
 import { BankTransactionsService } from "./bank-transactions.service";
+import { CustomerAdvanceLedger } from "./customer-advance-ledger";
+import { LotteryCustomerAdvancesResolver } from "./customer-advances.resolver";
+import { CustomerAdvancesService } from "./customer-advances.service";
 import { PeriodLock } from "./period-lock";
 
 /**
@@ -27,7 +30,8 @@ import { PeriodLock } from "./period-lock";
  * (作廢 / 駁回守門 `settlementClearedGuard` 要 inject 它)、`SettlementService`、`BankTransactionsService`、
  * `PeriodLock`(「不能選已關帳月份」的唯一檢查 `assertPeriodOpen`;店面的退款班次、現金更正位置、開班選的排班)、
  * `AccountsAccess`(關帳分頁的權限)、`StoreVaultGuard`(從小金庫拿錢不能超過應有:出庫、開班領零用金、存銀行、
- * 日結,以及收付從小金庫付現;同一個守門文件序列化)。
+ * 日結,以及收付從小金庫付現;同一個守門文件序列化)、`CustomerAdvanceLedger`(客戶代墊款交易:交班結帳核准、
+ * 看板收回 / 支付)。
  */
 @Module({
   imports: [DatabaseModule, RealtimeModule, SidebarBadgesModule],
@@ -45,6 +49,9 @@ import { PeriodLock } from "./period-lock";
     LotteryBankAccountsResolver,
     LotteryCashLedgerResolver,
     LotterySettlementResolver,
+    CustomerAdvanceLedger,
+    CustomerAdvancesService,
+    LotteryCustomerAdvancesResolver,
     AccountsBadge,
     PeriodLock,
   ],
@@ -57,6 +64,7 @@ import { PeriodLock } from "./period-lock";
     SettlementService,
     BankTransactionsService,
     StoreVaultGuard,
+    CustomerAdvanceLedger,
   ],
 })
 export class LotteryAccountsModule {}

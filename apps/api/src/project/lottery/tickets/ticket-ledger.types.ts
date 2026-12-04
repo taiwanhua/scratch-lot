@@ -59,6 +59,8 @@ export interface TicketStatePatch {
    * 清成 null;其他不變。對號時給原本那張帶著的 id(跟著狀態換到另一張)。
    */
   saleEventId?: string | null;
+  /** 從「未進貨」改成跳號(M-4「改成跳號」;只會設成 true,之後不再改)。 */
+  skippedUnpurchased?: true;
 }
 
 /** 鎖定的來源(調貨單 / 批售單 / 撤銷售出申請)。 */

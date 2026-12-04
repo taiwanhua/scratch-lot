@@ -21,7 +21,6 @@ import {
   isOpeningSold,
   isStocktakeStockLine,
   parseStocktakeDraft,
-  pendingSkipCountOf,
   rescanBlocksCountGroup,
   stocktakeCountModeOf,
 } from "@repo/domain/project/lottery";
@@ -1431,14 +1430,7 @@ export class StocktakeService {
     let cost = 0;
     for (const [bookId, costs] of byBook) {
       const book = books.get(bookId);
-      const pending =
-        book === undefined
-          ? 0
-          : pendingSkipCountOf(
-              Number(book.lastTicketNo),
-              book.standardTickets,
-              book.skippedTicketNos.length,
-            );
+      const pending = book === undefined ? 0 : pendingSkipCountOfBook(book);
       const total = costs.reduce((sum, value) => sum + value, 0);
       // 還沒標的跳號在「還沒確認實體的那一組」(待查):這次把這本剩下的待查全部確認遺失時才扣,
       // 一本只扣一次(使用者 10/27 定案;部分確認時留給之後剩下的那一組)

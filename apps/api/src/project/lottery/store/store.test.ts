@@ -11,6 +11,7 @@ import { getModelToken } from "@nestjs/mongoose";
 import { type Connection, type Model, Types } from "mongoose";
 
 import { STORE_PERMISSIONS as S } from "@repo/domain/project/lottery";
+import { ACCOUNTS_PERMISSIONS } from "@repo/domain/project/lottery-accounts";
 import { LOTTERY_FIELD_CATEGORY_KEYS } from "@repo/domain/project/lottery-fields";
 import { SCHEDULE_FIELD_CATEGORY_KEYS } from "@repo/domain/project/schedule-fields";
 
@@ -25,10 +26,13 @@ import { HOOK_TIMEOUT_MS } from "../../../database/test-support/mongo-connection
 import { PASSWORD, login } from "../../../fields/test-support/fixtures";
 import { createRole } from "../../../permission/test-support/fixtures";
 import { LOTTERY_CASH_MOVEMENTS_COLLECTION } from "../../database/lottery-accounts/lottery-cash-movement.schema";
+import { LOTTERY_CUSTOMER_ADVANCE_ACCOUNTS_COLLECTION } from "../../database/lottery-accounts/lottery-customer-advance-account.schema";
+import { LOTTERY_CUSTOMER_ADVANCE_TRANSACTIONS_COLLECTION } from "../../database/lottery-accounts/lottery-customer-advance-transaction.schema";
 import { LOTTERY_CASH_POINTS_COLLECTION } from "../../database/lottery-cash-points/lottery-cash-point.schema";
 import { LOTTERY_GAMES_COLLECTION } from "../../database/lottery-games/lottery-game.schema";
 import { LOTTERY_BOOKS_COLLECTION } from "../../database/lottery-inventory/lottery-book.schema";
 import { LOTTERY_TICKETS_COLLECTION } from "../../database/lottery-inventory/lottery-ticket.schema";
+import { LOTTERY_SETTINGS_COLLECTION } from "../../database/lottery-settings/lottery-setting.schema";
 import { LotteryShiftPersonLock } from "../../database/lottery-store/lottery-shift-person-lock.schema";
 import {
   LOTTERY_SHIFTS_COLLECTION,
@@ -48,6 +52,10 @@ import {
   seedScheduleAuthorization,
 } from "../../schedule/test-support/fixtures";
 import { useFakeNow } from "../../test-support/test-clock";
+import {
+  createAccountsOperator,
+  seedAccountsAuthorization,
+} from "../accounts/test-support/accounts-fixtures";
 import { isCashPointDeactivationBlocked } from "../cash-points/cash-point-deactivation";
 import { openDrawersOf, openShiftOf } from "../cash/open-shift";
 import { seedReasonCategory } from "../test-support/master-data-fixtures";
@@ -93,6 +101,7 @@ const OPEN_FORM = /* GraphQL */ `
         plan
         handoverAmount
         canTakeFloat
+        defaultFloat
         suggestedEntryId
         entries {
           id
@@ -606,6 +615,7 @@ describe("店面(一):看板、收銀班次、投庫 / 出庫(GraphQL 端點 + �
         item: {
           plan: string;
           canTakeFloat: boolean;
+          defaultFloat: number;
           suggestedEntryId: string | null;
           entries: {
             id: string;
@@ -619,6 +629,8 @@ describe("店面(一):看板、收銀班次、投庫 / 出庫(GraphQL 端點 + �
     expect(form).toMatchObject({
       plan: "first",
       canTakeFloat: true,
+      // 沒設定開班預設零用金 = 0(不帶入)
+      defaultFloat: 0,
       suggestedEntryId: String(wangMorning),
     });
     expect(
@@ -633,9 +645,37 @@ describe("店面(一):看板、收銀班次、投庫 / 出庫(GraphQL 端點 + �
     ]);
     // 沒有出庫權限:不顯示「從小金庫領零用金」
     const linForm = await ok<{
-      lotteryStoreOpenShiftForm: { item: { canTakeFloat: boolean } };
+      lotteryStoreOpenShiftForm: {
+        item: { canTakeFloat: boolean; defaultFloat: number };
+      };
     }>(lin, OPEN_FORM, { cashPointId: String(stall) });
     expect(linForm.lotteryStoreOpenShiftForm.item.canTakeFloat).toBe(false);
+  });
+
+  it("開班視窗:第一班帶入開班預設零用金(最上層組織的設定,沿用到分店);沒有出庫權限 = 0(客戶回饋 2026-12)", async () => {
+    now("2026-11-05", "08:10");
+    await connection.collection(LOTTERY_SETTINGS_COLLECTION).insertOne({
+      orgId: tenant,
+      tenantId: tenant,
+      key: "opening_float",
+      enabled: true,
+      value: { option: "3000" },
+      level: null,
+      order: 0,
+      moduleKey: "lottery-settings",
+      ...base(),
+    });
+    const form = await ok<{
+      lotteryStoreOpenShiftForm: { item: { defaultFloat: number } };
+    }>(wang, OPEN_FORM, { cashPointId: String(counter) });
+    expect(form.lotteryStoreOpenShiftForm.item.defaultFloat).toBe(3000);
+    const linForm = await ok<{
+      lotteryStoreOpenShiftForm: { item: { defaultFloat: number } };
+    }>(lin, OPEN_FORM, { cashPointId: String(stall) });
+    expect(linForm.lotteryStoreOpenShiftForm.item.defaultFloat).toBe(0);
+    await connection
+      .collection(LOTTERY_SETTINGS_COLLECTION)
+      .deleteMany({ key: "opening_float" });
   });
 
   it("開班:對應排班必選;不是自己的排班 → ENTRY_NOT_AVAILABLE;沒有出庫權限領零用金 → 擋下", async () => {
@@ -1292,5 +1332,327 @@ describe("店面(一):看板、收銀班次、投庫 / 出庫(GraphQL 端點 + �
         .collection(LOTTERY_SHIFTS_COLLECTION)
         .countDocuments({ openedBy: zhao.userId, closedAt: null }),
     ).toBe(1);
+  });
+
+  it("看板 [客戶代墊款 ▾](規格 10.5):收回寫流水 + 客戶帳戶;支付不能超過店欠客戶(M-2);沖正兩邊一起;交班後沖正記那一班(C3)", async () => {
+    now("2026-11-05", "20:00");
+    await seedAccountsAuthorization(connection);
+    const clerk = await storeUser(
+      [xinyi],
+      [S.view, S.openShift, S.customerCash],
+      "客戶店員",
+    );
+    const customerDesk = await cashPoint(xinyi, "客戶櫃台", "customer-desk", 9);
+    const opened = await ok<{
+      openLotteryShift: { item: { id: string } };
+    }>(clerk, OPEN, {
+      input: { cashPointId: String(customerDesk), temporaryCover: true },
+    });
+    const shiftId = opened.openLotteryShift.item.id;
+    const account = async (orgId: Types.ObjectId, name: string) => {
+      const { insertedId } = await connection
+        .collection(LOTTERY_CUSTOMER_ADVANCE_ACCOUNTS_COLLECTION)
+        .insertOne({
+          orgId,
+          tenantId: tenant,
+          name,
+          phone: null,
+          status: "active",
+          note: null,
+          moduleKey: "accounts",
+          ...base(),
+        });
+      return insertedId;
+    };
+    const wangAccount = await account(xinyi, "王先生");
+    const liAccount = await account(xinyi, "李小姐");
+    const banqiaoAccount = await account(banqiao, "陳先生");
+    // 李小姐:之前交班記過「應付客戶」1,200(店欠客戶)
+    await connection
+      .collection(LOTTERY_CUSTOMER_ADVANCE_TRANSACTIONS_COLLECTION)
+      .insertOne({
+        orgId: xinyi,
+        tenantId: tenant,
+        accountId: liAccount,
+        occurredAt: new Date("2020-01-01T13:00:00Z"),
+        type: "payable",
+        amount: 1200,
+        source: "checkout",
+        cashPointId: null,
+        shiftId: null,
+        checkoutId: null,
+        cashMovementId: null,
+        reversalOf: null,
+        postCloseOf: null,
+        note: null,
+        moduleKey: "accounts",
+        ...base(),
+      });
+
+    const OPTIONS = /* GraphQL */ `
+      query Options($orgId: ID!) {
+        lotteryCustomerAdvanceAccountOptions(orgId: $orgId) {
+          id
+          name
+          balance
+        }
+      }
+    `;
+    const options = await ok<{
+      lotteryCustomerAdvanceAccountOptions: { name: string; balance: number }[];
+    }>(clerk, OPTIONS, { orgId: String(xinyi) });
+    expect(options.lotteryCustomerAdvanceAccountOptions).toEqual([
+      expect.objectContaining({ name: "李小姐", balance: -1200 }),
+      expect.objectContaining({ name: "王先生", balance: 0 }),
+    ]);
+
+    const COLLECT = /* GraphQL */ `
+      mutation Collect($input: LotteryShiftCustomerCashInput!) {
+        collectLotteryCustomerAdvance(input: $input) {
+          item {
+            expectedCash
+          }
+          movementId
+        }
+      }
+    `;
+    const PAY = /* GraphQL */ `
+      mutation Pay($input: LotteryShiftCustomerCashInput!) {
+        payLotteryCustomer(input: $input) {
+          item {
+            expectedCash
+          }
+          movementId
+        }
+      }
+    `;
+    const input = (accountId: Types.ObjectId, amount: number) => ({
+      input: { shiftId, accountId: String(accountId), amount, note: "測試" },
+    });
+    // 沒有 store.customer-cash → FORBIDDEN
+    expect(await errorOf(lin, COLLECT, input(wangAccount, 100))).toMatchObject({
+      code: "FORBIDDEN",
+    });
+    const collected = await ok<{
+      collectLotteryCustomerAdvance: { item: { expectedCash: number } };
+    }>(clerk, COLLECT, input(wangAccount, 1500));
+    expect(collected.collectLotteryCustomerAdvance.item.expectedCash).toBe(
+      1500,
+    );
+    // 別家店的帳戶 → 不能用
+    expect(await errorOf(clerk, PAY, input(banqiaoAccount, 100))).toMatchObject(
+      { reason: "CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE" },
+    );
+    // 支付不能超過店欠客戶(1,200)
+    expect(await errorOf(clerk, PAY, input(liAccount, 1300))).toMatchObject({
+      reason: "CUSTOMER_PAYOUT_EXCEEDS_PAYABLE",
+    });
+    // 王先生目前「店欠客戶」1,500(先收回了 1,500):1,600 超過
+    expect(await errorOf(clerk, PAY, input(wangAccount, 1600))).toMatchObject({
+      reason: "CUSTOMER_PAYOUT_EXCEEDS_PAYABLE",
+    });
+    const paid = await ok<{
+      payLotteryCustomer: { item: { expectedCash: number } };
+    }>(clerk, PAY, input(liAccount, 1200));
+    expect(paid.payLotteryCustomer.item.expectedCash).toBe(300);
+    // 王先生 1,500 沒超過店欠客戶,但抽屜應有只剩 300 → 擋下(X5:電腦型、運彩的錢交班後才算進應有)
+    expect(await errorOf(clerk, PAY, input(wangAccount, 1500))).toMatchObject({
+      reason: "AMOUNT_EXCEEDS_DRAWER",
+    });
+    expect(
+      await connection
+        .collection(LOTTERY_CASH_MOVEMENTS_COLLECTION)
+        .find({ shiftId: new Types.ObjectId(shiftId) })
+        .project({ _id: 0, type: 1, from: 1, to: 1, amount: 1, payee: 1 })
+        .toArray(),
+    ).toEqual([
+      {
+        type: "customer_advance_collect",
+        from: "external",
+        to: "drawer",
+        amount: 1500,
+        payee: "王先生",
+      },
+      {
+        type: "customer_payout",
+        from: "drawer",
+        to: "external",
+        amount: 1200,
+        payee: "李小姐",
+      },
+    ]);
+
+    // 帳戶管理:店長看餘額、沖正(只能沖正)
+    const reviewer = await createAccountsOperator(api, connection, {
+      orgId: xinyi,
+      permissionKeys: [
+        ACCOUNTS_PERMISSIONS.viewCustomerAdvances,
+        ACCOUNTS_PERMISSIONS.reverseCustomerAdvance,
+      ],
+    });
+    const asReviewer = { userId: reviewer.userId, token: reviewer.token };
+    const LIST = /* GraphQL */ `
+      query List {
+        lotteryCustomerAdvanceAccounts(input: {}) {
+          items {
+            name
+            balance
+            org {
+              name
+            }
+            latest {
+              type
+              amount
+            }
+            abilities {
+              canEdit
+              canReverse
+            }
+          }
+        }
+      }
+    `;
+    const list = await ok<{
+      lotteryCustomerAdvanceAccounts: {
+        items: { name: string; balance: number }[];
+      };
+    }>(asReviewer, LIST, {});
+    expect(
+      list.lotteryCustomerAdvanceAccounts.items.map((item) => [
+        item.name,
+        item.balance,
+      ]),
+    ).toEqual([
+      ["李小姐", 0],
+      ["王先生", -1500],
+    ]);
+    const TRANSACTIONS = /* GraphQL */ `
+      query Transactions($input: LotteryCustomerAdvanceTransactionsInput!) {
+        lotteryCustomerAdvanceTransactions(input: $input) {
+          items {
+            id
+            type
+            source
+            amount
+            effect
+            balanceAfter
+            cashPointName
+            reversed
+            isPostClose
+            canReverse
+          }
+          increase
+          decrease
+        }
+      }
+    `;
+    const REVERSE = /* GraphQL */ `
+      mutation Reverse($input: ReverseLotteryCustomerAdvanceInput!) {
+        reverseLotteryCustomerAdvance(input: $input) {
+          item {
+            id
+            type
+            effect
+            isPostClose
+          }
+        }
+      }
+    `;
+    const liRows = await ok<{
+      lotteryCustomerAdvanceTransactions: {
+        items: { id: string; type: string; balanceAfter: number }[];
+        increase: number;
+        decrease: number;
+      };
+    }>(asReviewer, TRANSACTIONS, {
+      input: { accountId: String(liAccount) },
+    });
+    expect(liRows.lotteryCustomerAdvanceTransactions).toMatchObject({
+      items: [
+        {
+          type: "payout",
+          source: "board",
+          effect: 1200,
+          balanceAfter: 0,
+          cashPointName: "客戶櫃台",
+          canReverse: true,
+        },
+        { type: "payable", effect: -1200, balanceAfter: -1200 },
+      ],
+      increase: 1200,
+      decrease: 1200,
+    });
+    const payoutId = liRows.lotteryCustomerAdvanceTransactions.items[0]?.id;
+    // 班還開著:沖正支付 → 流水一起沖正,抽屜應有回到 1,500
+    expect(
+      await ok<{ reverseLotteryCustomerAdvance: { item: unknown } }>(
+        asReviewer,
+        REVERSE,
+        { input: { id: payoutId, reason: "按錯" } },
+      ),
+    ).toMatchObject({
+      reverseLotteryCustomerAdvance: {
+        item: { type: "payout", effect: -1200, isPostClose: false },
+      },
+    });
+    expect(
+      await errorOf(asReviewer, REVERSE, {
+        input: { id: payoutId, reason: "再一次" },
+      }),
+    ).toMatchObject({ reason: "ALREADY_REVERSED" });
+    const board = await ok<{
+      lotteryStoreBoard: {
+        item: {
+          cashPoints: {
+            name: string;
+            shift: { expectedCash: number } | null;
+          }[];
+        };
+      };
+    }>(clerk, BOARD, { orgId: String(xinyi) });
+    expect(
+      board.lotteryStoreBoard.item.cashPoints.find(
+        (point) => point.name === "客戶櫃台",
+      )?.shift?.expectedCash,
+    ).toBe(1500);
+
+    // 班交班之後才沖正收回 → 兩筆都記成那一班的事後更正(C3)
+    await connection
+      .collection(LOTTERY_SHIFTS_COLLECTION)
+      .updateOne(
+        { _id: new Types.ObjectId(shiftId) },
+        { $set: { closedAt: taipei("2026-11-05", "21:00") } },
+      );
+    const wangRows = await ok<{
+      lotteryCustomerAdvanceTransactions: { items: { id: string }[] };
+    }>(asReviewer, TRANSACTIONS, {
+      input: { accountId: String(wangAccount) },
+    });
+    const collectId = wangRows.lotteryCustomerAdvanceTransactions.items[0]?.id;
+    expect(
+      await ok<{ reverseLotteryCustomerAdvance: { item: unknown } }>(
+        asReviewer,
+        REVERSE,
+        { input: { id: collectId, reason: "沒收到" } },
+      ),
+    ).toMatchObject({
+      reverseLotteryCustomerAdvance: {
+        item: { type: "collect", effect: 1500, isPostClose: true },
+      },
+    });
+    expect(
+      await connection.collection(LOTTERY_CASH_MOVEMENTS_COLLECTION).findOne({
+        type: "customer_advance_collect",
+        reversalOf: { $ne: null },
+      }),
+    ).toMatchObject({
+      from: "drawer",
+      to: "external",
+      postCloseOf: new Types.ObjectId(shiftId),
+    });
+    // 沒有沖正權限 → FORBIDDEN;帳戶管理沒有登記交易的端點(C2)
+    expect(
+      await errorOf(clerk, REVERSE, { input: { id: collectId, reason: "x" } }),
+    ).toMatchObject({ code: "FORBIDDEN" });
   });
 });

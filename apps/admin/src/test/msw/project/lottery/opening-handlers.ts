@@ -7,6 +7,7 @@ import type {
   LotteryOpeningScanQuery,
   LotteryStoreOpeningFieldsFragment,
   ReopenLotteryStoreOpeningMutationVariables,
+  UpdateLotteryOpeningBookPurchaseMutationVariables,
 } from "@repo/graphql";
 
 import { graphqlError } from "../../auth-handlers";
@@ -33,7 +34,15 @@ export interface OpeningWorldOptions {
   scans?: Record<string, OpeningScanResult>;
   /** 這家店的收銀點(改回未售能放的位置);預設只有店內櫃台 */
   cashPoints?: readonly { id: string; name: string }[];
+  /** 批購甲類的選項(操作者看得到的甲類);預設兩位 */
+  dealerOptions?: readonly { id: string; name: string }[];
 }
+
+/** 批購甲類選項的預設(期初建檔第 ③ 步、[編輯批購資料])。 */
+export const OPENING_DEALER_OPTIONS = [
+  { id: "d-1", name: "陳志明 #12345678" },
+  { id: "d-2", name: "林大同 #22223333" },
+];
 
 export type OpeningScanResult = LotteryOpeningScanQuery["lotteryOpeningScan"];
 type OpeningCandidate = OpeningScanResult["candidates"][number];
@@ -82,6 +91,8 @@ export const openingWorld = (options: OpeningWorldOptions) => {
     create: [] as CreateLotteryOpeningBookMutationVariables["input"][],
     void: [] as string[],
     fix: [] as FixLotteryOpeningTicketsMutationVariables["input"][],
+    purchase:
+      [] as UpdateLotteryOpeningBookPurchaseMutationVariables["input"][],
   };
   const stateOf = (orgId: string): OpeningState =>
     openings.get(orgId) ?? { bookCount: 0 };
@@ -245,6 +256,40 @@ export const openingWorld = (options: OpeningWorldOptions) => {
       }
       return HttpResponse.json({
         data: { voidLotteryOpeningBook: { bookId, count: 100 } },
+      });
+    }),
+    api.query("LotteryOpeningDealerOptions", () =>
+      HttpResponse.json({
+        data: {
+          lotteryOpeningDealerOptions: (
+            options.dealerOptions ?? OPENING_DEALER_OPTIONS
+          ).map((dealer) => ref(dealer.id, dealer.name)),
+        },
+      }),
+    ),
+    // 編輯批購資料:批購日晚於現在 → VALIDATION_FAILED(purchasedAt;同 api)
+    api.mutation<
+      Record<string, unknown>,
+      UpdateLotteryOpeningBookPurchaseMutationVariables
+    >("UpdateLotteryOpeningBookPurchase", ({ variables }) => {
+      const { input } = variables;
+      inputs.purchase.push(input);
+      if (!permissions.includes(OPENING_PERMISSION)) {
+        return forbidden();
+      }
+      if (
+        typeof input.purchasedAt === "string" &&
+        Date.parse(input.purchasedAt) > Date.now()
+      ) {
+        return graphqlError("VALIDATION_FAILED", "purchasedAt", {
+          reason: "VALIDATION_FAILED",
+          fields: ["purchasedAt"],
+        });
+      }
+      return HttpResponse.json({
+        data: {
+          updateLotteryOpeningBookPurchase: { bookId: input.bookId, count: 0 },
+        },
       });
     }),
   ];

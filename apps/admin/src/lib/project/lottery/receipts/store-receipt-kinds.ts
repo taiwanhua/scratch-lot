@@ -3,6 +3,10 @@ import {
   bankDepositReceiptOf,
 } from "./bank-deposit-receipt";
 import {
+  type CustomerCashReceiptInput,
+  customerCashReceiptOf,
+} from "./customer-cash-receipt";
+import {
   type DailyCloseReceiptInput,
   dailyCloseReceiptOf,
 } from "./daily-close-receipt";
@@ -39,6 +43,10 @@ export interface StoreReceiptPayloads {
   "store-daily-close": DailyCloseReceiptInput;
   /** 退貨退款收據(撤銷售出申請,退款給客人 = 是) */
   "store-sale-refund": SaleRefundReceiptInput;
+  /** 客戶代墊款收回單(看板 [客戶代墊款 ▾] 收回;規格 10.5) */
+  "store-customer-collect": CustomerCashReceiptInput;
+  /** 支付客戶運動彩金單(看板 [客戶代墊款 ▾] 支付;規格 10.5) */
+  "store-customer-payout": CustomerCashReceiptInput;
 }
 
 export const STORE_RECEIPT_KINDS: {
@@ -90,6 +98,38 @@ export const STORE_RECEIPT_KINDS: {
         branch: payload.branchName,
       }),
     layoutOf: (payload, t, now) => bankDepositReceiptOf(payload, t, now),
+    copies: [],
+  },
+  "store-customer-collect": {
+    documentType: "lottery-store-customer-collect",
+    refType: "lottery-store-customer-collect",
+    i18n: STORE_RECEIPTS_I18N,
+    refIdOf: (payload) => payload.movementId,
+    orgIdOf: (payload) => payload.branchId,
+    defaultPrinterIdOf: (payload) => payload.defaultPrinterId ?? null,
+    documentNameOf: (payload, t) =>
+      t("documentNameNoSerial", {
+        title: t("customerCollect.title"),
+        branch: payload.branchName,
+      }),
+    layoutOf: (payload, t, now) =>
+      customerCashReceiptOf("customerCollect", payload, t, now),
+    copies: [],
+  },
+  "store-customer-payout": {
+    documentType: "lottery-store-customer-payout",
+    refType: "lottery-store-customer-payout",
+    i18n: STORE_RECEIPTS_I18N,
+    refIdOf: (payload) => payload.movementId,
+    orgIdOf: (payload) => payload.branchId,
+    defaultPrinterIdOf: (payload) => payload.defaultPrinterId ?? null,
+    documentNameOf: (payload, t) =>
+      t("documentNameNoSerial", {
+        title: t("customerPayout.title"),
+        branch: payload.branchName,
+      }),
+    layoutOf: (payload, t, now) =>
+      customerCashReceiptOf("customerPayout", payload, t, now),
     copies: [],
   },
   "store-shift-checkout": {

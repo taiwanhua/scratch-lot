@@ -3,6 +3,7 @@ import { Types } from "mongoose";
 
 import { COLLATION_LOCALE, compareDisplayName } from "@repo/domain/collation";
 import {
+  ABSENT_TICKET_STATUSES,
   INVENTORY_PERMISSIONS,
   STOCKTAKE_REMINDER_HOURS,
   STOCKTAKE_STATUSES,
@@ -558,7 +559,7 @@ export class StocktakeQueryService {
           $match: {
             orgId,
             bookId: { $in: found.map((ticket) => ticket.bookId) },
-            status: { $ne: TICKET_STATUS.skipped },
+            status: { $nin: [...ABSENT_TICKET_STATUSES] },
           },
         },
         { $group: { _id: "$bookId", count: { $sum: 1 } } },

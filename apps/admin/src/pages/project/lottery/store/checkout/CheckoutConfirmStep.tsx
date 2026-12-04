@@ -69,8 +69,12 @@ export const CheckoutConfirmStep = ({
       ? "0"
       : `${signedMoneyText(flow.difference)} · ${diffReasons.labelOf(flow.diffReason.reasonKey)}`;
   const rows: [string, string, boolean][] = [
-    ...wizard.expectedItems
-      .filter((item) => item.kind === "opening" || item.count > 0)
+    ...flow.expectedItems
+      // 交班時輸入的項(未逐張登記的兌獎)沒有筆數,有金額就列
+      .filter(
+        (item) =>
+          item.kind === "opening" || item.count > 0 || item.amount !== 0,
+      )
       .map((item): [string, string, boolean] => [
         t(`items.${item.kind}`),
         item.kind === "opening"
@@ -78,7 +82,7 @@ export const CheckoutConfirmStep = ({
           : signedMoneyText(item.amount),
         false,
       ]),
-    [t("confirm.expected"), moneyText(wizard.expected), true],
+    [t("confirm.expected"), moneyText(flow.expected), true],
     [t("confirm.counted"), moneyText(flow.counted), true],
     [t("confirm.difference"), differenceText, true],
     [t("confirm.stocktake"), stocktakeText, false],

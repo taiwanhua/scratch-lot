@@ -42,6 +42,8 @@ const CLERK: RoleGrant = {
     P.checkout,
     // 店員尋回(張數店規格 7.9、12):看板刷到待查 / 遺失與卡片 [尋回];店員選單不變(不給庫存管理)
     P.recover,
+    // 看板 [客戶代墊款 ▾]:客戶代墊款收回、支付客戶運動彩金(專案規格 10.5)
+    P.customerCash,
     CHECKOUT_CREATE_PERMISSION,
     STORE_FORM_PERMISSIONS.createSaleReversal,
     STORE_FORM_PERMISSIONS.createCashCorrection,

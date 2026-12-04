@@ -30,18 +30,22 @@
         "bookPrice": "Book price",
         "defaultRate": "Default rate",
         "status": "Status",
-        "launchedAt": "Launch date"
+        "launchedAt": "Launch date",
+        "discontinuedAt": "End of sale",
+        "claimDeadline": "Claim deadline"
       },
       "filters": {
         "status": "Status",
         "unitPrice": "Price",
         "keyword": "Keyword",
-        "all": "All"
+        "all": "All",
+        "discontinued": "End of sale"
       },
       "empty": "No games match the filters",
       "total": "{total} in total",
       "rate": "{rate}%",
-      "listAria": "Game list"
+      "listAria": "Game list",
+      "cardClaimDeadline": "Claim deadline {date}"
     },
     "gameForm": {
       "createTitle": "New game",
@@ -147,6 +151,14 @@
       "NAME_DUPLICATE": "This branch already has a cash point with this name",
       "CASH_POINT_IN_USE": "This cash point has an open shift or tickets on the counter and cannot be disabled",
       "UNEXPECTED": "Something went wrong, please try again later"
+    },
+    "discontinued": {
+      "expiring": "Ending soon · {days} days left",
+      "expired": "Past end-of-sale date",
+      "filterOptions": {
+        "expiring": "Ending within 30 days",
+        "expired": "Past end-of-sale date"
+      }
     }
   },
   "lotteryDealers": {
@@ -156,7 +168,8 @@
       "classA": "Class A",
       "classB": "Class B",
       "contacts": "Contacts",
-      "wholesaleCustomers": "Wholesale customers"
+      "wholesaleCustomers": "Wholesale customers",
+      "farmAssociations": "Farm associations"
     },
     "actions": {
       "newDealer": "+ New dealer",
@@ -170,7 +183,8 @@
       "register": "Register",
       "releaseAndRemove": "Release and remove",
       "releaseAndSave": "Release and save",
-      "newWholesaleCustomer": "+ New wholesale customer"
+      "newWholesaleCustomer": "+ New wholesale customer",
+      "newFarmAssociation": "+ New farm association"
     },
     "types": {
       "a": "Class A",
@@ -224,7 +238,11 @@
         "role": "Role",
         "contactKeyword": "Keyword (name, mobile, ID)",
         "classAKeyword": "Keyword (license no., name, ID)",
-        "classBKeyword": "Keyword (license no., store, name, ID)"
+        "classBKeyword": "Keyword (license no., store, name, ID)",
+        "contactKeywordNameOnly": "Keyword (name)",
+        "classAKeywordNoId": "Keyword (license no., name)",
+        "classBKeywordNoId": "Keyword (license no., store, name)",
+        "farmAssociation": "Farm association"
       },
       "columns": {
         "licenseNo": "License no.",
@@ -240,7 +258,8 @@
         "roles": "Roles",
         "mobile": "Mobile",
         "dealerCount": "Dealers",
-        "licenseExpiresAt": "License expires"
+        "licenseExpiresAt": "License expires",
+        "farmAssociation": "Farm association"
       },
       "signed": "Signed",
       "unsigned": "Not signed",
@@ -290,7 +309,8 @@
       "createdAt": "Created at",
       "createdBy": "Created by",
       "updatedAt": "Last modified at",
-      "updatedBy": "Modified by"
+      "updatedBy": "Modified by",
+      "farmAssociationId": "Farm association"
     },
     "sections": {
       "dealer": "Dealer",
@@ -310,7 +330,8 @@
       "system": "Created {date} by {name}",
       "classAHeader": "Co-sales store: {store} · last purchase {lastPurchase} · last own purchase {lastSelfPurchase}",
       "classBHeader": "{name} · branch: {store}",
-      "notSelected": "not selected"
+      "notSelected": "not selected",
+      "farmAssociation": "Farm association: {name}"
     },
     "form": {
       "storeOrgHint": "No branch yet: you can save now, but please choose one soon.",
@@ -331,7 +352,8 @@
         "rentFee": "Enter a whole number of 0 or more",
         "rentDueDay": "Enter a whole number from 1 to 31; required when a rent cycle is set",
         "roles": "Choose at least one role"
-      }
+      },
+      "farmAssociationHint": "Optional; only active farm associations are listed"
     },
     "detail": {
       "tabsLabel": "Dealer detail tabs",
@@ -415,7 +437,9 @@
         "AGENTS_REQUIRE_CO_SALES": "Agents remain; the co-sales store can't be removed",
         "ROLE_IN_USE": "The roles being removed are still linked",
         "WHOLESALE_LICENSE_NO_DUPLICATE": "This license number is already used by a wholesale customer",
-        "WHOLESALE_CUSTOMER_IN_USE": "{name} has wholesale documents and can't be deleted; set the status to inactive instead"
+        "WHOLESALE_CUSTOMER_IN_USE": "{name} has wholesale documents and can't be deleted; set the status to inactive instead",
+        "FARM_ASSOCIATION_IN_USE": "{name} is bound to class A dealers and can't be deleted; set its status to inactive instead",
+        "FARM_ASSOCIATION_INACTIVE": "The selected farm association is inactive and can't be selected"
       }
     },
     "allocations": {
@@ -465,6 +489,44 @@
         "createSuccess": "Wholesale customer created",
         "deleteSuccess": "Wholesale customer deleted"
       }
+    },
+    "farm": {
+      "statuses": {
+        "active": "Active",
+        "inactive": "Inactive"
+      },
+      "unnamed": "(Unnamed)",
+      "keyword": "Keyword (name, address, phone)",
+      "listAria": "Farm associations",
+      "boundAria": "Bound class A dealers",
+      "tabsLabel": "Farm association detail tabs",
+      "fields": {
+        "name": "Farm association name",
+        "address": "Address",
+        "phone": "Phone",
+        "status": "Status",
+        "boundDealers": "Bound class A dealers"
+      },
+      "boundCount": "{count}",
+      "sections": {
+        "basic": "Basic information",
+        "boundDealers": "Bound class A dealers"
+      },
+      "summary": {
+        "header": "Phone {phone} · {count} class A dealers bound",
+        "system": "{org} · created {date}"
+      },
+      "sameName": "Farm associations with the same name already exist: {names}",
+      "sameNameItem": "{name} ({phone})",
+      "delete": {
+        "action": "Delete",
+        "title": "Delete farm association",
+        "body": "Delete \"{name}\"?"
+      },
+      "feedback": {
+        "createSuccess": "Farm association created",
+        "deleteSuccess": "Farm association deleted"
+      }
     }
   },
   "lotteryInventory": {
@@ -488,7 +550,8 @@
         "unmatchedSold": "Sold · unmatched",
         "unmatchedLost": "Investigating / lost · unmatched",
         "wholesaling": "In wholesale",
-        "wholesaled": "Wholesaled"
+        "wholesaled": "Wholesaled",
+        "notPurchased": "Not purchased"
       },
       "quickSelect": {
         "label": "Select a run",
@@ -547,7 +610,8 @@
       "scrapped": "Scrapped",
       "investigating": "Investigating",
       "lost": "Lost",
-      "wholesaled": "Wholesaled"
+      "wholesaled": "Wholesaled",
+      "not_purchased": "Not purchased"
     },
     "bookStates": {
       "revoked": "Revoked",
@@ -595,7 +659,8 @@
       "scrap_undo": "Scrap undone",
       "opening": "Opening entry",
       "opening_fix": "Opening correction",
-      "opening_void": "Opening entry voided"
+      "opening_void": "Opening entry voided",
+      "not_purchased_skip": "Changed to skipped"
     },
     "sources": {
       "purchase": "Purchase order",
@@ -612,7 +677,10 @@
         "pendingSkip": "To mark",
         "purchasedAt": "Purchased",
         "dealer": "Class A dealer",
-        "remainingEstimated": "Left / total (approx.)"
+        "remainingEstimated": "Left / total (approx.)",
+        "discontinuedAt": "End of sale",
+        "stockedDays": "Days in stock",
+        "saleEligibility": "Sale eligibility"
       },
       "remaining": "{remaining} / {total}",
       "none": "—",
@@ -625,7 +693,9 @@
         "purchasedFrom": "Purchased from",
         "purchasedTo": "Purchased to",
         "bookNo": "Book no.",
-        "source": "Source"
+        "source": "Source",
+        "saleEligibility": "Sale eligibility",
+        "discontinued": "End of sale"
       },
       "listAria": "Stock (by book)",
       "wholesaledHolding": "{customer} (wholesaled)",
@@ -638,7 +708,9 @@
         "opening": "Opening entry"
       },
       "preExisting": "Before adoption",
-      "openingEntry": "Opening entry"
+      "openingEntry": "Opening entry",
+      "scatteredTag": "Partial {purchased} / {standard}",
+      "stockedDays": "{days} days"
     },
     "lookup": {
       "open": "Find ticket",
@@ -730,7 +802,12 @@
       "wholesaleShipped": "{serial} (shipped {date})",
       "wholesaleShippedTo": "{serial} (shipped {date} · {customer})",
       "wholesaledLocation": "{customer} (wholesaled)",
-      "remainingWholesaling": " · {remaining} left (in wholesale, not for sale)"
+      "remainingWholesaling": " · {remaining} left (in wholesale, not for sale)",
+      "costBatch": "{serial} #{ticketNos}",
+      "costBatchValue": "{tickets} tickets · {rate}% · {cost}",
+      "costTotalLabel": "Total / average unit cost",
+      "skipNotPurchased": "Change to skipped",
+      "purchasedAt": "Purchase date"
     },
     "timeline": {
       "columns": {
@@ -897,7 +974,8 @@
           "ticket_out_of_range": "A ticket is out of this book's range. Check again",
           "ticket_repeated": "A ticket was marked twice. Check again"
         },
-        "submit": "Enter"
+        "submit": "Enter",
+        "purchaseHint": "Left blank shows “Pre-existing”; sale eligibility shows “Unknown”."
       },
       "confirm": {
         "title": "Enter {key}?",
@@ -961,6 +1039,53 @@
         "submit": "Mark sold before adoption",
         "success": "Marked {count} tickets sold before adoption"
       }
+    },
+    "skipNotPurchased": {
+      "title": "Change to skipped",
+      "selected": "{count} not-purchased tickets selected: {ranges}",
+      "hint": "Use this when the book does not actually have these numbers. The book's last ticket number then grows by {count} (#{from}–{to}, not purchased).",
+      "reason": "Reason",
+      "submit": "Change to skipped",
+      "success": "{count} tickets changed to skipped"
+    },
+    "saleEligibility": {
+      "qualified": "Eligible",
+      "unqualified": "Not eligible",
+      "unknown": "Unknown"
+    },
+    "gameStats": {
+      "open": "Stats by game",
+      "title": "Stats by game",
+      "titleWithOrg": "Stats by game · {org}",
+      "summaryCount": "Tickets in stock: {count}",
+      "summaryAmount": "Stock value (face) {amount}",
+      "summaryAmountWithCost": "Stock value (face) {amount} · Purchase cost {cost}",
+      "columns": {
+        "game": "Game",
+        "remaining": "Remaining / total",
+        "faceAmount": "Stock value (face)",
+        "cost": "Purchase cost"
+      },
+      "remaining": "{remaining} / {total}",
+      "totalRow": "Total",
+      "listAria": "Stats by game",
+      "empty": "No stock",
+      "close": "Close"
+    },
+    "purchaseInfo": {
+      "dealer": "Class A dealer (optional)",
+      "purchasedAt": "Purchase date (optional)",
+      "none": "Not set",
+      "hiddenName": "(hidden)"
+    },
+    "editPurchase": {
+      "open": "Edit purchase info",
+      "title": "Edit purchase info",
+      "save": "Save",
+      "success": "Purchase info updated",
+      "hint": "Only changes this book's class A dealer and purchase date. The dealer's latest purchase date and purchase history are not updated. An audit record is kept.",
+      "dealerInvalid": "Pick a dealer you can see",
+      "dateInvalid": "Purchase date can't be after today"
     }
   },
   "lotteryReports": {
@@ -1001,7 +1126,9 @@
         "outstanding": "7 Outstanding",
         "notes": "8 Notes",
         "compare": "Branch comparison",
-        "profitEstimated": "2 Gross profit (estimated)"
+        "profitEstimated": "2 Gross profit (estimated)",
+        "customerAdvances": "6b Customer advances",
+        "shiftDeclared": "6a Handover declarations (computer lottery, sports lottery, customer advances)"
       },
       "descriptions": {
         "sales": "What sold in this period. Undone sales are negative and may be from earlier sales. Wholesale is not included; see 2b.",
@@ -1020,11 +1147,15 @@
         "notes": "Things to look at that are not amounts.",
         "compare": "Key figures of each branch side by side; the total matches the all-branches sheet.",
         "estimated": "This period has ticket numbers assigned by the system: game totals are exact; per-book sales, cost of sales, gross profit and ending stock cost are estimates. ",
-        "gamesCount": "Sold = scanned + marked manually + marked by count + stocktake backfill; sorted by game code. Margin = gross profit ÷ net sales."
+        "gamesCount": "Sold = scanned + marked manually + marked by count + stocktake backfill; sorted by game code. Margin = gross profit ÷ net sales.",
+        "customerAdvances": "Grouped by transaction time (advances and payables from shift checkout use the submit time); reversals are subtracted in the period they happen. Customer owes / store owes at period end are account balances at that moment, not period activity.",
+        "shiftDeclared": "Shift checkouts first submitted in the period ({count} with declarations), using the submission in effect at the period end (same basis as the 5a shift difference). Daily closes and older checkouts have no declarations."
       },
       "footnotes": {
         "cashMovement": "5b is not a full cash book: cash from sales is in 1 Sales and prize payouts in 3 Prize redemption. See the live cash book in Accounts for the expected drawer and vault amounts.",
-        "bank": "Each type is one row, reversals included. Ending balance = opening balance + all transactions up to the end, including other branches."
+        "bank": "Each type is one row, reversals included. Ending balance = opening balance + all transactions up to the end, including other branches.",
+        "customerAdvances": "Collections and payouts also appear in 5b cash movement; advance and payable cash is part of checkout expected cash and isn't listed separately in 5b.",
+        "shiftDeclared": "These amounts are already in each shift's expected cash and are not listed again in 5b; advances and payables are posted to customer accounts after approval, and 6b shows the account view — do not add the two."
       },
       "columns": {
         "item": "Item",
@@ -1070,7 +1201,8 @@
         "stocktake": "Backfilled sale",
         "refund": "Return refund (closed shift)",
         "cashCorrection": "Cash correction",
-        "other": "Other"
+        "other": "Other",
+        "customerAdvance": "Customer advance"
       },
       "bankTypes": {
         "deposit": "Deposit",
@@ -1096,7 +1228,9 @@
         "transfer_in": "Transfer income (cash)",
         "wholesale_in": "Wholesale income (cash)",
         "wholesale_out": "Wholesale expense (cash)",
-        "correction": "Cash correction"
+        "correction": "Cash correction",
+        "customer_advance_collect": "Customer advance collected",
+        "customer_payout": "Payout to customer"
       },
       "outstanding": {
         "purchaseToPay": "Purchase payment due",
@@ -1222,7 +1356,9 @@
         "receivedUnshipped": "Received but not shipped at end",
         "pendingAtEnd": "Wholesale pending at end",
         "pendingAtEndNote": "{books} books · {list}; locked by wholesale orders under review, still in ending stock",
-        "pendingAtEndNoteNoCost": "{books} books, wholesale amount {amount} · {list}; locked by wholesale orders under review, still in ending stock"
+        "pendingAtEndNoteNoCost": "{books} books, wholesale amount {amount} · {list}; locked by wholesale orders under review, still in ending stock",
+        "redemptionUnregistered": "Redemptions not registered one by one",
+        "redemptionUnregisteredNote": "Terminal redemptions total at checkout − registered by barcode"
       },
       "closing": {
         "closed": "Closed",
@@ -1246,6 +1382,23 @@
         "numbered": "Numbered",
         "count": "Quantity",
         "converting": "Converting"
+      },
+      "customerAdvances": {
+        "advance": "Advances (customer owes more)",
+        "collect": "Collected",
+        "payable": "Payables (store owes more)",
+        "payout": "Paid to customers",
+        "customerOwes": "Customers owe at period end",
+        "storeOwes": "Store owes at period end"
+      },
+      "shiftDeclared": {
+        "computerSales": "Computer lottery sales",
+        "computerRedemptions": "Computer lottery redemptions",
+        "computerNet": "Computer lottery net",
+        "sportsBalance": "Sports lottery cash balance",
+        "advance": "Advances (deducted)",
+        "payable": "Payable to customers (added back)",
+        "total": "Total effect on expected cash"
       }
     },
     "shiftCheckouts": {
@@ -1263,7 +1416,11 @@
         "reason": "Reason",
         "postClose": "Post-close corrections",
         "stocktake": "Stocktake",
-        "status": "Review"
+        "status": "Review",
+        "redemptions": "Redemptions",
+        "computerNet": "Computer lottery net",
+        "sportsBalance": "Sports lottery balance",
+        "advanceNet": "Customer advances net"
       },
       "status": {
         "pending": "Pending",
@@ -2353,14 +2510,15 @@
       },
       "export": {
         "button": "Export Excel",
-        "note": "Attendance {month}/{year}",
-        "fileName": "attendance-{month}",
+        "note": "Attendance {from} – {to}",
+        "fileName": "attendance-{from}-{to}",
         "empty": "No shifts in this range to export",
         "temporary": "Temp",
         "makeup": "Missed punch",
         "columns": {
           "date": "Date",
           "person": "Person",
+          "org": "Store",
           "entry": "Shift",
           "clockIn": "In",
           "clockOut": "Out",
@@ -2371,8 +2529,30 @@
           "lateMinutes": "Late",
           "earlyLeaveMinutes": "Left early",
           "specialDayCategory": "Special day type",
-          "makeupNote": "Missed punch note"
-        }
+          "makeupNote": "Missed punch note",
+          "total": "Total"
+        },
+        "title": "Export attendance (work hours)",
+        "orgs": "Stores (multiple)",
+        "fromDate": "From",
+        "toDate": "To",
+        "includeSupport": "Include hours supporting other stores (staff helping at stores not selected)",
+        "hint": "The Excel file has two sheets: Summary (one row per person, with hours per store and a total) and Details (one row per shift). Hours are worked hours (out − in − break); shifts with a missing punch are not counted.",
+        "onlyPerson": "Exports only {name}'s attendance",
+        "submit": "Export",
+        "exporting": "Exporting…",
+        "errors": {
+          "orgsRequired": "Choose a store",
+          "required": "Required",
+          "toBeforeFrom": "The end date can't be before the start date",
+          "tooLong": "The period can be at most {months} months"
+        },
+        "sheets": {
+          "summary": "Summary",
+          "detail": "Details"
+        },
+        "supportOrg": "{name} (support)",
+        "summaryNote": "Hours = worked hours (out − in − break); shifts with a missing punch are not counted"
       },
       "reassign": {
         "title": "Change the shift of this punch",
@@ -2427,7 +2607,8 @@
       "bankAccounts": "Bank accounts",
       "cash": "Cash ledger",
       "outstanding": "Outstanding",
-      "close": "Period close"
+      "close": "Period close",
+      "customerAdvances": "Customer advances"
     },
     "status": {
       "active": "Active",
@@ -2462,7 +2643,9 @@
       "wholesale_in": "Wholesale income",
       "refund": "Refund",
       "correction_increase": "Cash correction (+)",
-      "correction_decrease": "Cash correction (−)"
+      "correction_decrease": "Cash correction (−)",
+      "customer_advance_collect": "Customer advance collected",
+      "customer_payout": "Sports lottery payout to customer"
     },
     "places": {
       "drawer": "Drawer",
@@ -2748,7 +2931,8 @@
         "confirmLabel": "Type the month to confirm",
         "confirmHelper": "Type {month}",
         "cancel": "Cancel",
-        "submit": "Close"
+        "submit": "Close",
+        "customerAdvance": "Customer advance {name} (positive = customer owes)"
       },
       "documentKinds": {
         "sale_reversal": "Sale reversal",
@@ -2796,7 +2980,64 @@
       "PERIOD_OUT_OF_ORDER": "Close months in order; close the earlier month first",
       "PERIOD_SHIFTS_NOT_CLOSED": "Some cash register shifts of that month have not checked out",
       "PERIOD_PENDING_DOCUMENTS": "Some documents of that month are under review; handle them first",
-      "RENUMBER_REQUIRED": "A count store set to \"required\" was not renumbered before the month's last daily close; the period cannot be closed"
+      "RENUMBER_REQUIRED": "A count store set to \"required\" was not renumbered before the month's last daily close; the period cannot be closed",
+      "CUSTOMER_ADVANCE_ACCOUNT_DUPLICATE": "This store already has a customer account with this name",
+      "CUSTOMER_ADVANCE_ACCOUNT_HAS_TRANSACTIONS": "This customer account has transactions; deactivate it instead of deleting"
+    },
+    "customerAdvances": {
+      "new": "+ New customer account",
+      "listAria": "Customer advance accounts",
+      "empty": "No customer advance accounts yet",
+      "columns": {
+        "name": "Customer",
+        "org": "Branch",
+        "balance": "Balance",
+        "latest": "Latest"
+      },
+      "sides": {
+        "customer_owes": "Customer owes",
+        "store_owes": "Store owes"
+      },
+      "types": {
+        "advance": "Advance",
+        "collect": "Collected",
+        "payable": "Payable to customer",
+        "payout": "Paid to customer"
+      },
+      "sources": {
+        "checkout": "Shift checkout",
+        "board": "Board"
+      },
+      "reversal": "Reversal",
+      "createTitle": "New customer account",
+      "createHint": "An account belongs to one branch, which can't be changed later. Advances and payables are entered in shift checkout step ③; collections and payouts on the board's [Customer advance ▾].",
+      "createSuccess": "Customer account created",
+      "cancel": "Cancel",
+      "create": "Create",
+      "fields": {
+        "org": "Branch",
+        "name": "Customer name",
+        "phone": "Phone",
+        "note": "Note"
+      },
+      "view": {
+        "phone": "Phone {phone}",
+        "phoneNone": "No phone",
+        "periodIncrease": "Period increase (customer owes)",
+        "periodDecrease": "Period decrease",
+        "listAria": "Customer advance transactions",
+        "columns": {
+          "source": "Source",
+          "note": "Note",
+          "increase": "Increase",
+          "decrease": "Decrease",
+          "createdBy": "Recorded by"
+        },
+        "postClose": "After checkout",
+        "balanceHint": "A positive balance means the customer owes the store; negative means the store owes the customer. Only reversals can be made here; advances and payables come from shift checkout, collections and payouts from the board.",
+        "reverseHint": "Writes an opposite transaction and keeps the original. If the original moved cash (collect / payout), that cash entry is reversed too. If the shift has already checked out, it's recorded as a post-close correction for that shift.",
+        "deleteHint": "Accounts with transactions can only be deactivated"
+      }
     }
   },
   "lotteryPurchasing": {
@@ -2933,7 +3174,8 @@
           "invalid": "Unknown code; scan the back number or front barcode of the last ticket",
           "no_game": "Front barcodes have no game code; pick the game first",
           "unknown_game": "Game code {gameCode} is not on sale",
-          "duplicate": "Book {bookNo} is already on this purchase"
+          "duplicate": "Book {bookNo} is already on this purchase",
+          "overlap": "This ticket of book {bookNo} overlaps another segment on this purchase"
         },
         "pickBranch": "Pick the receiving store first",
         "empty": "No books yet: scan the last ticket of a book",
@@ -2943,7 +3185,9 @@
           "tickets": "Tickets",
           "bookPrice": "Book price",
           "rate": "Purchase rate",
-          "amount": "Purchase amount"
+          "amount": "Purchase amount",
+          "ticketOrSegment": "Last ticket / tickets",
+          "faceAmount": "Face amount"
         },
         "rateOf": "Purchase rate of book {bookNo}",
         "groupTitle": "{code} {name} · {price} ({books} books) subtotal {subtotal}",
@@ -2957,7 +3201,26 @@
         "saveDraft": "Save draft",
         "submit": "Submit",
         "draftSaved": "Draft saved",
-        "submitted": "Purchase submitted"
+        "submitted": "Purchase submitted",
+        "groupTitleScattered": "{code} {name} · {price} ({books} books + {tickets} scattered tickets) subtotal {subtotal}",
+        "scattered": {
+          "mode": "Purchase type",
+          "modes": {
+            "whole": "Whole book",
+            "scattered": "Scattered (not a whole book)"
+          },
+          "detail": "Scattered",
+          "waiting": "Waiting for the other end: {bookNo} #{ticketNo} scanned. Scan the other end of the segment, or press [Just this ticket]",
+          "keepSingle": "Just this ticket",
+          "waitingRow": "#{ticketNo} scanned · waiting for the other end",
+          "waitingFooter": "{count} rows are waiting for the other end: scan the other end of the segment, or press [Just this ticket]",
+          "problems": {
+            "whole_exists": "Book {bookNo} is already in the system as a whole book ({store}) and cannot be purchased again",
+            "overlap": "#{ticketNos} were already purchased{documents}; scan other tickets",
+            "dealer_mismatch": "This book was purchased from {dealer} before; a book must be purchased from the same class A dealer"
+          },
+          "problemsFooter": "{count} scattered rows cannot be purchased; remove or rescan them before submitting"
+        }
       },
       "view": {
         "title": "Purchase",
@@ -2975,7 +3238,8 @@
         "purchaseTotal": "Purchase total",
         "status": "Status",
         "aria": "Purchase records",
-        "empty": "No purchase records yet"
+        "empty": "No purchase records yet",
+        "booksWithScattered": "{books} books + {tickets} tickets"
       },
       "redemption": {
         "title": "Redemptions (tick the winning tickets taken to redeem this time)",
@@ -3002,7 +3266,7 @@
       "edit": {
         "title": "Edit purchase",
         "titleWithNo": "Edit purchase {serialNo}",
-        "lockedHint": "Received books cannot be changed; after you submit, the purchase goes back to receiving and the branch receives the remaining books",
+        "lockedHint": "Received books cannot be changed, and neither can the branch, dealer, or purchase date; after you submit, the purchase goes back to receiving and the branch receives the remaining books",
         "loadFailed": "Could not load the receiving status of this purchase; reload the page",
         "keptLines": "{count} lines could not be read; they are not listed and are kept as they are"
       }
@@ -3043,7 +3307,11 @@
         "PURCHASE_SCAN_AMBIGUOUS_GAME": "Several games share this book number; scan the back code or pick a game",
         "TRANSFER_SCAN_AMBIGUOUS_GAME": "Several games share this book number; scan the back code or pick a game",
         "ticketAlreadyReceived": "{count, plural, =1 {This ticket is already received} other {{tickets} are already received}}",
-        "TRANSFER_WHOLE_ROW_TICKETS": "Scan one ticket of a whole-book line to receive the whole book"
+        "TRANSFER_WHOLE_ROW_TICKETS": "Scan one ticket of a whole-book line to receive the whole book",
+        "PURCHASE_SCATTERED_END": "Waiting for the other end",
+        "PURCHASE_SCATTERED_NOT_END": "This ticket is in the middle of the segment; scan the first or last ticket",
+        "PURCHASE_SCATTERED_WHOLE_EXISTS": "This book is already in the system as a whole book; return the purchase for correction",
+        "PURCHASE_SCATTERED_OVERLAP": "Some tickets in this segment were already purchased; return the purchase for correction"
       },
       "wrongStore": {
         "title": "This book was not sent to this store",
@@ -3063,7 +3331,18 @@
         "received": "received {received} / {total}",
         "separator": ", "
       },
-      "partial": "Partly received"
+      "partial": "Partly received",
+      "scattered": {
+        "waiting": "Waiting for the other end: {bookNo} #{ticketNo} scanned; scan the other end #{otherEnd}",
+        "detail": "Scattered",
+        "ticketColumn": "Last ticket / tickets",
+        "amountColumn": "Amount",
+        "progress": "Whole books {wholeReceived} / {wholeTotal}, scattered {scatteredReceived} / {scatteredTotal} tickets",
+        "completeAmount": "Finish this receiving ({amount})",
+        "completedAmount": "Received {amount} this time",
+        "amountSegments": "{segments} segments",
+        "amountBooksAndSegments": "{books} books + {segments} segments"
+      }
     },
     "transfer": {
       "badgeDescription": "Transfers waiting for your receiving (second step)",
@@ -3169,7 +3448,8 @@
           "wholesaled": "#{ticketNo} has been wholesaled; cannot transfer",
           "inTransit": "#{ticketNo} is in transit; cannot transfer",
           "skipped": "#{ticketNo} is recorded as skipped; cannot transfer",
-          "elsewhere": "#{ticketNo} is in another store; cannot transfer"
+          "elsewhere": "#{ticketNo} is in another store; cannot transfer",
+          "notPurchased": "#{ticketNo} has not been purchased and cannot be transferred"
         },
         "cellStates": {
           "counter": "on a counter",
@@ -3182,7 +3462,8 @@
           "wholesaled": "Wholesaled",
           "inTransit": "in transit",
           "skipped": "skipped",
-          "elsewhere": "in another store"
+          "elsewhere": "in another store",
+          "notPurchased": "Not purchased"
         },
         "blockedHandling": {
           "counter": "Recall them to stock, ",
@@ -3195,7 +3476,8 @@
           "wholesaled": "",
           "inTransit": "",
           "skipped": "",
-          "elsewhere": ""
+          "elsewhere": "",
+          "notPurchased": ""
         },
         "blockedRow": "{game} · {bookNo}: {ranges} are now {state} and cannot be transferred. {handling}or remove them from this line and submit again."
       },
@@ -3310,9 +3592,9 @@
         },
         "branch": "Receiving store",
         "dealer": "Class A dealer",
-        "thisTime": "Receiving #{no} ({count} books)",
-        "receivedSoFar": "Received ({count} books)",
-        "missing": "Not yet arrived ({count} books)",
+        "thisTime": "Receiving #{no} ({amount})",
+        "receivedSoFar": "Received ({amount})",
+        "missing": "Not yet arrived ({amount})",
         "noneMissing": "Not yet arrived: none",
         "columns": {
           "game": "Game",
@@ -3322,7 +3604,10 @@
         "progress": "{received} / {total}",
         "bookNos": "Books: ",
         "receiverSign": "Received by",
-        "courierSign": "Courier"
+        "courierSign": "Courier",
+        "bookCount": "{books} books",
+        "booksAndTickets": "{books} books + {tickets} tickets",
+        "scatteredLine": "{bookNo} {segment} ({tickets} tickets)"
       },
       "transferShipment": {
         "title": "Transfer shipping slip",
@@ -3506,7 +3791,8 @@
           "transferring": "{bookNo} is being transferred ({serialNo}) and cannot be wholesaled",
           "wholesaling": "{bookNo} is being wholesaled ({serialNo})",
           "locked": "{bookNo} is locked by another document",
-          "not_in_stock": "{bookNo} is not whole and unsold in stock"
+          "not_in_stock": "{bookNo} is not whole and unsold in stock",
+          "scattered": "{bookNo} is a partial book (some tickets not purchased) and cannot be wholesaled"
         },
         "columns": {
           "book": "Game / book",
@@ -3590,6 +3876,7 @@
     "PURCHASE_GAME_DISCONTINUED": "Some games are discontinued; remove them before submitting",
     "PURCHASE_BOOK_DUPLICATE": "A book number is already on another purchase or in stock",
     "PURCHASE_RECEIVED_ROW_CHANGED": "Received books cannot be changed or removed",
+    "PURCHASE_RECEIVED_HEADER_CHANGED": "Books are already received; the dealer and purchase date cannot change",
     "PURCHASE_REQUISITION_INVALID": "The requisition must be a pending requisition of the same store",
     "PURCHASE_DEALER_INVALID": "The dealer must be an active class A dealer",
     "PURCHASE_TRUSTEE_INVALID": "When not purchased in person, pick an active trustee of the dealer",
@@ -3665,7 +3952,11 @@
     "WHOLESALE_UNRECEIVED": "The wholesale amount is not fully collected (see the settlement)",
     "WHOLESALE_OVERRECEIVED": "Over-collected; record a refund first (see the settlement)",
     "WHOLESALE_NOT_DRAFT": "Only drafts can be deleted; reject or void a submitted wholesale",
-    "WHOLESALE_BOOKS_IN_USE": "The wholesaled tickets have changed and the document cannot be voided"
+    "WHOLESALE_BOOKS_IN_USE": "The wholesaled tickets have changed and the document cannot be voided",
+    "CHECKOUT_REDEMPTION_TOTAL_REQUIRED": "Enter the redemptions total from the Taiwan Lottery terminal",
+    "CHECKOUT_REDEMPTION_TOTAL_BELOW_REGISTERED": "The redemptions total cannot be less than the redemptions registered by barcode",
+    "CHECKOUT_DECLARED_INVALID": "The amounts entered at handover are invalid (computer lottery: 0 or positive whole numbers; sports lottery: a whole number; each customer advance needs an account and a positive amount)",
+    "CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE": "A customer advance uses an account from another store or one that is inactive"
   },
   "lotteryStore": {
     "fieldErrors": {
@@ -3723,7 +4014,9 @@
       "redeem": "Redeem",
       "recentRedemptions": "Recent redemptions",
       "checkout": "Close shift",
-      "countSale": "Mark sold by count"
+      "countSale": "Mark sold by count",
+      "expectedCountHint": "At checkout the instant-game redemption total on the Taiwan Lottery terminal is what counts",
+      "customerCash": "Customer advance"
     },
     "card": {
       "title": "{code} {name}",
@@ -3732,7 +4025,9 @@
       "remaining": "{remaining} / {total} left",
       "lowStock": "Running low",
       "estimate": "approx.",
-      "gameSummary": "{remaining} left · {books} books"
+      "gameSummary": "{remaining} left · {books} books",
+      "dealerPreExisting": "Pre-existing",
+      "dealerHidden": "(hidden)"
     },
     "localDialog": {
       "title": "Set this device's cash point",
@@ -3751,6 +4046,7 @@
       "float": "Opening float",
       "floatFromVault": "Take float from the vault",
       "floatFromVaultHint": "Optional; records a withdrawal (opening float) when you open the shift",
+      "floatFromVaultDefaultHint": "Prefilled with the default opening float ({amount}); you can change it. Opening the shift also records a withdrawal (opening float)",
       "floatFirstNoWithdraw": "First shift: no withdraw permission, opening float 0.",
       "handoverSource": "From the previous shift's \"left for next shift\" ({name}, checked out {time}).",
       "notPunched": "You have not clocked in yet",
@@ -3827,12 +4123,14 @@
       "CASH_POINT_DISABLED": "This cash point is disabled",
       "ENTRY_NOT_AVAILABLE": "The entry is not this person's entry at this branch on that day",
       "OPENING_FLOAT_NOT_ALLOWED": "Only the first shift, with withdraw permission, can take a float from the vault",
-      "AMOUNT_EXCEEDS_DRAWER": "The deposit cannot exceed the drawer's expected cash",
+      "AMOUNT_EXCEEDS_DRAWER": "The deposit can't exceed the drawer's current expected cash. Computer lottery and sports lottery cash only counts after checkout; deposit after checkout.",
       "AMOUNT_EXCEEDS_VAULT": "The vault's expected cash is not enough; record the vault's actual cash with a cash correction first",
       "BANK_DEPOSIT_NO_ACCOUNT": "This store has no usable bank account. Set the account using organizations in Accounts first.",
       "BANK_ACCOUNT_NOT_USABLE": "This account cannot be used (inactive, or not used by this store).",
       "PERIOD_CLOSED": "The selected schedule entry is in a closed month and cannot be chosen.",
-      "UNEXPECTED": "Something went wrong. Please try again later."
+      "UNEXPECTED": "Something went wrong. Please try again later.",
+      "CUSTOMER_PAYOUT_EXCEEDS_PAYABLE": "The payout can't exceed what the store owes this customer",
+      "CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE": "This customer account belongs to another store or is inactive"
     },
     "sale": {
       "cancel": "Cancel",
@@ -4188,7 +4486,8 @@
         "REDEMPTION_SENT": "Sent; withdraw or return the purchase before revoking",
         "REDEMPTION_ALREADY_REVOKED": "This redemption has been revoked",
         "UNEXPECTED": "Something went wrong; try again later"
-      }
+      },
+      "closedDeclaredHint": "This shift is checked out and its redemptions follow the Taiwan Lottery terminal total entered at checkout: revoking does not change that shift's expected cash; only registered redemptions above that total count as a post-close correction."
     },
     "storeForms": {
       "branch": "Store",
@@ -4720,7 +5019,15 @@
         "total": "Redemptions total",
         "empty": "No redemptions in this shift yet",
         "hint": "Prizes over 5,000 go to the bank; a prize over the drawer's expected cash is blocked.",
-        "rowAria": "Redemption {ticket} {amount}"
+        "rowAria": "Redemption {ticket} {amount}",
+        "titleRegistered": "② Redemptions ({count} registered by barcode)",
+        "registeredTotal": "Registered by barcode, total",
+        "declaredLabel": "Redemptions total (instant-game redemption total on the Taiwan Lottery terminal)",
+        "declaredHelp": "At checkout the instant-game redemption total on the Taiwan Lottery terminal is what counts; include the {registered} registered above.",
+        "declaredInvalid": "Enter a whole number of 0 or more",
+        "declaredBelow": "Cannot be less than the {registered} registered by barcode",
+        "unregistered": "Not registered one by one",
+        "countHint": "Prizes over 5,000 go to the bank; registered redemptions were already taken out of the drawer during the shift."
       },
       "drawer": {
         "expectedTitle": "Expected cash",
@@ -4738,7 +5045,37 @@
         "pendingItem": "{form} #{serialNo} {amount}",
         "toggleAria": "Expand entries of {item}",
         "openEntry": "Open document",
-        "pendingNote": "Under review: {items}"
+        "pendingNote": "Under review: {items}",
+        "declared": {
+          "machinesTitle": "Entered at handover (lottery terminal, sports lottery terminal)",
+          "fields": {
+            "computerSales": "Computer lottery total sales",
+            "computerRedemptions": "Computer lottery total redemptions",
+            "sportsBalance": "Sports lottery cash balance"
+          },
+          "errors": {
+            "computerSales": "Enter 0 or a positive whole number",
+            "computerRedemptions": "Enter 0 or a positive whole number",
+            "sportsBalance": "Enter a whole number (can be negative)",
+            "amount": "Enter a positive whole number"
+          },
+          "sportsHint": "Blank counts as 0. The sports lottery cash balance can be negative (when a big win pays out more than came in).",
+          "advancesTitle": "Customer advances",
+          "rowAria": "Customer advance row {index}",
+          "account": "Customer account",
+          "noAccount": "This store has no active customer accounts yet; add one under Accounts › Customer advances",
+          "direction": "Direction",
+          "directions": {
+            "advance": "Advance",
+            "payable": "Payable to customer"
+          },
+          "amount": "Amount",
+          "note": "Note",
+          "remove": "Remove",
+          "add": "+ Add a row",
+          "advancesHint": "Advance = the store paid for the customer and the money is not in the drawer (deducted from expected); payable = the money is in the drawer but belongs to the customer (added back). Posted to the customer account after approval.",
+          "rowText": "{name} · {direction}"
+        }
       },
       "items": {
         "opening": "Opening float",
@@ -4755,7 +5092,13 @@
         "transfers": "Transfers (cash)",
         "wholesales": "Wholesale (cash)",
         "bank_deposits": "Bank deposits",
-        "bank_withdrawals": "Bank withdrawals"
+        "bank_withdrawals": "Bank withdrawals",
+        "unregistered_redemptions": "Redemptions not registered one by one",
+        "customer_collects": "Customer advances collected",
+        "customer_payouts": "Payouts to customers",
+        "computer_lottery": "Computer lottery (sales − redemptions)",
+        "sports_lottery": "Sports lottery cash balance",
+        "customer_advances": "Customer advances"
       },
       "itemCount": {
         "sales": "({count} tickets)",
@@ -5018,7 +5361,11 @@
         "expected": "Expected cash",
         "leftForNext": "Left for next shift",
         "handedSign": "Handed-over-by signature",
-        "successorSign": "Taken-over-by signature"
+        "successorSign": "Taken-over-by signature",
+        "redemptionTotal": "Redemptions total (terminal)",
+        "computerNet": "Computer lottery (net)",
+        "sportsBalance": "Sports lottery balance",
+        "advanceNet": "Customer advances"
       },
       "dailyClose": {
         "title": "Daily close slip",
@@ -5048,6 +5395,20 @@
         "ticketNos": "Nos: ",
         "ticketCount": " ({count} tickets)",
         "refund": "Refund"
+      },
+      "customerCollect": {
+        "title": "Customer advance collection",
+        "customer": "Customer",
+        "directionValue": "Customer → drawer",
+        "handlerSign": "Handler signature",
+        "customerSign": "Customer signature"
+      },
+      "customerPayout": {
+        "title": "Sports lottery payout to customer",
+        "customer": "Customer",
+        "directionValue": "Drawer → customer",
+        "handlerSign": "Handler signature",
+        "customerSign": "Customer signature"
       }
     },
     "recover": {
@@ -5249,6 +5610,26 @@
         "button": "Opening correction #{ticketNo}",
         "noPermission": "Ask the store manager to make an opening correction"
       }
+    },
+    "customerCash": {
+      "collectTitle": "Collect customer advance",
+      "payoutTitle": "Pay sports lottery winnings to customer",
+      "collectDialogTitle": "Collect customer advance · {name}",
+      "payoutDialogTitle": "Pay customer · {name}",
+      "collectSubmit": "Collect",
+      "payoutSubmit": "Pay",
+      "account": "Customer",
+      "accountOption": "{name} ({balance})",
+      "customerOwes": "Customer owes {amount}",
+      "storeOwes": "Store owes {amount}",
+      "settled": "Settled",
+      "collectNoAccount": "No active customer accounts for this store; add one under Accounts > Customer advances",
+      "payoutNoAccount": "No customer is currently owed money",
+      "collectHint": "The customer repays an advance in cash: the money goes into this drawer and the account balance goes down. A receipt prints automatically.",
+      "payoutHint": "Pay the customer cash from the drawer (sports lottery winnings the store owes). The amount can't exceed what the store owes this customer or the drawer's current expected cash; computer lottery and sports lottery cash only counts after checkout. Skip this if the terminal already paid out in the same shift. A receipt prints automatically.",
+      "collectSuccess": "Customer advance collected",
+      "payoutSuccess": "Customer paid",
+      "payoutExceedsDrawer": "The payout can't exceed the drawer's current expected cash; computer lottery and sports lottery cash only counts after checkout"
     }
   },
   "notifications": {
@@ -5298,11 +5679,14 @@
     "cancelConversion": "Cancel conversion",
     "converting": "Quantity → Numbered (converting, awaiting renumbering)",
     "parent": "Upper level: {value}",
+    "amount": "{amount}",
+    "amountZero": "Not prefilled (0)",
     "labels": {
       "count_mode": "Counting method",
       "renumber_required": "Renumbering for quantity-count stores",
       "renumber_reminder": "Renumbering reminder",
-      "transfer_grid_pick": "Pick tickets on the grid in transfers"
+      "transfer_grid_pick": "Pick tickets on the grid in transfers",
+      "opening_float": "Default opening float"
     },
     "options": {
       "count_mode": {
@@ -5346,7 +5730,8 @@
       "transfer_grid_pick": {
         "on": "Numbered stores can pick tickets on the grid in transfers. Quantity-count stores always scan or type ticket numbers.",
         "off": "Transfers pick tickets only by scanning or typing ticket numbers."
-      }
+      },
+      "opening_float": "Prefills \"Take float from the vault\" on the first shift; the person opening can change it. 0 = not prefilled. If it exceeds the vault, it is still prefilled and [Open shift] is blocked."
     },
     "source": {
       "own": "Customized here",
@@ -5362,7 +5747,8 @@
       "cancel": "Cancel",
       "save": "Save",
       "close": "Close",
-      "renumberToRemind": "Period close for this month will only warn; reports are marked as estimates with a note that renumbering was not done at month end. This change is recorded."
+      "renumberToRemind": "Period close for this month will only warn; reports are marked as estimates with a note that renumbering was not done at month end. This change is recorded.",
+      "amountInvalid": "Enter a whole amount of 0 or more"
     },
     "check": {
       "checking": "Checking…",
@@ -5372,6 +5758,9 @@
       "pendingSkipBook": "{cashPoint} · {gameCode} {gameName} · book {bookNo}",
       "pendingSkipCount": "{count} to mark",
       "busy": "{org} has a stocktake or rescan in progress; change after it finishes or ends",
+      "busySessionsTitle": "Stocktakes in progress:",
+      "busySession": "{org} · {scope} · {name} · started {time} · ends automatically in {minutes} min",
+      "endFailed": "Couldn't end this stocktake (it may have been submitted or ended by someone else); checked again.",
       "toConverting": "{org} will enter converting until the renumbering is approved; selling or moving by quantity is unavailable while converting.",
       "toNumbered": "No system-assigned ticket numbers; switches to numbered count directly.",
       "followingToCount": "Stores switching to quantity count",

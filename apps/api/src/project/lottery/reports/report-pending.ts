@@ -1,6 +1,6 @@
 import type { Types } from "mongoose";
 
-import { TICKET_EVENT_TYPE } from "@repo/domain/project/lottery";
+import { TICKET_EVENT_TYPE, TICKET_STATUS } from "@repo/domain/project/lottery";
 
 import type { OperatorContext } from "../../../database/operator-context";
 import type {
@@ -17,6 +17,13 @@ interface BookMeta {
   skippedNow: number;
   /** 跳號 +1 / 取消跳號 −1 的時間(只讀可能有待標註的本)。 */
   skipChanges: { at: Date; delta: number }[];
+  /** 現在的未進貨張數(零散本)。 */
+  notPurchasedNow: number;
+  /**
+   * 未進貨張數的變化:離開未進貨(零散點收)−1、回到未進貨(作廢)+1(只讀可能有待標註的本)。
+   * 「改成跳號」(M-4)不算:迄號與跳號同時 + N、未進貨淨數不變,用現在的迄號與跳號算剛好抵掉
+   */
+  notPurchasedChanges: { at: Date; delta: number }[];
   /** 進貨作廢 / 期初建檔作廢的時間(已撤銷的本;沒作廢 = null)。 */
   voidedAt: Date | null;
 }
@@ -26,6 +33,7 @@ interface BookMeta {
  * 不算庫存張數與成本**;作廢的本從作廢那一刻起不算期末庫存。
  *
  * - 某一刻的待標註張數 = 迄號 − 標準張數 − 那一刻已標的跳號(= 現在已標的 − 那一刻之後的跳號淨數)
+ *   − 那一刻的未進貨張數(零散本;= 現在的 − 那一刻之後的未進貨淨數;和 domain `pendingSkipCountOf` 同一個公式)
  * - 整本一起動的一組張(進貨、進貨作廢、期初建檔與作廢、整本調貨、未拆的本盤點不在 / 確認遺失 / 尋回):張數 = 標準張數 + 待標註
  *   時扣掉待標註那幾張(成本扣同樣張數 × 這組的平均單張成本)。未拆的本只能整本調貨,其他動作也是整本
  */
@@ -38,10 +46,13 @@ export class BookPendings {
     if (meta === undefined || meta.surplus <= 0) {
       return 0;
     }
-    const after = meta.skipChanges
-      .filter((change) => change.at >= at)
-      .reduce((sum, change) => sum + change.delta, 0);
-    return Math.max(0, meta.surplus - (meta.skippedNow - after));
+    const after = (changes: readonly { at: Date; delta: number }[]) =>
+      changes
+        .filter((change) => change.at >= at)
+        .reduce((sum, change) => sum + change.delta, 0);
+    const skipped = meta.skippedNow - after(meta.skipChanges);
+    const notPurchased = meta.notPurchasedNow - after(meta.notPurchasedChanges);
+    return Math.max(0, meta.surplus - skipped - notPurchased);
   }
 
   /**
@@ -81,6 +92,31 @@ export class BookPendings {
   }
 }
 
+/** 一筆跳號 / 未進貨進出的事件記到這本的變化。 */
+function recordChange(
+  entry: BookMeta,
+  event: {
+    type: string;
+    at: Date;
+    from: { status: string } | null;
+    to: { status: string };
+  },
+): void {
+  if (
+    event.type === TICKET_EVENT_TYPE.skip ||
+    event.type === TICKET_EVENT_TYPE.unskip
+  ) {
+    entry.skipChanges.push({
+      at: event.at,
+      delta: event.type === TICKET_EVENT_TYPE.skip ? 1 : -1,
+    });
+    return;
+  }
+  const left = event.from?.status === TICKET_STATUS.notPurchased ? -1 : 0;
+  const entered = event.to.status === TICKET_STATUS.notPurchased ? 1 : 0;
+  entry.notPurchasedChanges.push({ at: event.at, delta: left + entered });
+}
+
 const numberOf = (value: unknown): number => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
@@ -104,7 +140,8 @@ export async function loadBookPendings(
     { _id: { $in: unique } },
     // 期初建檔作廢的本軟刪除了(釋出本號),舊期間的報表仍要它的待標註與作廢時間
     {
-      select: "lastTicketNo standardTickets skippedTicketNos status",
+      select:
+        "lastTicketNo standardTickets skippedTicketNos status ticketCounts",
       includeDeleted: true,
     },
   );
@@ -117,6 +154,11 @@ export async function loadBookPendings(
       standard,
       skippedNow: (row.skippedTicketNos as string[] | undefined)?.length ?? 0,
       skipChanges: [],
+      notPurchasedNow: numberOf(
+        (row.ticketCounts as { notPurchased?: number } | undefined)
+          ?.notPurchased,
+      ),
+      notPurchasedChanges: [],
       voidedAt: null,
     });
   }
@@ -133,9 +175,22 @@ export async function loadBookPendings(
           reader,
           {
             bookId: { $in: withSurplus },
-            type: { $in: [TICKET_EVENT_TYPE.skip, TICKET_EVENT_TYPE.unskip] },
+            $or: [
+              {
+                type: {
+                  $in: [TICKET_EVENT_TYPE.skip, TICKET_EVENT_TYPE.unskip],
+                },
+              },
+              {
+                type: { $ne: TICKET_EVENT_TYPE.notPurchasedSkip },
+                $or: [
+                  { "from.status": TICKET_STATUS.notPurchased },
+                  { "to.status": TICKET_STATUS.notPurchased },
+                ],
+              },
+            ],
           },
-          { select: "bookId type at" },
+          { select: "bookId type at from to" },
         ),
     revoked.length === 0
       ? Promise.resolve([])
@@ -154,11 +209,11 @@ export async function loadBookPendings(
           { $group: { _id: "$bookId", at: { $min: "$at" } } },
         ]) as Promise<{ _id: Types.ObjectId; at: Date }[]>),
   ]);
-  for (const skip of skips) {
-    meta.get(String(skip.bookId))?.skipChanges.push({
-      at: skip.at,
-      delta: skip.type === TICKET_EVENT_TYPE.skip ? 1 : -1,
-    });
+  for (const event of skips) {
+    const entry = meta.get(String(event.bookId));
+    if (entry !== undefined) {
+      recordChange(entry, event);
+    }
   }
   for (const row of voids) {
     const entry = meta.get(String(row._id));

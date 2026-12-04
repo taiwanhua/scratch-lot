@@ -3,12 +3,14 @@ import { Types } from "mongoose";
 
 import { COLLATION_LOCALE } from "@repo/domain/collation";
 import {
+  ABSENT_TICKET_STATUSES,
   type BookTicketCounts,
   INVENTORY_PERMISSIONS,
   TICKET_LOCATION_KIND,
   TICKET_STATUS,
   holdingsWithoutPendingSkips,
   isSealedInStore,
+  totalOfCounts,
 } from "@repo/domain/project/lottery";
 
 import { OrgsRepository } from "../../../database/database.module";
@@ -29,6 +31,7 @@ import { countsOfBook, pendingSkipCountOfBook } from "../tickets/books.service";
 import { notFoundError, validationError } from "../tickets/inventory-error";
 import type {
   LotteryAllocationsInput,
+  LotteryInventoryGameStatsInput,
   LotteryStockOverviewInput,
   SetLotteryAllocationInput,
 } from "./dto/lottery-inventory.input";
@@ -38,6 +41,7 @@ import type {
   LotteryAllocationCellModel,
   LotteryAllocationsPayload,
   LotteryInventoryGameModel,
+  LotteryInventoryGameStatsPayload,
   LotteryInventoryRefModel,
   LotteryStockOverviewPayload,
   LotteryStockOverviewRowModel,
@@ -243,7 +247,7 @@ export class InventoryStockService {
           ...notRevoked,
           ...(onlyOrg === null ? {} : { orgId: onlyOrg.id }),
           ...(onlyGame === null ? {} : { gameId: onlyGame.id }),
-          status: { $ne: TICKET_STATUS.skipped },
+          status: { $nin: [...ABSENT_TICKET_STATUSES] },
         },
       },
       {
@@ -325,6 +329,142 @@ export class InventoryStockService {
       }
     }
     return { items };
+  }
+
+  /**
+   * 依遊戲統計(庫存分頁 [依遊戲統計];D4、D5):分店選擇器選的組織與它下層的分店(沒選 = 看得到的全部),
+   * 未售張(庫存 + 檯面 + 在途)依本 × 分店彙總、扣待標註(扣在哪家店同本的詳情「所在分店」),只留剩餘 > 0 的本;
+   * 每款遊戲一列:剩餘 / 這些本的整本總張數、庫存金額(面額)、批購成本(單張成本加總,依 `inventory.show-cost`)。
+   * 張照操作者自己的範圍讀;已撤銷的本不算。
+   */
+  async gameStats(
+    operator: OperatorContext,
+    input: LotteryInventoryGameStatsInput,
+  ): Promise<LotteryInventoryGameStatsPayload> {
+    const grant = await this.access.assertModule(operator);
+    const tenantOrgs = await this.names.tenantOrgs(operator);
+    const onlyOrg = this.visibleOrgOf(operator, tenantOrgs, input.orgId);
+    const scope =
+      onlyOrg === null
+        ? null
+        : tenantOrgs
+            .filter(
+              (org) =>
+                org.id.equals(onlyOrg.id) ||
+                org.ancestors.some((ancestor) => ancestor.equals(onlyOrg.id)),
+            )
+            .map((org) => org.id);
+    const notRevoked = await this.notRevokedFilter(operator);
+    const rows = (await this.tickets.aggregate(operator, [
+      {
+        $match: {
+          ...notRevoked,
+          ...(scope === null ? {} : { orgId: { $in: scope } }),
+          status: TICKET_STATUS.unsold,
+        },
+      },
+      {
+        $group: {
+          _id: { bookId: "$bookId", orgId: "$orgId", gameId: "$gameId" },
+          count: { $sum: 1 },
+          cost: { $sum: "$unitCost" },
+        },
+      },
+    ])) as {
+      _id: {
+        bookId: Types.ObjectId;
+        orgId: Types.ObjectId;
+        gameId: Types.ObjectId;
+      };
+      count: number;
+      cost: number;
+    }[];
+    const factsOf = await this.bookFactsOf(
+      operator,
+      [...new Set(rows.map((row) => String(row._id.bookId)))].map(
+        (id) => new Types.ObjectId(id),
+      ),
+    );
+    const deductions = await this.pendingDeductionsOf(operator, factsOf);
+    // 本 → 範圍內的剩餘與成本
+    const books = new Map<
+      string,
+      { gameId: string; remaining: number; cost: number }
+    >();
+    for (const row of rows) {
+      const bookId = String(row._id.bookId);
+      const less = deductions.get(bookId)?.get(String(row._id.orgId)) ?? 0;
+      const remaining = Math.max(0, row.count - less);
+      const cost = row.count > 0 ? (row.cost * remaining) / row.count : 0;
+      const book = books.get(bookId) ?? {
+        gameId: String(row._id.gameId),
+        remaining: 0,
+        cost: 0,
+      };
+      book.remaining += remaining;
+      book.cost += cost;
+      books.set(bookId, book);
+    }
+    const perGame = new Map<
+      string,
+      { bookCount: number; remaining: number; total: number; cost: number }
+    >();
+    for (const [bookId, book] of books) {
+      const facts = factsOf.get(bookId);
+      if (book.remaining <= 0 || facts === undefined) {
+        continue;
+      }
+      const game = perGame.get(book.gameId) ?? {
+        bookCount: 0,
+        remaining: 0,
+        total: 0,
+        cost: 0,
+      };
+      game.bookCount += 1;
+      game.remaining += book.remaining;
+      game.total += totalOfCounts(facts.counts, facts.pending);
+      game.cost += book.cost;
+      perGame.set(book.gameId, game);
+    }
+    const games = await this.games.findMany(operator, {
+      _id: { $in: [...perGame.keys()].map((id) => new Types.ObjectId(id)) },
+    });
+    const items = games
+      .toSorted((a, b) =>
+        a.gameCode.localeCompare(b.gameCode, COLLATION_LOCALE),
+      )
+      .flatMap((game) => {
+        const stats = perGame.get(String(game._id));
+        return stats === undefined
+          ? []
+          : [
+              {
+                gameId: String(game._id),
+                gameCode: game.gameCode,
+                gameName: game.name,
+                unitPrice: game.unitPrice,
+                bookCount: stats.bookCount,
+                remaining: stats.remaining,
+                total: stats.total,
+                faceAmount: stats.remaining * game.unitPrice,
+                cost: grant.canShowCost ? Math.round(stats.cost) : null,
+              },
+            ];
+      });
+    const sum = (pick: (row: (typeof items)[number]) => number): number =>
+      items.reduce((total, row) => total + pick(row), 0);
+    const totalCost = [...perGame.values()].reduce(
+      (total, game) => total + game.cost,
+      0,
+    );
+    return {
+      orgName: onlyOrg?.name ?? null,
+      items,
+      remaining: sum((row) => row.remaining),
+      total: sum((row) => row.total),
+      faceAmount: sum((row) => row.faceAmount),
+      cost: grant.canShowCost ? Math.round(totalCost) : null,
+    };
   }
 
   /** 這些本拆過沒有(`firstOpenedAt`)與待標註張數(一次讀完)。 */

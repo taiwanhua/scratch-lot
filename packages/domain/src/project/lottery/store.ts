@@ -37,6 +37,8 @@ export const STORE_PERMISSIONS = {
   confirmLost: `${STORE_KEY}.confirm-lost`,
   /** 店員尋回:看板刷到待查 / 遺失的張與卡片 [尋回](張數店規格 7.9、12;尋回 API 也接受 `inventory.recover`) */
   recover: `${STORE_KEY}.recover`,
+  /** 看板標題列 [客戶代墊款 ▾]:客戶代墊款收回、支付客戶運動彩金(專案規格 6.7、10.5) */
+  customerCash: `${STORE_KEY}.customer-cash`,
 } as const;
 
 /** 頁內分頁的值(`?tab=`;規格 6.1 的順序)。各功能只追加自己那一個。 */

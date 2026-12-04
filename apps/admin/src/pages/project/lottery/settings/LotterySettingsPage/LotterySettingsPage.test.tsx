@@ -3,7 +3,10 @@ import { screen, waitFor, within } from "@testing-library/react";
 
 import { LOTTERY_SETTINGS_PERMISSIONS as P } from "@repo/domain/project/lottery-settings";
 
-import { lotterySettingsOrgs } from "@/test/msw/project/lottery/lottery-settings-fixtures";
+import {
+  ALL_LOTTERY_SETTINGS_PERMISSIONS,
+  lotterySettingsOrgs,
+} from "@/test/msw/project/lottery/lottery-settings-fixtures";
 
 import { renderLotterySettings } from "../lottery-settings-test-support";
 
@@ -35,6 +38,7 @@ describe("刮刮樂設定", () => {
         "renumber_required",
         "renumber_reminder",
         "transfer_grid_pick",
+        "opening_float",
       ].map((key) => rowOf(key)),
     );
     expect(
@@ -44,6 +48,7 @@ describe("刮刮樂設定", () => {
       "張數店補點編號",
       "補點編號提醒",
       "調貨單可點格子選張",
+      "開班預設零用金",
     ]);
     const [countMode, required] = rows;
     expect(within(countMode).getAllByText("編號盤點")).not.toHaveLength(0);
@@ -164,6 +169,64 @@ describe("刮刮樂設定", () => {
       ),
     ).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "儲存" })).toBeDisabled();
+  });
+
+  it("被盤點中登記擋下:列出誰、哪裡、剩幾分鐘;有 store.edit 可 [結束這個盤點],結束後重新檢查就能存(9.1)", async () => {
+    const { user, fake } = renderLotterySettings({
+      path: `/lottery-settings?org=${tenant.id}`,
+      currentOrg: tenant,
+      permissions: [...ALL_LOTTERY_SETTINGS_PERMISSIONS, "store.edit"],
+      world: { busyStores: ["org-ls-hsinchu"] },
+    });
+    await user.click(await rowOf("count_mode"));
+    const dialog = await screen.findByRole("dialog", {
+      name: "盤點制度預設 · 好運彩券行",
+    });
+    await user.click(within(dialog).getByRole("radio", { name: "張數盤點" }));
+    expect(
+      await within(dialog).findByText(
+        "新竹店 · 交班盤點 · 店內櫃台 · 王小明 · 10:05 開始 · 剩 52 分鐘自動結束",
+      ),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "儲存" })).toBeDisabled();
+    await user.click(
+      within(dialog).getByRole("button", { name: "結束這個盤點" }),
+    );
+    const confirm = await screen.findByRole("dialog", {
+      name: "結束王小明的盤點?",
+    });
+    await user.click(
+      within(confirm).getByRole("button", { name: "結束這個盤點" }),
+    );
+    await waitFor(() => {
+      expect(fake.inputs.endSession).toEqual([
+        { orgId: "org-ls-hsinchu", sessionId: "session-org-ls-hsinchu" },
+      ]);
+    });
+    await waitFor(() => {
+      expect(
+        within(dialog).getByRole("button", { name: "儲存" }),
+      ).toBeEnabled();
+    });
+  });
+
+  it("被盤點中登記擋下、沒有 store.edit:只列出,沒有 [結束這個盤點]", async () => {
+    const { user } = renderLotterySettings({
+      path: `/lottery-settings?org=${tenant.id}`,
+      currentOrg: tenant,
+      world: { busyStores: ["org-ls-hsinchu"] },
+    });
+    await user.click(await rowOf("count_mode"));
+    const dialog = await screen.findByRole("dialog", {
+      name: "盤點制度預設 · 好運彩券行",
+    });
+    await user.click(within(dialog).getByRole("radio", { name: "張數盤點" }));
+    expect(
+      await within(dialog).findByText(/新竹店 · 交班盤點 · 店內櫃台/u),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("button", { name: "結束這個盤點" }),
+    ).toBeNull();
   });
 
   it("分店改張數:檯面上還有待標註的本 → 列出本、寫「請先到看板標完跳號再改」、不能存(CS-50c)", async () => {

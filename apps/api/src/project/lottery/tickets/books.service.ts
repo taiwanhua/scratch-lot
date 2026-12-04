@@ -68,6 +68,13 @@ export interface CreateBookInput {
   /** 點收時間;不給 = 現在。 */
   at?: Date;
   /**
+   * 零散進貨(進貨單「零散」列):給了就只有這些張號(三位字串)是未售、在庫存、寫「進貨」事件,其他張建成
+   * 「未進貨」、不寫事件(不算已給本數)。`cost` 是這一批的金額(本上的進貨快照 = 第一批),單張成本另給。
+   */
+  purchasedTicketNos?: readonly string[];
+  /** 單張成本;不給 = 成本 ÷ 標準張數(整本)。零散進貨 = 這一批的金額 ÷ 張數。 */
+  unitCost?: number;
+  /**
    * 期初建檔(期初建檔規格 2.2、2.3):給了就照計畫建每一張的現況(導入前已賣出 / 跳號 / 檯面或庫存),
    * 事件寫「期初建檔」、本記來源。計畫由呼叫端先以 `openingPlanProblemOf` 檢查。
    */
@@ -100,9 +107,14 @@ function bookStateOf(
 ) {
   const plan = input.opening;
   if (plan === undefined) {
+    const purchased = input.purchasedTicketNos?.length ?? input.lastTicketNo;
     return {
       skippedTicketNos: [],
-      ticketCounts: { ...emptyBookCounts(), stock: input.lastTicketNo },
+      ticketCounts: {
+        ...emptyBookCounts(),
+        stock: purchased,
+        notPurchased: input.lastTicketNo - purchased,
+      },
       firstOpenedAt: null,
       source: "purchase" as const,
       openedBy: null,
@@ -211,16 +223,21 @@ export function countsOfBook(book: {
   return counts;
 }
 
-/** 本的待標註張數(迄號 − 標準張數 − 已標跳號)。 */
+/**
+ * 本的待標註張數(迄號 − 標準張數 − 已標跳號 − 未進貨)。讀本時要帶 `ticketCounts`(未進貨張數在裡面),
+ * 只 select 部分欄位的讀法要一起選。
+ */
 export function pendingSkipCountOfBook(book: {
   lastTicketNo: string;
   standardTickets: number;
   skippedTicketNos: readonly string[];
+  ticketCounts: Partial<BookTicketCounts> | null | undefined;
 }): number {
   return pendingSkipCountOf(
     Number(book.lastTicketNo),
     book.standardTickets,
     book.skippedTicketNos.length,
+    countsOfBook(book).notPurchased,
   );
 }
 
@@ -344,13 +361,21 @@ export class LotteryBooksService {
       },
       { session },
     );
-    const unitCost = unitCostOf(cost, standardTickets);
+    const unitCost = input.unitCost ?? unitCostOf(cost, standardTickets);
+    const purchased =
+      input.purchasedTicketNos === undefined
+        ? null
+        : new Set(input.purchasedTicketNos);
     const tickets = await this.tickets.createMany(
       operator,
       Array.from({ length: input.lastTicketNo }, (_, index) => {
         const ticketNo = formatTicketNo(index + 1);
         const state = opening?.stateOf(ticketNo) ?? {
-          status: TICKET_STATUS.unsold,
+          // 零散進貨:沒進的張 = 未進貨(位置只是記錄,實體不在本租戶)
+          status:
+            purchased === null || purchased.has(ticketNo)
+              ? TICKET_STATUS.unsold
+              : TICKET_STATUS.notPurchased,
           location: { kind: TICKET_LOCATION_KIND.stock, cashPointId: null },
         };
         return {
@@ -382,34 +407,37 @@ export class LotteryBooksService {
     );
     await this.events.createMany(
       operator,
-      tickets.map((ticket) => ({
-        orgId: input.orgId,
-        eventId: ticketEventIdOf(String(ticket._id), 1),
-        ticketId: ticket._id,
-        bookId: book._id,
-        gameId: game._id,
-        at,
-        by: operator.actorId,
-        type:
-          opening === null
-            ? TICKET_EVENT_TYPE.purchase
-            : TICKET_EVENT_TYPE.opening,
-        from: null,
-        to: snapshotOf(ticket),
-        ...(opening !== null && ticket.location.kind === "counter"
-          ? { cashPointId: ticket.location.cashPointId }
-          : {}),
-        quantity: 1,
-        amount: 0,
-        cost: unitCost,
-        cashEffect: "none" as const,
-        ...(opening === null
-          ? {
-              refType: input.purchaseSubmissionId ? "purchase" : null,
-              refId: input.purchaseSubmissionId ?? null,
-            }
-          : { refType: OPENING_REF_TYPE, refId: book._id }),
-      })),
+      // 未進貨的張不寫事件(不算進貨、不算已給本數;之後零散進貨點收才寫「進貨」)
+      tickets
+        .filter((ticket) => ticket.status !== TICKET_STATUS.notPurchased)
+        .map((ticket) => ({
+          orgId: input.orgId,
+          eventId: ticketEventIdOf(String(ticket._id), 1),
+          ticketId: ticket._id,
+          bookId: book._id,
+          gameId: game._id,
+          at,
+          by: operator.actorId,
+          type:
+            opening === null
+              ? TICKET_EVENT_TYPE.purchase
+              : TICKET_EVENT_TYPE.opening,
+          from: null,
+          to: snapshotOf(ticket),
+          ...(opening !== null && ticket.location.kind === "counter"
+            ? { cashPointId: ticket.location.cashPointId }
+            : {}),
+          quantity: 1,
+          amount: 0,
+          cost: unitCost,
+          cashEffect: "none" as const,
+          ...(opening === null
+            ? {
+                refType: input.purchaseSubmissionId ? "purchase" : null,
+                refId: input.purchaseSubmissionId ?? null,
+              }
+            : { refType: OPENING_REF_TYPE, refId: book._id }),
+        })),
       { session },
     );
     return {
@@ -418,8 +446,75 @@ export class LotteryBooksService {
         input.lastTicketNo,
         standardTickets,
         input.opening?.skippedTicketNos.length ?? 0,
+        input.purchasedTicketNos === undefined
+          ? 0
+          : input.lastTicketNo - input.purchasedTicketNos.length,
       ),
     };
+  }
+
+  /**
+   * 把本的迄號延長到 `lastTicketNo`:補建多出來的張(「未進貨」、不寫事件),本的迄號與未進貨張數跟著加。
+   * 零散進貨的這一批超過迄號(點收時)與「改成跳號」(迄號 + N,M-4)用;在呼叫端的交易裡。
+   * 補建的張放在 `orgId`(這一批的進貨分店 / 本的所在分店)。回補了幾張。
+   */
+  async extendBook(
+    session: ClientSession,
+    operator: OperatorContext,
+    book: BookRecord,
+    lastTicketNo: number,
+    orgId: Types.ObjectId,
+  ): Promise<number> {
+    const from = Number(book.lastTicketNo);
+    if (lastTicketNo <= from) {
+      return 0;
+    }
+    if (lastTicketNo > LAST_TICKET_NO_MAX) {
+      throw validationError(
+        `迄號不能超過 ${String(LAST_TICKET_NO_MAX)}`,
+        ["lastTicketNo"],
+        INVENTORY_REASONS.lastTicketNoOutOfRange,
+      );
+    }
+    const count = lastTicketNo - from;
+    const unitCost = unitCostOf(book.cost, book.standardTickets);
+    await this.tickets.createMany(
+      operator,
+      Array.from({ length: count }, (_, index) => {
+        const ticketNo = formatTicketNo(from + index + 1);
+        return {
+          orgId,
+          bookId: book._id,
+          gameId: book.gameId,
+          bookNo: book.bookNo,
+          ticketNo,
+          ticketKey: ticketKeyOf(book.gameCode, book.bookNo, ticketNo),
+          status: TICKET_STATUS.notPurchased,
+          location: { kind: TICKET_LOCATION_KIND.stock, cashPointId: null },
+          lockedBy: null,
+          responsibleOrgId: null,
+          unitCost,
+          version: 1,
+        };
+      }),
+      { session },
+    );
+    // 本在別家分店時(零散本的第二批在另一家店點收)以租戶邊界寫
+    const writer = await tenantBoundaryContext(
+      this.orgs,
+      operator,
+      book.tenantId,
+    );
+    await this.books.updateMany(
+      writer,
+      { _id: book._id },
+      {
+        $set: { lastTicketNo: formatTicketNo(lastTicketNo) },
+        $inc: { "ticketCounts.notPurchased": count },
+      },
+      { session },
+    );
+    return count;
   }
 
   /**

@@ -3,6 +3,7 @@ import { type ClientSession, Types } from "mongoose";
 
 import { COLLATION_LOCALE } from "@repo/domain/collation";
 import {
+  ABSENT_TICKET_STATUSES,
   type CountPickBook,
   type RenumberMatchResult,
   type RenumberPresentTicket,
@@ -395,7 +396,12 @@ export class StocktakeFacts {
     const rows = await this.tickets.aggregate(
       reader,
       [
-        { $match: { orgId: storeId, status: { $ne: TICKET_STATUS.skipped } } },
+        {
+          $match: {
+            orgId: storeId,
+            status: { $nin: [...ABSENT_TICKET_STATUSES] },
+          },
+        },
         {
           $group: {
             _id: "$bookId",

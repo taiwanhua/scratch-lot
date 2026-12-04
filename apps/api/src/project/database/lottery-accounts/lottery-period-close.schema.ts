@@ -18,6 +18,17 @@ export interface PeriodCloseBankAccountSnapshot {
   balance: number;
 }
 
+/**
+ * 快照:一個客戶代墊款帳戶的月底餘額(專案規格 10.4、10.5;C4 / L-1)。正數 = 客戶欠店、負數 = 店欠客戶;
+ * 名稱為關帳當下的快照。
+ */
+export interface PeriodCloseCustomerAdvanceSnapshot {
+  accountId: Types.ObjectId;
+  orgId: Types.ObjectId;
+  name: string;
+  balance: number;
+}
+
 /** 快照:一個收銀點月底抽屜裡的錢。 */
 export interface PeriodCloseDrawerSnapshot {
   cashPointId: Types.ObjectId;
@@ -61,6 +72,8 @@ export interface PeriodCloseRenumberSnapshot {
 export interface PeriodCloseSnapshot {
   bankAccounts: PeriodCloseBankAccountSnapshot[];
   stores: PeriodCloseStoreSnapshot[];
+  /** 客戶代墊款月底餘額(2026-12 起;之前關帳的月沒有這個欄位 = 讀成空陣列)。 */
+  customerAdvances?: PeriodCloseCustomerAdvanceSnapshot[];
 }
 
 const SNAPSHOT_TYPE = {
@@ -71,6 +84,18 @@ const SNAPSHOT_TYPE = {
         _id: false,
         accountId: { type: OBJECT_ID, required: true },
         label: { type: String, default: "" },
+        balance: { type: Number, required: true },
+      },
+    ],
+    default: [],
+  },
+  customerAdvances: {
+    type: [
+      {
+        _id: false,
+        accountId: { type: OBJECT_ID, required: true },
+        orgId: { type: OBJECT_ID, required: true },
+        name: { type: String, default: "" },
         balance: { type: Number, required: true },
       },
     ],

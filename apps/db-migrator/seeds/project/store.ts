@@ -80,5 +80,11 @@ export const storeModule: ModuleSeedDeclaration = formModuleDeclaration({
       description:
         "看板刷到待查 / 遺失的張與卡片 [尋回](給店員;庫存管理另有自己的尋回權限)",
     },
+    {
+      action: "customer-cash",
+      name: "客戶代墊款收回 / 支付客戶",
+      description:
+        "看板標題列 [客戶代墊款 ▾]:客戶代墊款收回、支付客戶運動彩金(專案規格 10.5)",
+    },
   ],
 });

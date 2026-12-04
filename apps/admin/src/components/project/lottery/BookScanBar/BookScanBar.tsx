@@ -35,8 +35,17 @@ export interface BookScanBarProps {
   disabled?: boolean;
   /** 「正面條碼的遊戲」選單;不給 = 不顯示 */
   gamePicker?: ScanGamePicker | null;
-  /** 刷條碼的提示 / 錯誤(固定顯示在這一列正下方) */
-  message?: { severity: "warning" | "error"; text: string } | null;
+  /**
+   * 刷條碼的提示 / 錯誤(固定顯示在這一列正下方);`action` = 提示裡的按鈕
+   * (例 零散進貨等另一端時的 [只要這一張])
+   */
+  message?: {
+    severity: "info" | "warning" | "error";
+    text: string;
+    action?: ReactNode;
+  } | null;
+  /** 列頭的欄位(例 進貨單的「進貨方式」選單;在遊戲選單前面) */
+  leading?: ReactNode;
   /** 列尾的按鈕(例 [完成這次點收]) */
   action?: ReactNode;
 }
@@ -55,6 +64,7 @@ export const BookScanBar = ({
   disabled = false,
   gamePicker = null,
   message = null,
+  leading,
   action,
 }: BookScanBarProps) => {
   const [code, setCode] = useState("");
@@ -87,6 +97,7 @@ export const BookScanBar = ({
         spacing={1.5}
         sx={{ alignItems: { sm: "center" }, justifyContent: "flex-end" }}
       >
+        {leading}
         {gamePicker !== null && (
           <SelectField<string>
             label={gamePicker.label}
@@ -120,7 +131,9 @@ export const BookScanBar = ({
         {action}
       </Stack>
       {message !== null && (
-        <Alert severity={message.severity}>{message.text}</Alert>
+        <Alert severity={message.severity} action={message.action}>
+          {message.text}
+        </Alert>
       )}
     </Stack>
   );

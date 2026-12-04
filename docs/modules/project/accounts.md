@@ -2,7 +2,7 @@
 
 ## 用途
 
-刮刮樂的錢(專案規格第 9 章、10.1–10.4):**銀行帳戶與交易**、**即時現金帳與現金流水**、**收付機制**(進貨單、調貨單、批售單的付款 / 退款 / 收款)、**待結清款項**與**關帳**(整個租戶某月的鎖帳)。一頁四個分頁(銀行帳戶 | 即時現金帳 | 待結清款項 | 關帳)。
+刮刮樂的錢(專案規格第 9 章、10.1–10.4):**銀行帳戶與交易**、**即時現金帳與現金流水**、**收付機制**(進貨單、調貨單、批售單的付款 / 退款 / 收款)、**待結清款項**、**客戶代墊款**(專案規格 10.5)與**關帳**(整個租戶某月的鎖帳)。一頁五個分頁(銀行帳戶 | 即時現金帳 | 待結清款項 | 客戶代墊款 | 關帳)。
 
 銀行交易與現金流水是跨功能共用的帳本:店面的出庫 / 投庫 / 存銀行 / 退貨退款 / 現金更正、調貨的現金收付、帳戶管理提領時選了現金去向的「銀行提領」都寫進同一組流水;進貨單、調貨單以收付機制登記後寫進同一組交易。
 
@@ -10,10 +10,11 @@
 
 ## 模組 key 與畫面
 
-| key                  | 名稱         | sidebarType  | 路由                       | 說明                                                                                                                                    |
-| -------------------- | ------------ | ------------ | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `accounts`           | 帳戶管理     | link(列表頁) | `/accounts`                | 分頁 銀行帳戶 \| 即時現金帳 \| 待結清款項 \| 關帳(Figma AC-01 93:17、AC-04 93:834、AC-05 93:1143、AC-06 93:1417;關帳彈窗 AC-07 93:1664) |
-| `accounts.view-page` | 銀行帳戶詳情 | hidden       | `/accounts/view-page/<id>` | 餘額卡、交易清單、帳戶設定(AC-02 93:400);新增帳戶 / 登記交易 / 沖正是彈窗(AC-03a / b / c)                                               |
+| key                              | 名稱               | sidebarType  | 路由                                   | 說明                                                                                                                                    |
+| -------------------------------- | ------------------ | ------------ | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `accounts`                       | 帳戶管理           | link(列表頁) | `/accounts`                            | 分頁 銀行帳戶 \| 即時現金帳 \| 待結清款項 \| 關帳(Figma AC-01 93:17、AC-04 93:834、AC-05 93:1143、AC-06 93:1417;關帳彈窗 AC-07 93:1664) |
+| `accounts.view-page`             | 銀行帳戶詳情       | hidden       | `/accounts/view-page/<id>`             | 餘額卡、交易清單、帳戶設定(AC-02 93:400);新增帳戶 / 登記交易 / 沖正是彈窗(AC-03a / b / c)                                               |
+| `accounts.customer-advance-page` | 客戶代墊款帳戶詳情 | hidden       | `/accounts/customer-advance-page/<id>` | 餘額(+ 客戶欠店 / 店欠客戶)、期間增加 / 減少、交易清單(只能沖正)、帳戶設定(AC-09 `1070:90407`);分頁是 AC-08 `1070:89653`                |
 
 - 側欄順序 `order: 40`、圖示 `business`;側欄數字 = 待結清款項的筆數(見「規則」)。
 - 分頁**不是模組節點**:各看一條 `view-*` 權限(`PageTabs` 的 `permission`);只剩一個時不顯示分頁籤。
@@ -25,30 +26,35 @@
 
 規格 3.2 的 `accounts` **沒有 `view`**:進不進得去看模組本身;分頁各一條權限。
 
-| 權限 key                            | moduleId 指向 | 它是哪一頁的什麼                                                                                                                                    |
-| ----------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `<每個節點>.*`                      | 各節點        | wildcard;seed 自動產生                                                                                                                              |
-| `accounts.view-bank-accounts`       | `accounts`    | 銀行帳戶分頁、帳戶詳情、`lotteryBankAccounts` / `lotteryBankAccount` / 交易清單                                                                     |
-| `accounts.create-bank-account`      | `accounts`    | [+ 新增帳戶] + `createLotteryBankAccount`                                                                                                           |
-| `accounts.edit-bank-account`        | `accounts`    | 帳戶設定、[設定使用組織]、停用 / 啟用、沒有交易時 [刪除帳戶](abilities `canEdit` / `canDelete`)                                                     |
-| `accounts.record-bank-transaction`  | `accounts`    | [登記交易] + 單據候選 `lotterySettlementCandidates` + 提領的現金去向分店 `lotteryBankAccountVaultStores`                                            |
-| `accounts.reverse-bank-transaction` | `accounts`    | 交易清單的 [沖正](掛在單據上的交易另要那一邊的收付權限,見「交易」沖正)                                                                              |
-| `accounts.view-cash`                | `accounts`    | 即時現金帳分頁 + `lotteryCashLedger` / `lotteryCashMovement`                                                                                        |
-| `accounts.view-outstanding`         | `accounts`    | 待結清款項分頁 + 側欄數字;每列按鈕沿用單據的權限(進貨單 `settle`、調貨單 `pay` / `receive`、批售單 `receive`)                                       |
-| `accounts.close-period`             | `accounts`    | 關帳分頁、[關帳]、[快照] + `lotteryPeriodCloses` / `lotteryPeriodCloseCheck` / `lotteryPeriodClose` / `closeLotteryPeriod`;關帳逾期提醒的預設收件人 |
+| 權限 key                                 | moduleId 指向 | 它是哪一頁的什麼                                                                                                                                    |
+| ---------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<每個節點>.*`                           | 各節點        | wildcard;seed 自動產生                                                                                                                              |
+| `accounts.view-bank-accounts`            | `accounts`    | 銀行帳戶分頁、帳戶詳情、`lotteryBankAccounts` / `lotteryBankAccount` / 交易清單                                                                     |
+| `accounts.create-bank-account`           | `accounts`    | [+ 新增帳戶] + `createLotteryBankAccount`                                                                                                           |
+| `accounts.edit-bank-account`             | `accounts`    | 帳戶設定、[設定使用組織]、停用 / 啟用、沒有交易時 [刪除帳戶](abilities `canEdit` / `canDelete`)                                                     |
+| `accounts.record-bank-transaction`       | `accounts`    | [登記交易] + 單據候選 `lotterySettlementCandidates` + 提領的現金去向分店 `lotteryBankAccountVaultStores`                                            |
+| `accounts.reverse-bank-transaction`      | `accounts`    | 交易清單的 [沖正](掛在單據上的交易另要那一邊的收付權限,見「交易」沖正)                                                                              |
+| `accounts.view-cash`                     | `accounts`    | 即時現金帳分頁 + `lotteryCashLedger` / `lotteryCashMovement`                                                                                        |
+| `accounts.view-outstanding`              | `accounts`    | 待結清款項分頁 + 側欄數字;每列按鈕沿用單據的權限(進貨單 `settle`、調貨單 `pay` / `receive`、批售單 `receive`)                                       |
+| `accounts.view-customer-advances`        | `accounts`    | 客戶代墊款分頁、帳戶詳情、`lotteryCustomerAdvanceAccounts` / `lotteryCustomerAdvanceAccount` / `lotteryCustomerAdvanceTransactions`                 |
+| `accounts.edit-customer-advance-account` | `accounts`    | [+ 新增客戶帳戶]、帳戶設定、停用 / 啟用、沒有交易時刪除(新增與編輯同一條權限)                                                                       |
+| `accounts.reverse-customer-advance`      | `accounts`    | 客戶代墊款交易的 [沖正](`reverseLotteryCustomerAdvance`)                                                                                            |
+| `accounts.close-period`                  | `accounts`    | 關帳分頁、[關帳]、[快照] + `lotteryPeriodCloses` / `lotteryPeriodCloseCheck` / `lotteryPeriodClose` / `closeLotteryPeriod`;關帳逾期提醒的預設收件人 |
 
 收付按鈕(付款視窗、收付的沖正)的權限由單據登記的那一邊決定(`registerSettlementDocument` 的 `sides[].permission`),不是帳戶管理的權限。
 
 **開通時建立的角色**(規格 3.3;配方 `apps/db-migrator/seeds/project/onboarding/role-grants/accounts.ts`):
 
-| 角色     | 模組                             | 權限                                                  |
-| -------- | -------------------------------- | ----------------------------------------------------- |
-| 總部管理 | `accounts`、`accounts.view-page` | 各節點 `*`(含關帳)                                    |
-| 店長     | `accounts`、`accounts.view-page` | `view-bank-accounts`、`view-cash`、`view-outstanding` |
-| 店員     | 不給                             | —                                                     |
+| 角色     | 模組                                                               | 權限                                                                                                                                                        |
+| -------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 總部管理 | `accounts`、`accounts.view-page`、`accounts.customer-advance-page` | 各節點 `*`(含關帳、客戶代墊款)                                                                                                                              |
+| 店長     | `accounts`、`accounts.view-page`、`accounts.customer-advance-page` | `view-bank-accounts`、`view-cash`、`view-outstanding`;客戶代墊款三條(`view-customer-advances`、`edit-customer-advance-account`、`reverse-customer-advance`) |
+| 店員     | 不給                                                               | —                                                                                                                                                           |
 
 - 店長的銀行帳戶**只看**:列表與帳戶詳情(餘額、交易清單、篩選);新增 / 編輯帳戶、登記交易、沖正都不給,詳情頁的按鈕照 `abilities` 隱藏。帳戶詳情只給模組 `accounts.view-page`,不給 `accounts.view-page.*`(之後在詳情頁節點加的頁內權限不會自動給店長)。
 - 店長看得到使用組織包含自己分店的帳戶;**共用帳戶的餘額與交易清單包含其他使用這個帳戶的分店的交易**(餘額 = 期初 + 全部交易;交易清單每列有歸屬分店)。
+
+- 既有租戶由 migration `20261204120000_data_customer-advance-role-grants.js` 補上客戶代墊款的模組與權限(總部管理 = 詳情頁模組 + `*`;店長 = 詳情頁模組 + 三條;店員 = 店面的 `store.customer-cash`),只補綁了帳戶管理 / 店面的角色。
 
 正本:`packages/domain/src/project/lottery-accounts/keys.ts`
 
@@ -87,14 +93,31 @@
 
 **`lottery_period_closes`**(關帳;只新增,repository 的修改 / 刪除一律拋 `AppendOnlyLedgerError`):`orgId`(租戶頂層)、`month`(`YYYY-MM`)、`periodStart` / `periodEnd`(租戶時區 1 日 00:00 至 下月 1 日 00:00,不含)、`closedAt`、`closedBy`、`note`、`snapshot`;唯一 `(tenantId, month)`。
 
-| 快照                      | 內容                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `snapshot.bankAccounts[]` | 每個帳戶(期初日期在月底前的)的月底餘額 = 期初 + 月底前交易的收 − 支;名稱是關帳當下的快照,之後改帳號不回頭改                                                                                                                                                                                                                                                                                                                                                     |
-| `snapshot.stores[]`       | 每家有收銀點的分店:月底小金庫應有(`vaultExpected(…, before = periodEnd)`)、各收銀點抽屜(月底前最後一班在月底前結帳 → 它留給下一班的金額;月底還開著的跨月的班 → 金額不記、記那一班)、那個月開的班沒有被日結涵蓋計算的(只警告)、月底補點編號 `renumber`(`{ mode, required, done, lastRenumberAt }`:月底的盤點制度、當時是不是「必須」、該月最後一次日結前補點過沒有、上次補點編號核准;畫面「11/30 完成」/「未補點」/「未補點(估算)」/ 編號店「—」;張數店規格 5.7) |
+| 快照                          | 內容                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `snapshot.bankAccounts[]`     | 每個帳戶(期初日期在月底前的)的月底餘額 = 期初 + 月底前交易的收 − 支;名稱是關帳當下的快照,之後改帳號不回頭改                                                                                                                                                                                                                                                                                                                                                     |
+| `snapshot.customerAdvances[]` | 客戶代墊款帳戶(月底前有交易的)的月底餘額(正 = 客戶欠店、負 = 店欠客戶;名稱是關帳當下的快照);關帳彈窗與 [快照] 只列不是 0 的                                                                                                                                                                                                                                                                                                                                     |
+| `snapshot.stores[]`           | 每家有收銀點的分店:月底小金庫應有(`vaultExpected(…, before = periodEnd)`)、各收銀點抽屜(月底前最後一班在月底前結帳 → 它留給下一班的金額;月底還開著的跨月的班 → 金額不記、記那一班)、那個月開的班沒有被日結涵蓋計算的(只警告)、月底補點編號 `renumber`(`{ mode, required, done, lastRenumberAt }`:月底的盤點制度、當時是不是「必須」、該月最後一次日結前補點過沒有、上次補點編號核准;畫面「11/30 完成」/「未補點」/「未補點(估算)」/ 編號店「—」;張數店規格 5.7) |
 
-正本:`apps/api/src/project/database/lottery-accounts/*.schema.ts`、`packages/domain/src/project/lottery-accounts/{bank,cash,period-close}.ts`
+**`lottery_customer_advance_accounts`**(客戶代墊款帳戶,一位客戶一個):`orgId`(歸屬分店,建立後不能改,C1)、`name`(客戶名稱 = 帳戶名;同一家店未刪除的不重複)、`phone`、`status`(`active` / `inactive`)、`note`。餘額不存。
+
+**`lottery_customer_advance_transactions`**(只新增):`accountId`、`occurredAt`、`type`(`advance` 代墊 / `collect` 收回 / `payable` 應付客戶 / `payout` 支付客戶)、`amount`(正整數)、`source`(`checkout` 交班結帳 / `board` 看板)、`cashPointId`、`shiftId`、`checkoutId`、`cashMovementId`(看板的收回 / 支付寫的那筆現金流水)、`reversalOf`(唯一)、`postCloseOf`(交班後沖正記在哪一班,C3)、`note`。
+
+- 餘額 = 客戶欠店為正:代墊 +、收回 −、應付客戶 −、支付客戶 +;沖正正負相反(`customerAdvanceEffectOf`)。正 = 客戶欠店、負 = 店欠客戶、0 = 結清。
+- 現金流水多兩種:`customer_advance_collect` 客戶代墊款收回(外部 → 抽屜)、`customer_payout` 支付客戶運動彩金(抽屜 → 外部);`payee` = 客戶名稱。
+- 關帳快照多 `snapshot.customerAdvances[]`(每個月底前有交易的帳戶:`accountId`、`orgId`、`name`、月底餘額;L-1 / C4);舊快照讀成空陣列。
+
+正本:`apps/api/src/project/database/lottery-accounts/*.schema.ts`、`packages/domain/src/project/lottery-accounts/{bank,cash,period-close,customer-advance}.ts`
 
 ## 規則
+
+### 客戶代墊款(專案規格 10.5)
+
+- **帳戶歸屬一家分店**(C1):分店看自己的、總部看可見範圍內全部;交班結帳與看板的帳戶選單只列**那一班分店**使用中的帳戶(`lotteryCustomerAdvanceAccountOptions(orgId)`,要 `store.checkout`、`store.customer-cash` 或 `view-customer-advances` 其中一條)。別家店或停用的帳戶 → `CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE`。
+- **交易從哪裡來**:代墊、應付客戶 = 交班結帳第 ③ 步的列,**結帳確認申請核准時**記帳(交易時間 = 送出時間,X6);收回、支付客戶 = 看板 [客戶代墊款 ▾],寫現金流水與客戶交易在同一個交易。**帳戶管理只能沖正**(C2),不登記交易。
+- **支付上限**(M-2):支付金額 ≤ 店欠這位客戶的錢(`customerPayoutLimitOf` = max(0, −餘額))→ 超過 `CUSTOMER_PAYOUT_EXCEEDS_PAYABLE`;再 ≤ 抽屜目前的應有 → 超過 `AMOUNT_EXCEEDS_DRAWER`(電腦型、運彩的錢交班後才算進應有,X5)。已知:兩個不同的班同時支付同一位客戶時,上限檢查沒有互鎖(機率低,超付會讓餘額變正,可沖正)。
+- **沖正**(C2 / C3):`reason` 必填(最多 200 字);原交易有現金流水 → 同一個交易沖那筆流水(`CashLedgerService.reverseCashMovement`)。原交易的班**已交班**(`closedAt` 有值)→ 沖正的客戶交易與現金流水都記 `postCloseOf` = 那一班,報表列在「關帳後更正 · 客戶代墊款」;交班結帳來的(沒有現金流水)只出現在報表的關帳後更正,不進即時現金帳與那一班的應有。
+- 刪除:沒有交易才能刪(`CUSTOMER_ADVANCE_ACCOUNT_HAS_TRANSACTIONS`),有交易只能停用。
 
 ### 可見範圍
 
@@ -182,28 +205,33 @@
 
 ### GraphQL
 
-| 端點                                                | 守門                       | 說明                                                                                                                                                                |
-| --------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lotteryBankAccounts(input)`                        | `view-bank-accounts`       | `status` 缺席 = 全部                                                                                                                                                |
-| `lotteryBankAccount(id)`                            | `view-bank-accounts`       | 看不到 → `NOT_FOUND`                                                                                                                                                |
-| `lotteryBankTransactions(input)`                    | `view-bank-accounts`       | `from` / `to`(時點,`to` 不含)缺席 = 不限;`type` 缺席 = 全部;新的在前;`balanceAfter` 依時間累加;`totalIn` / `totalOut` = 期間合計                                    |
-| `createLotteryBankAccount(input)`                   | `create-bank-account`      | `branchName` / `note` 缺席或 null = 不填;`shareOrgs` 缺席 = 不共用                                                                                                  |
-| `updateLotteryBankAccount(input)`                   | `edit-bank-account`        | 缺席 = 不動;`branchName` / `note` 送 null = 清空;其他送 null 視同缺席;`shareOrgs` 整份替換                                                                          |
-| `deleteLotteryBankAccount(id)`                      | `edit-bank-account`        | 有交易 → `BANK_ACCOUNT_HAS_TRANSACTIONS`                                                                                                                            |
-| `recordLotteryBankTransaction(input)`               | `record-bank-transaction`  | `direction` 只有調整 / 其他看;`refType` + `refId` 見「交易」                                                                                                        |
-| `reverseLotteryBankTransaction(input)`              | `reverse-bank-transaction` | `reason` 必填                                                                                                                                                       |
-| `lotteryCashLedger(input)`                          | `view-cash`                | `orgId` 必填(可見範圍內);最多 500 筆;`vault` = 小金庫應有與起算點                                                                                                   |
-| `lotteryCashMovement(id)`                           | `view-cash`                | 58mm 流水類單據 QR(`?movementId=`)用                                                                                                                                |
-| `lotterySettlement(moduleKey, refId)`               | 看得到單據                 | `SettlementPanel` 的資料:金額、各邊合計與按鈕先填、收付歷程;現金紀錄帶 `cashPlace` 與抽屜的收銀點(`cashPointName` / `cashPointPrinterId`)                           |
-| `lotterySettlementAccounts(moduleKey, refId, side)` | 看得到單據 + 那一邊的權限  | 付款視窗的帳戶選項(使用中、使用組織包含這一邊的分店)                                                                                                                |
-| `lotteryOutstandingSettlements`                     | `view-outstanding`         | 待結清款項;`canSettle` = 有那一邊的權限                                                                                                                             |
-| `lotterySettlementCandidates(input)`                | `record-bank-transaction`  | `type` = `purchase_income` / `transfer_income` / `wholesale_income`:有待退或待收的單據                                                                              |
-| `recordLotterySettlement(input)`                    | 那一邊的 `permission`      | 見「收付機制」                                                                                                                                                      |
-| `reverseLotterySettlement(input)`                   | 那一邊的 `permission`      | `method` = 那一筆是 `bank` 或 `cash`;`reason` 必填                                                                                                                  |
-| `lotteryPeriodCloses`                               | `close-period`             | 月份列表(新的在前):起始月份(租戶頂層建立的月份)到本月;`status` = `current` 進行中 / `open` 未關帳 / `closed` 已關帳;`canClose` 只在下一個要關的月份;`closableMonth` |
-| `lotteryPeriodCloseCheck(month)`                    | `close-period`             | 關帳彈窗:`openShifts`、`pendingDocuments`(擋)、`snapshot`(含沒被日結涵蓋計算的班:只警告)、`renumberStores`(第四項:`pass` / `blocked` / `warning`)、`canClose`       |
-| `lotteryPeriodClose(month)`                         | `close-period`             | 已關帳月份的快照;沒關 → `NOT_FOUND`                                                                                                                                 |
-| `closeLotteryPeriod(input)`                         | `close-period`             | `month` + `confirmMonth`(要相同)+ `note`(選填);擋下見「錯誤碼」                                                                                                     |
+| 端點                                                                          | 守門                                                                | 說明                                                                                                                                                                |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lotteryBankAccounts(input)`                                                  | `view-bank-accounts`                                                | `status` 缺席 = 全部                                                                                                                                                |
+| `lotteryBankAccount(id)`                                                      | `view-bank-accounts`                                                | 看不到 → `NOT_FOUND`                                                                                                                                                |
+| `lotteryBankTransactions(input)`                                              | `view-bank-accounts`                                                | `from` / `to`(時點,`to` 不含)缺席 = 不限;`type` 缺席 = 全部;新的在前;`balanceAfter` 依時間累加;`totalIn` / `totalOut` = 期間合計                                    |
+| `createLotteryBankAccount(input)`                                             | `create-bank-account`                                               | `branchName` / `note` 缺席或 null = 不填;`shareOrgs` 缺席 = 不共用                                                                                                  |
+| `updateLotteryBankAccount(input)`                                             | `edit-bank-account`                                                 | 缺席 = 不動;`branchName` / `note` 送 null = 清空;其他送 null 視同缺席;`shareOrgs` 整份替換                                                                          |
+| `deleteLotteryBankAccount(id)`                                                | `edit-bank-account`                                                 | 有交易 → `BANK_ACCOUNT_HAS_TRANSACTIONS`                                                                                                                            |
+| `recordLotteryBankTransaction(input)`                                         | `record-bank-transaction`                                           | `direction` 只有調整 / 其他看;`refType` + `refId` 見「交易」                                                                                                        |
+| `reverseLotteryBankTransaction(input)`                                        | `reverse-bank-transaction`                                          | `reason` 必填                                                                                                                                                       |
+| `lotteryCashLedger(input)`                                                    | `view-cash`                                                         | `orgId` 必填(可見範圍內);最多 500 筆;`vault` = 小金庫應有與起算點                                                                                                   |
+| `lotteryCashMovement(id)`                                                     | `view-cash`                                                         | 58mm 流水類單據 QR(`?movementId=`)用                                                                                                                                |
+| `lotterySettlement(moduleKey, refId)`                                         | 看得到單據                                                          | `SettlementPanel` 的資料:金額、各邊合計與按鈕先填、收付歷程;現金紀錄帶 `cashPlace` 與抽屜的收銀點(`cashPointName` / `cashPointPrinterId`)                           |
+| `lotterySettlementAccounts(moduleKey, refId, side)`                           | 看得到單據 + 那一邊的權限                                           | 付款視窗的帳戶選項(使用中、使用組織包含這一邊的分店)                                                                                                                |
+| `lotteryOutstandingSettlements`                                               | `view-outstanding`                                                  | 待結清款項;`canSettle` = 有那一邊的權限                                                                                                                             |
+| `lotterySettlementCandidates(input)`                                          | `record-bank-transaction`                                           | `type` = `purchase_income` / `transfer_income` / `wholesale_income`:有待退或待收的單據                                                                              |
+| `recordLotterySettlement(input)`                                              | 那一邊的 `permission`                                               | 見「收付機制」                                                                                                                                                      |
+| `reverseLotterySettlement(input)`                                             | 那一邊的 `permission`                                               | `method` = 那一筆是 `bank` 或 `cash`;`reason` 必填                                                                                                                  |
+| `lotteryPeriodCloses`                                                         | `close-period`                                                      | 月份列表(新的在前):起始月份(租戶頂層建立的月份)到本月;`status` = `current` 進行中 / `open` 未關帳 / `closed` 已關帳;`canClose` 只在下一個要關的月份;`closableMonth` |
+| `lotteryPeriodCloseCheck(month)`                                              | `close-period`                                                      | 關帳彈窗:`openShifts`、`pendingDocuments`(擋)、`snapshot`(含沒被日結涵蓋計算的班:只警告)、`renumberStores`(第四項:`pass` / `blocked` / `warning`)、`canClose`       |
+| `lotteryPeriodClose(month)`                                                   | `close-period`                                                      | 已關帳月份的快照;沒關 → `NOT_FOUND`                                                                                                                                 |
+| `lotteryCustomerAdvanceAccounts(input)` / `lotteryCustomerAdvanceAccount(id)` | `view-customer-advances`                                            | 餘額、最近一筆、`hasTransactions`、`abilities`                                                                                                                      |
+| `lotteryCustomerAdvanceAccountOptions(orgId)`                                 | `store.checkout` / `store.customer-cash` / `view-customer-advances` | 那家店使用中的帳戶與目前餘額(交班第 ③ 步、看板)                                                                                                                     |
+| `lotteryCustomerAdvanceTransactions(input)`                                   | `view-customer-advances`                                            | `from` / `to` / `type`;新的在前,`balanceAfter` 依時間累加,`increase` / `decrease` = 期間合計                                                                        |
+| `create` / `update` / `deleteLotteryCustomerAdvanceAccount`                   | `edit-customer-advance-account`                                     | 分店建立後不能改;`phone` / `note` 送空 = 清空                                                                                                                       |
+| `reverseLotteryCustomerAdvance(input)`                                        | `reverse-customer-advance`                                          | 見「客戶代墊款」沖正                                                                                                                                                |
+| `closeLotteryPeriod(input)`                                                   | `close-period`                                                      | `month` + `confirmMonth`(要相同)+ `note`(選填);擋下見「錯誤碼」                                                                                                     |
 
 ### lookup 來源 `lottery_bank_account`
 
@@ -224,6 +252,8 @@
 | `PeriodLock.assertPeriodOpen(tenantId, at, field)` / `closedPeriodOf(tenantId, at)`             | 店面:開班 / 改對應排班選的排班(拋錯)、撤銷售出申請的退款班次與現金更正單的位置(掛接點守門回擋下) |
 | `PeriodLock.lastClosed(tenantId)`                                                               | 報表(指向已關帳月份的紀錄歸「前期更正」)                                                         |
 
+`CustomerAdvanceLedger`(`record` / `recordReversal` / `balancesOf` / `mustFindUsable`)給交班結帳(核准時記代墊 / 應付客戶)、店面(看板收回 / 支付)、關帳快照。
+
 `LotteryAccountsModule` 匯出 `CashLedgerService`、`SettlementLedger`、`SettlementService`、`BankTransactionsService`、`PeriodLock`、`AccountsAccess`。關帳的檢查清單、快照與提醒要讀店面的班與結帳單,另成 `LotteryPeriodCloseModule`(`apps/api/src/project/lottery/period-close/`;帳戶管理不依賴店面)。
 
 正本:`packages/graphql/src/documents/project/lottery/accounts.graphql`、`apps/api/src/project/lottery/accounts/accounts.module.ts`
@@ -235,6 +265,8 @@
 - `BankAccountViewPage`:頂部列(REACT-16:[← 返回列表] …… [設定使用組織] / [停用帳戶](或 [重新啟用])/ [刪除帳戶] 看 `canEdit`,有交易時 [刪除帳戶] 停用並提示;[登記交易] 看 `canRecordTransaction`,在最右)、標題卡(戶名、狀態、使用組織)、餘額 / 期間收 / 期間支、篩選(`TransactionFiltersBar`;網址 `transactions`:期間預設本月 1 日到今天)、交易清單([沖正] 看 `abilities.canReverse`)、帳戶設定(`canEdit`;有交易時期初兩欄唯讀,只有 [儲存])。
 - `CashLedgerTab`:分店選擇器 `OrgTreeSelect scope="visible"`、小金庫卡片、流水篩選(類型、收銀點、日期;手機是分店選擇器 + [篩選] 同一列)、流水清單(批售收入的經手人寫在外部那一端);`?movementId=` 帶到那一筆的分店與日期並標亮。
 - `OutstandingTab`:每列按鈕(`canSettle`)開 `SettlementDialog`。
+- `CustomerAdvancesTab`(`view-customer-advances`;AC-08):客戶、分店、餘額 + 客戶欠店 / 店欠客戶標籤、最近一筆、狀態;右上 [+ 新增客戶帳戶](`edit-customer-advance-account`,`CustomerAdvanceAccountDialog`)。
+- `CustomerAdvancePage`(AC-09):頂部列 [← 返回列表] …… [停用帳戶] / [刪除帳戶](`canEdit`);餘額 / 期間增加 / 期間減少;期間與類型篩選沿用 `TransactionFiltersBar`(網址 `?transactions=`);交易清單每列 [沖正] / 已沖正 / 交班後;帳戶設定(客戶名稱、電話、備註)。
 - `PeriodCloseTab`(`accounts.close-period`):月份列表(月份、狀態、關帳時間、關帳人);[關帳] 只在 `canClose` 那一列,開 `PeriodCloseDialog`(檢查清單:✓ 通過 / ✕ 擋下 / ! 只警告、快照預覽、輸入月份確認;輸入相同且 `canClose` 才能按);已關帳的 [快照] 開 `PeriodSnapshotDialog`。兩個彈窗在手機全螢幕。
 - 三尺寸:平板 / 手機照規則(Figma 標「規則」,RW-01);手機(< `sm`)交易清單與現金流水的篩選是 [篩選] + 底部抽屜(`FilterDrawer`;Figma AC-02b / AC-04b,改草稿、按 [套用] 才寫回網址),平板以上攤開一列、改了立刻套用;彈窗在手機全螢幕,`SettlementPanel` 的收付歷程在手機改成清單。五個清單(銀行帳戶、交易清單、現金流水、待結清款項、關帳月份)都經 `AccountsList`:平板以上是表格(以最小寬度橫向捲動),手機(< `sm`)每列一張卡片 —— 標題列(銀行帳戶 = 戶名 + 狀態;交易 / 現金流水 = 時間 · 類型;待結清 = 單據 + 差額;關帳 = 月份 + 狀態)、其餘欄位一行一個「欄名 … 值」(值靠右)、列內按鈕([沖正]、[付款] 等、[關帳] / [快照])在卡片底部;按鈕條件與表格相同。
 
@@ -246,32 +278,35 @@
 
 欄位錯誤(新增帳戶、帳戶設定、登記交易、沖正、收付 / 沖正收付視窗):`fields` 指到的那一欄下寫原因 —— 細分過的碼(帳戶重複、有交易鎖定、帳戶不能用、超過小金庫……)寫原因,沒有 reason 寫該欄的格式要求;視窗上方只放通用句(REACT-18;`accounts/account-field-errors.ts`、`SettlementPanel/settlement-text.ts`)。
 
-| reason                          | 何時                                                                                                                         |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `BANK_ACCOUNT_DUPLICATE`        | 同租戶同銀行代碼 + 帳號                                                                                                      |
-| `BANK_ACCOUNT_HAS_TRANSACTIONS` | 有交易後改期初餘額 / 期初日期、或刪除                                                                                        |
-| `BANK_ACCOUNT_INACTIVE`         | 停用的帳戶登記交易 / 付款                                                                                                    |
-| `ALREADY_REVERSED`              | 已沖正過、或沖正一筆沖正                                                                                                     |
-| `SETTLEMENT_UNKNOWN`            | 單據沒登記收付 / 不參與收付 / 沒有那一邊                                                                                     |
-| `SETTLEMENT_NOTHING_DUE`        | 那一顆按鈕先填 ≤ 0;銀行登記交易選的單據沒有待退 / 待收                                                                       |
-| `BANK_ACCOUNT_NOT_USABLE`       | 帳戶的使用組織不含這一邊的分店                                                                                               |
-| `NO_OPEN_SHIFT`                 | 現金來源選抽屜但沒有開著的班                                                                                                 |
-| `CASH_POINT_NOT_AT_BRANCH`      | 現金來源選的抽屜不是這一邊分店的收銀點                                                                                       |
-| `AMOUNT_EXCEEDS_VAULT`          | 收付從小金庫付現超過小金庫應有(扣掉審核中日結的存入;店面 `store-error.ts` 的同一個 reason)                                   |
-| `SETTLEMENT_NOT_CLEARED`        | lifecycle 守門(`FORBIDDEN` 的 reason):作廢 / 駁回前淨額 ≠ 0                                                                  |
-| `PERIOD_CLOSE_INVALID`          | 月份不是 `YYYY-MM`;輸入的確認月份和要關的月份不同(`fields: confirmMonth`)                                                    |
-| `PERIOD_NOT_ENDED`              | 關本月或未來的月份                                                                                                           |
-| `PERIOD_ALREADY_CLOSED`         | 重關(含兩人同時關同一個月的後到者)                                                                                           |
-| `PERIOD_OUT_OF_ORDER`           | 不是下一個要關的月份(跳過更早的未關帳月份)                                                                                   |
-| `PERIOD_SHIFTS_NOT_CLOSED`      | 那個月(含更早)開的班還沒送出交班結帳                                                                                         |
-| `PERIOD_PENDING_DOCUMENTS`      | 那個月有審核中(含已退回待更正)的撤銷售出申請、現金更正單、結帳確認申請                                                       |
-| `PERIOD_CLOSED`                 | 選的時間落在已關帳的月份(`PeriodLock`;店面的開班 / 改對應排班是 `VALIDATION_FAILED`,兩張表單的掛接點是 `FORBIDDEN` + reason) |
+| reason                                      | 何時                                                                                                                         |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `BANK_ACCOUNT_DUPLICATE`                    | 同租戶同銀行代碼 + 帳號                                                                                                      |
+| `BANK_ACCOUNT_HAS_TRANSACTIONS`             | 有交易後改期初餘額 / 期初日期、或刪除                                                                                        |
+| `BANK_ACCOUNT_INACTIVE`                     | 停用的帳戶登記交易 / 付款                                                                                                    |
+| `ALREADY_REVERSED`                          | 已沖正過、或沖正一筆沖正                                                                                                     |
+| `SETTLEMENT_UNKNOWN`                        | 單據沒登記收付 / 不參與收付 / 沒有那一邊                                                                                     |
+| `SETTLEMENT_NOTHING_DUE`                    | 那一顆按鈕先填 ≤ 0;銀行登記交易選的單據沒有待退 / 待收                                                                       |
+| `BANK_ACCOUNT_NOT_USABLE`                   | 帳戶的使用組織不含這一邊的分店                                                                                               |
+| `NO_OPEN_SHIFT`                             | 現金來源選抽屜但沒有開著的班                                                                                                 |
+| `CASH_POINT_NOT_AT_BRANCH`                  | 現金來源選的抽屜不是這一邊分店的收銀點                                                                                       |
+| `AMOUNT_EXCEEDS_VAULT`                      | 收付從小金庫付現超過小金庫應有(扣掉審核中日結的存入;店面 `store-error.ts` 的同一個 reason)                                   |
+| `SETTLEMENT_NOT_CLEARED`                    | lifecycle 守門(`FORBIDDEN` 的 reason):作廢 / 駁回前淨額 ≠ 0                                                                  |
+| `PERIOD_CLOSE_INVALID`                      | 月份不是 `YYYY-MM`;輸入的確認月份和要關的月份不同(`fields: confirmMonth`)                                                    |
+| `PERIOD_NOT_ENDED`                          | 關本月或未來的月份                                                                                                           |
+| `PERIOD_ALREADY_CLOSED`                     | 重關(含兩人同時關同一個月的後到者)                                                                                           |
+| `PERIOD_OUT_OF_ORDER`                       | 不是下一個要關的月份(跳過更早的未關帳月份)                                                                                   |
+| `PERIOD_SHIFTS_NOT_CLOSED`                  | 那個月(含更早)開的班還沒送出交班結帳                                                                                         |
+| `PERIOD_PENDING_DOCUMENTS`                  | 那個月有審核中(含已退回待更正)的撤銷售出申請、現金更正單、結帳確認申請                                                       |
+| `CUSTOMER_ADVANCE_ACCOUNT_DUPLICATE`        | 同一家店同名的客戶帳戶(`fields: name`)                                                                                       |
+| `CUSTOMER_ADVANCE_ACCOUNT_HAS_TRANSACTIONS` | 刪除有交易的客戶帳戶                                                                                                         |
+| `CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE`       | 交班結帳選了別家店或停用的客戶帳戶(看板是店面的同名 reason)                                                                  |
+| `PERIOD_CLOSED`                             | 選的時間落在已關帳的月份(`PeriodLock`;店面的開班 / 改對應排班是 `VALIDATION_FAILED`,兩張表單的掛接點是 `FORBIDDEN` + reason) |
 
 正本:`apps/api/src/project/lottery/accounts/accounts-error.ts`
 
 ## 稽核
 
-targetType `lottery_bank_account` / `lottery_bank_transaction` / `lottery_cash_movement` / `lottery_period_close`;動作 `lottery-bank-account.create` / `.edit` / `.delete`、`lottery-bank-transaction.create` / `.reverse`、`lottery-cash-movement.create` / `.reverse`(收付的現金)、`lottery-period.close`(after:`month`)。帳戶的 `before` / `after` 只放有變的欄位,使用組織以 `ShareOrg` 形狀記。
+targetType `lottery_bank_account` / `lottery_bank_transaction` / `lottery_cash_movement` / `lottery_period_close` / `lottery_customer_advance_account` / `lottery_customer_advance_transaction`;客戶代墊款動作 `lottery-customer-advance-account.create` / `.edit` / `.delete`、`lottery-customer-advance-transaction.create` / `.reverse`;動作 `lottery-bank-account.create` / `.edit` / `.delete`、`lottery-bank-transaction.create` / `.reverse`、`lottery-cash-movement.create` / `.reverse`(收付的現金)、`lottery-period.close`(after:`month`)。帳戶的 `before` / `after` 只放有變的欄位,使用組織以 `ShareOrg` 形狀記。
 
 正本:`apps/api/src/project/lottery/accounts/accounts-audit.ts`
 
@@ -279,7 +314,9 @@ targetType `lottery_bank_account` / `lottery_bank_transaction` / `lottery_cash_m
 
 - `packages/domain/src/project/lottery-accounts/lottery-accounts.test.ts`:類型與方向、從 → 到、規格 9 的進貨單 ①–⑤ 驗算、調貨單例、分次付款例、待結清種類。
 - `apps/api/src/project/lottery/accounts/accounts.test.ts`(TEST-07):期初鎖定 / 刪除 / 停用、可見範圍(列表與單筆 `NOT_FOUND`、共用進來的只能看)、權限、交易方向與餘額、沖正(原交易不改、不能沖兩次;掛在單據上的要那一邊的收付權限)、沖正存入連動存銀行流水、提領的現金去向(寫銀行提領流水、沒選只扣銀行、分店要在使用組織裡、只有提領能選)與沖正扣回超過小金庫應有擋下 / 剛好等於可以、小金庫只由流水算 + schema 與 repository 檢查、收付(分次付款、待結清、候選、作廢 / 駁回守門、帳戶使用組織、現金來源、從小金庫付現超過應有擋下 / 剛好等於可以)、結清標記(結清後不再讀、沖正回到待確認、某個時點照樣算、指令數與張數無關)。收付用三種測試單據登記驗(進貨型、調貨型、只有收款方的批售型:依單據區分的參與狀態、待收 / 待退、自動記帳、某個時點照當時狀態、退款與沖正的小金庫守門、沖正權限)。
-- `apps/db-migrator/seeds/project/accounts.test.ts`:模組宣告與開通角色配方。
+- `apps/db-migrator/seeds/project/accounts.test.ts`:模組宣告與開通角色配方;`apps/db-migrator/src/project/customer-advance-role-grants-migration.test.ts`:既有租戶補權限。
+- `apps/api/src/project/lottery/store/store.test.ts`(TEST-07)「客戶代墊款」:帳戶選單、收回、別家店的帳戶、支付上限(M-2)與抽屜上限、沖正(抽屜回補、重複沖正、交班後的 `postCloseOf`、店員沒有權限)。
+- `apps/admin/src/pages/project/lottery/accounts/CustomerAdvancesTab/CustomerAdvances.test.tsx`(TEST-08):分頁、權限、新增(重名)、詳情與沖正。
 - `packages/domain/src/project/lottery-accounts/period-close.test.ts`:月份期間(10/31 23:59:59.999 算 10 月)、依序、月份列表。
 - `apps/api/src/project/lottery/period-close/period-close.test.ts`(TEST-07):沒有 `close-period` → `FORBIDDEN`;跳過 9 月關 10 月、關本月、重關、確認月份不同 → 擋下;沒結帳的班 → 擋;三種單據審核中落在那個月 → 擋(11 月的不擋);沒被日結涵蓋的班 → 警告並記快照;CL1 第四項(必須的店沒補點 → 擋、月底後才補 → 仍擋、改成只提醒 → 警告、最後一次日結前補點 → 通過,快照寫 `renumber`);月底餘額 / 小金庫只算到 10/31 23:59:59.999;`assertPeriodOpen` 的邊界;關帳逾期(3 號、上月未關 → 提醒;2 號不寄;已關不寄)。退款班次 / 現金更正位置 / 開班選排班的擋下在店面的 `store-forms.test.ts`、`store.test.ts`。
 - `apps/admin/src/pages/project/lottery/accounts/PeriodCloseTab/PeriodCloseTab.test.tsx`(TEST-08):分頁看 `close-period`、[關帳] 只在最早的未關帳月份、檢查清單與快照預覽、輸入月份確認、擋下時不能按、第四項張數店月底補點編號(擋下附 [到刮刮樂設定]、只提醒可關)、[快照];手機是卡片、平板以上是表格。

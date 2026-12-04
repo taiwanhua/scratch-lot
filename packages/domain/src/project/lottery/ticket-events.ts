@@ -4,8 +4,10 @@
  */
 
 /**
- * 張的狀態:未售 / 已售 / 跳號 / 報廢 / 待查 / 遺失 / 已批售。跳號 = 實體不存在,不算庫存、成本與損失。
+ * 張的狀態:未售 / 已售 / 跳號 / 報廢 / 待查 / 遺失 / 已批售 / 未進貨。跳號 = 實體不存在,不算庫存、成本與損失。
  * 已批售 = 整本批售出去的張(規格 21.5):終點狀態,不算庫存、不能賣、不能調、不進盤點、不當配對張,只有作廢批售單能改回未售。
+ * 未進貨 = 零散本裡還沒零散進貨的張(實體不在本租戶):比照跳號,不算總張數、剩餘、成本、報表、盤點;
+ * 之後零散進貨點收就改成未售,作廢那張進貨單再改回未進貨;本的詳情可改成跳號。
  */
 export const TICKET_STATUSES = [
   "unsold",
@@ -15,6 +17,7 @@ export const TICKET_STATUSES = [
   "investigating",
   "lost",
   "wholesaled",
+  "not_purchased",
 ] as const;
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
 
@@ -26,7 +29,30 @@ export const TICKET_STATUS = {
   investigating: "investigating",
   lost: "lost",
   wholesaled: "wholesaled",
+  notPurchased: "not_purchased",
 } as const satisfies Record<string, TicketStatus>;
+
+/**
+ * 實體不在本租戶的張:跳號(實體不存在)與未進貨(零散本還沒進的張)。不算總張數、剩餘、成本、報表、盤點,
+ * 不算持有分店,不能賣、調、報廢、拆本、當配對張。
+ */
+export const ABSENT_TICKET_STATUSES: readonly TicketStatus[] = [
+  "skipped",
+  "not_purchased",
+];
+
+/**
+ * 刷到的張「在這家店」:張記在這家店,而且不是未進貨(零散本還沒進的張實體不在本租戶,刷到一律當不是本店的張)。
+ * 店面銷售、收回 / 移櫃、全店重刷、撤銷售出申請判斷「不是本店」都用它。
+ */
+export function isHeldInStore(inStore: boolean, status: string): boolean {
+  return inStore && status !== "not_purchased";
+}
+
+/** 這張實體不在本租戶(跳號或未進貨;`ABSENT_TICKET_STATUSES`)。 */
+export function isAbsentTicketStatus(status: string): boolean {
+  return status === "skipped" || status === "not_purchased";
+}
 
 /** 張的位置:庫存 / 檯面(在某個收銀點)/ 在途(調貨中)。 */
 export const TICKET_LOCATION_KINDS = [
@@ -109,6 +135,7 @@ export const TICKET_EVENT_TYPES = [
   "opening",
   "opening_fix",
   "opening_void",
+  "not_purchased_skip",
 ] as const;
 export type TicketEventType = (typeof TICKET_EVENT_TYPES)[number];
 
@@ -174,6 +201,11 @@ export const TICKET_EVENT_TYPE = {
   openingFix: "opening_fix",
   /** 期初建檔作廢:同進貨作廢,張的狀態不變、本改已撤銷,作廢那一刻起不算任何店的庫存 */
   openingVoid: "opening_void",
+  /**
+   * 改成跳號(2026-12 客戶回饋 M-4):零散本的「未進貨」張其實是不存在的號碼 → 跳號(`skippedUnpurchased`),
+   * 本的迄號往後加同樣張數(補上的張是未進貨)。原因必填;不影響現金、金額 0、不算已給
+   */
+  notPurchasedSkip: "not_purchased_skip",
 } as const satisfies Record<string, TicketEventType>;
 
 /** 期初建檔事件的來源單據類型(`refId` = 本)。 */

@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   LotteryContactRole,
   LotteryContactStatus,
+  LotteryFarmAssociationStatus,
   LotteryLicenseState,
   LotteryWholesaleCustomerStatus,
 } from "@repo/graphql";
@@ -29,7 +30,7 @@ export const LICENSE_FILTER: Record<
 };
 
 /**
- * 甲類:見簽狀態、距上次批購、證照、關鍵字(證號、姓名、店名、身分證字號;同關係人)、頁碼。快速篩選(逾 150 / 180 天、本季未見簽、證照 30 天內到期 / 已過期)
+ * 甲類:見簽狀態、距上次批購、證照、農會(id;空字串 = 全部)、關鍵字(證號、姓名、店名、身分證字號;同關係人)、頁碼。快速篩選(逾 150 / 180 天、本季未見簽、證照 30 天內到期 / 已過期)
  * 只是把對應的篩選設成那個值,不另外存。
  */
 export const classAListSchema = z
@@ -37,6 +38,7 @@ export const classAListSchema = z
     signin: z.enum(["all", "signed", "unsigned"]).default("all"),
     purchase: z.enum(["all", "150", "180"]).default("all"),
     license: licenseFilterSchema.default("all"),
+    farm: z.string().default(""),
     keyword: z.string().default(""),
     page: z.number().int().min(1).default(1),
   })
@@ -44,6 +46,7 @@ export const classAListSchema = z
     signin: "all",
     purchase: "all",
     license: "all",
+    farm: "",
     keyword: "",
     page: 1,
   });
@@ -75,6 +78,15 @@ export const contactsListSchema = z
 export const wholesaleCustomersListSchema = z
   .object({
     status: z.enum(LotteryWholesaleCustomerStatus).nullable().default(null),
+    keyword: z.string().default(""),
+    page: z.number().int().min(1).default(1),
+  })
+  .default({ status: null, keyword: "", page: 1 });
+
+/** 農會:狀態、關鍵字(名稱、地址、電話)、頁碼。 */
+export const farmAssociationsListSchema = z
+  .object({
+    status: z.enum(LotteryFarmAssociationStatus).nullable().default(null),
     keyword: z.string().default(""),
     page: z.number().int().min(1).default(1),
   })

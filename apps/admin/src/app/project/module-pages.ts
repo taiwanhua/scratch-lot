@@ -5,12 +5,15 @@ import {
 } from "@/components/base/form-engine/FormModulePages/form-module-pages";
 import { AccountsPage } from "@/pages/project/lottery/accounts/AccountsPage/AccountsPage";
 import { BankAccountViewPage } from "@/pages/project/lottery/accounts/BankAccountViewPage/BankAccountViewPage";
+import { CustomerAdvancePage } from "@/pages/project/lottery/accounts/CustomerAdvancePage/CustomerAdvancePage";
 import { ACCOUNTS_MODULE_KEYS } from "@/pages/project/lottery/accounts/accounts-config";
 import { ContactFormPage } from "@/pages/project/lottery/dealers/ContactFormPage/ContactFormPage";
 import { ContactViewPage } from "@/pages/project/lottery/dealers/ContactViewPage/ContactViewPage";
 import { DealerFormPage } from "@/pages/project/lottery/dealers/DealerFormPage/DealerFormPage";
 import { DealerViewPage } from "@/pages/project/lottery/dealers/DealerViewPage/DealerViewPage";
 import { DealersPage } from "@/pages/project/lottery/dealers/DealersPage/DealersPage";
+import { FarmAssociationFormPage } from "@/pages/project/lottery/dealers/FarmAssociationFormPage/FarmAssociationFormPage";
+import { FarmAssociationViewPage } from "@/pages/project/lottery/dealers/FarmAssociationViewPage/FarmAssociationViewPage";
 import { WholesaleCustomerFormPage } from "@/pages/project/lottery/dealers/WholesaleCustomerFormPage/WholesaleCustomerFormPage";
 import { WholesaleCustomerViewPage } from "@/pages/project/lottery/dealers/WholesaleCustomerViewPage/WholesaleCustomerViewPage";
 import { DEALERS_MODULE_KEYS } from "@/pages/project/lottery/dealers/dealers-keys";
@@ -96,6 +99,18 @@ const sources: ModulePageSource = {
       key: DEALERS_MODULE_KEYS.wholesaleCustomerEditPage,
       Page: WholesaleCustomerFormPage,
     },
+    {
+      key: DEALERS_MODULE_KEYS.farmAssociationViewPage,
+      Page: FarmAssociationViewPage,
+    },
+    {
+      key: DEALERS_MODULE_KEYS.farmAssociationCreatePage,
+      Page: FarmAssociationFormPage,
+    },
+    {
+      key: DEALERS_MODULE_KEYS.farmAssociationEditPage,
+      Page: FarmAssociationFormPage,
+    },
     // 輸出報表(規格第 11 章、18.4)
     // 班表管理(規格 3.1):我的班表、排班設定是固定頁(頁內分頁)
     { key: "schedule.my", Page: ScheduleMyPage },
@@ -105,6 +120,10 @@ const sources: ModulePageSource = {
     {
       key: ACCOUNTS_MODULE_KEYS.bankAccountViewPage,
       Page: BankAccountViewPage,
+    },
+    {
+      key: ACCOUNTS_MODULE_KEYS.customerAdvanceViewPage,
+      Page: CustomerAdvancePage,
     },
     // 庫存管理(規格 7.3、7.4、7.6):分頁頁 + 本的詳情
     { key: INVENTORY_MODULE_KEYS.list, Page: InventoryPage },

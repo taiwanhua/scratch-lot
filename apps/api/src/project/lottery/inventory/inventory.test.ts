@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
-import type { Connection, Types } from "mongoose";
+import { type Connection, Types } from "mongoose";
 
 import {
   INVENTORY_MODULE_KEYS,
@@ -116,6 +116,26 @@ const STORES = /* GraphQL */ `
     lotteryInventoryStores {
       items {
         name
+      }
+    }
+  }
+`;
+
+const SKIP_NOT_PURCHASED = /* GraphQL */ `
+  mutation TestSkipNotPurchased($input: SkipLotteryNotPurchasedTicketsInput!) {
+    skipLotteryNotPurchasedTickets(input: $input) {
+      count
+    }
+  }
+`;
+
+const SKIP_ABILITY = /* GraphQL */ `
+  query TestSkipAbility($id: ID!) {
+    lotteryInventoryBook(id: $id) {
+      item {
+        abilities {
+          canSkipNotPurchased
+        }
       }
     }
   }
@@ -275,6 +295,25 @@ function baseFields(now: Date): Record<string, unknown> {
 }
 
 /** 庫存管理的模組樹與權限(形狀同 seed `seeds/project/inventory.ts`;只寫進隔離的測試資料庫)。 */
+const SCATTERED_COST = /* GraphQL */ `
+  query TestScatteredCost($id: ID!) {
+    lotteryInventoryBook(id: $id) {
+      item {
+        cost {
+          rate
+          cost
+          unitCost
+          batches {
+            ticketNos
+            rate
+            cost
+          }
+        }
+      }
+    }
+  }
+`;
+
 async function seedInventoryAuthorization(connection: Connection) {
   const now = new Date();
   const modules = connection.collection("modules");
@@ -359,6 +398,12 @@ async function seedReasonCategories(connection: Connection) {
 }
 
 let accountSequence = 0;
+
+/** 張號區段(三位數字串)。 */
+const ticketNoRange = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, index) =>
+    String(from + index).padStart(3, "0"),
+  );
 
 /** 選到的張與讀到的版本(尋回 / 報廢的輸入)。 */
 function versionsOf(tickets: readonly TicketView[], nos: string[]) {
@@ -1167,6 +1212,154 @@ describe("庫存管理(GraphQL 端點 + 真 MongoDB)", () => {
       const withCost = await bookOf(bookId, managerA);
       expect(withCost.cost).toEqual({ cost: 18_400 });
     });
+
+    it("改成跳號(M-4):零散本的未進貨張 → 跳號(記 skippedUnpurchased)、迄號 + N、補上的張是未進貨;只能改未進貨的張、原因必填", async () => {
+      bookSequence += 1;
+      const { book } = await transactions().withTransaction((session) =>
+        api.app
+          .get(LotteryBooksService)
+          .createBook(session, storeOperator(storeA), {
+            orgId: storeA,
+            gameId,
+            bookNo: String(bookSequence).padStart(6, "0"),
+            lastTicketNo: 100,
+            rate: 92,
+            cost: 3680,
+            purchasedTicketNos: ticketNoRange(61, 100),
+            unitCost: 184,
+          }),
+      );
+      const ability = await ok<{
+        lotteryInventoryBook: {
+          item: { abilities: { canSkipNotPurchased: boolean } };
+        };
+      }>(api, managerA, SKIP_ABILITY, { id: String(book._id) });
+      expect(
+        ability.lotteryInventoryBook.item.abilities.canSkipNotPurchased,
+      ).toBe(true);
+      const detail = await bookOf(book._id, managerA);
+      expect(
+        await errorOf(api, managerA, SKIP_NOT_PURCHASED, {
+          input: {
+            bookId: String(book._id),
+            tickets: versionsOf(detail.tickets, ["061"]),
+            reasonKey: "mistake",
+          },
+        }),
+      ).toMatchObject({ code: "VALIDATION_FAILED" });
+      const done = await ok<{
+        skipLotteryNotPurchasedTickets: { count: number };
+      }>(api, managerA, SKIP_NOT_PURCHASED, {
+        input: {
+          bookId: String(book._id),
+          tickets: versionsOf(detail.tickets, ["001", "002"]),
+          reasonKey: "mistake",
+        },
+      });
+      expect(done.skipLotteryNotPurchasedTickets.count).toBe(2);
+
+      const after = await bookOf(book._id, managerA);
+      const statusOf = (no: string) =>
+        after.tickets.find((ticket) => ticket.ticketNo === no)?.status;
+      expect([statusOf("001"), statusOf("002")]).toEqual([
+        "skipped",
+        "skipped",
+      ]);
+      expect([statusOf("101"), statusOf("102")]).toEqual([
+        "not_purchased",
+        "not_purchased",
+      ]);
+      expect(after.book.skippedTicketNos).toEqual(["001", "002"]);
+      expect(after.events).toContainEqual(
+        expect.objectContaining({
+          type: "not_purchased_skip",
+          ticketNos: ["001", "002"],
+          reasonKey: "mistake",
+        }),
+      );
+      const stored = await api.connection
+        .collection("lottery_books")
+        .findOne({ _id: book._id });
+      expect(stored).toMatchObject({
+        lastTicketNo: "102",
+        ticketCounts: expect.objectContaining({
+          notPurchased: 60,
+          stock: 40,
+        }),
+      });
+      const flagged = await api.connection
+        .collection("lottery_tickets")
+        .countDocuments({ bookId: book._id, skippedUnpurchased: true });
+      expect(flagged).toBe(2);
+    });
+
+    it("零散本的成本卡:每一批(點收紀錄的張號、率、金額),成本加總、單張成本 = 平均;作廢的批不列", async () => {
+      bookSequence += 1;
+      const { book } = await transactions().withTransaction((session) =>
+        api.app
+          .get(LotteryBooksService)
+          .createBook(session, storeOperator(storeA), {
+            orgId: storeA,
+            gameId,
+            bookNo: String(bookSequence).padStart(6, "0"),
+            lastTicketNo: 100,
+            rate: 92,
+            cost: 3680,
+            purchasedTicketNos: ticketNoRange(61, 100),
+            unitCost: 184,
+          }),
+      );
+      const receipt = (
+        no: number,
+        nos: string[],
+        rate: number,
+        amount: number,
+      ) => ({
+        orgId: storeA,
+        tenantId: tenant,
+        moduleKey: "purchasing.purchase",
+        submissionId: new Types.ObjectId(),
+        rowId: `row-${String(no)}`,
+        bookId: book._id,
+        ticketNos: nos,
+        rate,
+        amount,
+        receivedBy: new Types.ObjectId(),
+        receivedAt: new Date(Date.UTC(2026, 10, no)),
+        deletedAt: null,
+      });
+      await api.connection.collection("lottery_purchase_receipts").insertMany([
+        receipt(1, ticketNoRange(61, 80), 92, 3680),
+        receipt(2, ticketNoRange(81, 100), 90, 3600),
+        // 作廢的批:張已回到未進貨
+        receipt(3, ticketNoRange(1, 10), 90, 1800),
+      ]);
+      const data = await ok<{
+        lotteryInventoryBook: {
+          item: {
+            cost: {
+              rate: number;
+              cost: number;
+              unitCost: number;
+              batches: { ticketNos: string[]; rate: number; cost: number }[];
+            } | null;
+          };
+        };
+      }>(api, managerA, SCATTERED_COST, { id: String(book._id) });
+      const cost = data.lotteryInventoryBook.item.cost;
+      expect(cost).toMatchObject({ rate: 92, cost: 7280 });
+      expect(cost?.unitCost).toBeCloseTo(182);
+      expect(
+        cost?.batches.map((batch) => [
+          batch.ticketNos.length,
+          batch.rate,
+          batch.cost,
+        ]),
+      ).toEqual([
+        [20, 92, 3680],
+        [20, 90, 3600],
+      ]);
+    });
   });
 
   describe("別店的張只能看(規格 7.5;能操作 = 張的所在分店在可見範圍內)", () => {
@@ -1689,6 +1882,7 @@ describe("庫存管理(GraphQL 端點 + 真 MongoDB)", () => {
             id
             remainingCount
             unmatchedCount
+            totalCount
           }
         }
       }
@@ -1840,24 +2034,29 @@ describe("庫存管理(GraphQL 端點 + 真 MongoDB)", () => {
       expect(match?.matchPartner?.bookNo).not.toBeNull();
     });
 
-    it("庫存列表:每本回未對號張數(遺失·未對號也算)", async () => {
+    it("庫存列表:每本回未對號張數(遺失·未對號也算);總張數不重複算未對號(Bug 1)", async () => {
       const books = await ok<{
         lotteryInventoryBooks: {
           items: {
             id: string;
             remainingCount: number;
             unmatchedCount: number;
+            totalCount: number;
           }[];
         };
       }>(api, managerC, COUNT_BOOKS, { input: { orgId: String(storeC) } });
       const byId = new Map(
         books.lotteryInventoryBooks.items.map((item) => [item.id, item]),
       );
-      expect(byId.get(String(first))).toMatchObject({ unmatchedCount: 3 });
+      expect(byId.get(String(first))).toMatchObject({
+        unmatchedCount: 3,
+        totalCount: 100,
+      });
       // second:#001 待查·未對號、#002 對號接手的已售·未對號
       expect(byId.get(String(second))).toMatchObject({
         remainingCount: 98,
         unmatchedCount: 2,
+        totalCount: 100,
       });
     });
 

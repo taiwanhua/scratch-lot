@@ -25,6 +25,9 @@ export interface SelectionBarProps {
   canFixToOpeningSold?: boolean;
   onFixToUnsold?: () => void;
   onFixToOpeningSold?: () => void;
+  /** 顯示 [改成跳號](選到的全是未進貨,且能改成跳號;M-4) */
+  canSkipNotPurchased?: boolean;
+  onSkipNotPurchased?: () => void;
   onScrap: () => void;
   onUndoScrap: () => void;
   onRecover: () => void;
@@ -53,6 +56,8 @@ export const SelectionBar = ({
   canFixToOpeningSold = false,
   onFixToUnsold,
   onFixToOpeningSold,
+  canSkipNotPurchased = false,
+  onSkipNotPurchased,
   onScrap,
   onUndoScrap,
   onRecover,
@@ -128,6 +133,11 @@ export const SelectionBar = ({
       {canFixToOpeningSold ? (
         <Button variant="outlined" size="small" onClick={onFixToOpeningSold}>
           {t("fixToOpeningSold")}
+        </Button>
+      ) : null}
+      {canSkipNotPurchased ? (
+        <Button variant="outlined" size="small" onClick={onSkipNotPurchased}>
+          {t("skipNotPurchased")}
         </Button>
       ) : null}
       <Button variant="text" size="small" onClick={onClear}>

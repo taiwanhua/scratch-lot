@@ -7,7 +7,10 @@ export class LotterySettingsInput {
   orgId?: string | null;
 }
 
-/** [自訂] 一條設定:本層寫一列(已自訂就改那一列)。`option` 要是那條設定的選項之一。 */
+/**
+ * [自訂] 一條設定:本層寫一列(已自訂就改那一列)。`option` 要是那條設定的選項之一;
+ * 金額型(`kind = amount`)是 0 ~ 上限的整數字串(例 `"3000"`)。
+ */
 @InputType()
 export class CustomizeLotterySettingInput {
   @Field(() => ID, { nullable: true })

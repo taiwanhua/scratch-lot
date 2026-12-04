@@ -1,29 +1,32 @@
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslations } from "use-intl";
 
-import type { ScheduleAttendanceExportQueryVariables } from "@repo/graphql";
 import { Button } from "@repo/ui/button";
 import { Stack } from "@repo/ui/stack";
 
-import { useAttendanceExport } from "./useAttendanceExport";
+import {
+  type AttendanceExportDefaults,
+  AttendanceExportDialog,
+} from "./AttendanceExportDialog";
 import { useMakeupPunchHref } from "./useMakeupPunchHref";
 
 export interface AttendanceActionsProps {
   /** 有 `export`(api 的 abilities) */
   canExport: boolean;
-  /** 匯出這個範圍(月份、分店、人) */
-  exportInput: ScheduleAttendanceExportQueryVariables["input"];
+  /** [匯出 Excel] 對話框的預設值(目前分店、看的那個月;依人員(月)多帶那個人) */
+  exportDefaults: AttendanceExportDefaults;
 }
 
-/** 出勤紀錄工具列右側:[補打卡申請](`create`)、[匯出 Excel](`export`)。 */
+/** 出勤紀錄工具列右側:[補打卡申請](`create`)、[匯出 Excel](`export`,開匯出對話框)。 */
 export const AttendanceActions = ({
   canExport,
-  exportInput,
+  exportDefaults,
 }: AttendanceActionsProps) => {
   const t = useTranslations("admin.schedule.attendance");
   const navigate = useNavigate();
   const makeupHref = useMakeupPunchHref();
-  const exporter = useAttendanceExport();
+  const [isExporting, setIsExporting] = useState(false);
   return (
     <Stack
       direction="row"
@@ -44,13 +47,20 @@ export const AttendanceActions = ({
       {canExport && (
         <Button
           variant="outlined"
-          disabled={exporter.isPending}
           onClick={() => {
-            exporter.run(exportInput);
+            setIsExporting(true);
           }}
         >
           {t("export.button")}
         </Button>
+      )}
+      {isExporting && (
+        <AttendanceExportDialog
+          defaults={exportDefaults}
+          onClose={() => {
+            setIsExporting(false);
+          }}
+        />
       )}
     </Stack>
   );

@@ -13,10 +13,12 @@ import { FormControlLabel } from "@repo/ui/form-control-label";
 import { useBreakpointDown } from "@repo/ui/media-query";
 import { Radio } from "@repo/ui/radio";
 import { Stack } from "@repo/ui/stack";
+import { TextField } from "@repo/ui/text-field";
 import { Typography } from "@repo/ui/typography";
 
 import { useSession } from "@/hooks/base/useSession";
 
+import { BusySessionList } from "../BusySessionList/BusySessionList";
 import {
   type LotterySettingItem,
   type LotterySettings,
@@ -48,6 +50,7 @@ export interface SettingDialogProps {
  *   改張數 = 當下生效;改編號 = 進入轉換中(之後銷售一律要刷或點格子,並要做一次全店補點編號);
  *   在上層改預設時列出會跟著改的分店。檯面上還有待標註的本、或有進行中的盤點 / 重刷 / 補點編號 → 列出、不能存
  * - **張數店補點編號**:從必須改成只提醒時,寫出「這個月關帳時改成只警告…」(10)
+ * - **金額型**(開班預設零用金,Figma CS-50k):數字輸入,非負整數才能存
  */
 export const SettingDialog = ({
   item,
@@ -65,6 +68,8 @@ export const SettingDialog = ({
   const [option, setOption] = useState(item.effective.option);
   const isOwn = item.effective.source === "own";
   const isCountMode = item.key === "count_mode";
+  const isAmount = item.kind === "amount";
+  const isAmountValid = !isAmount || isAmountText(option);
   const isChanged = option !== item.effective.option;
   const check = useLotteryCountModeChangeCheckQuery(
     session.client,
@@ -77,6 +82,7 @@ export const SettingDialog = ({
     settings.canEdit &&
     !isPending &&
     !isChecking &&
+    isAmountValid &&
     (!isCountMode || !isChanged || result?.canSave === true);
 
   const label = t(`labels.${item.key}`);
@@ -115,7 +121,7 @@ export const SettingDialog = ({
             <Button
               disabled={!canSave}
               onClick={() => {
-                onSave(option);
+                onSave(isAmount ? String(Number(option)) : option);
               }}
             >
               {t("dialog.save")}
@@ -129,10 +135,27 @@ export const SettingDialog = ({
       }
     >
       <Stack spacing={1.5} sx={{ pt: 1 }}>
+        {isAmount && (
+          <TextField
+            label={label}
+            value={option}
+            disabled={!settings.canEdit}
+            error={!isAmountValid}
+            helperText={
+              isAmountValid
+                ? t(`descriptions.${item.key}`)
+                : t("dialog.amountInvalid")
+            }
+            slotProps={{ htmlInput: { inputMode: "numeric" } }}
+            onChange={(event) => {
+              setOption(event.target.value.trim());
+            }}
+          />
+        )}
         {item.options.map((value) => (
           <Box key={value}>
             <FormControlLabel
-              label={optionText(translate, item.key, value)}
+              label={optionText(translate, item, value)}
               disabled={!settings.canEdit}
               control={
                 <Radio
@@ -164,6 +187,9 @@ export const SettingDialog = ({
             isChecking={isChecking}
             isStore={settings.isStore}
             option={option}
+            onRecheck={() => {
+              void check.refetch();
+            }}
           />
         )}
         {onHistory !== undefined && (
@@ -178,17 +204,24 @@ export const SettingDialog = ({
   );
 };
 
+/** 金額型的輸入:0 或不以 0 開頭的整數(上限由 api 再檢查)。 */
+const isAmountText = (value: string): boolean =>
+  /^(0|[1-9]\d{0,7})$/.test(value);
+
 /** 盤點制度改動的後果與擋下的明細。 */
 const CountModeCheck = ({
   check,
   isChecking,
   isStore,
   option,
+  onRecheck,
 }: {
   check: Check | undefined;
   isChecking: boolean;
   isStore: boolean;
   option: string;
+  /** 結束一筆盤點中登記之後重新檢查 */
+  onRecheck: () => void;
 }) => {
   const t = useTranslations("admin.lotterySettings.check");
   if (isChecking || check === undefined) {
@@ -218,6 +251,7 @@ const CountModeCheck = ({
             {busyText(busy.orgName)}
           </Alert>
         ))}
+        <BusySessionList busyStores={check.busyStores} onEnded={onRecheck} />
         {check.canSave && store?.to === "converting" && (
           <Alert severity="warning">
             {t("toConverting", { org: store.orgName })}
@@ -266,6 +300,7 @@ const CountModeCheck = ({
           })}
         </Alert>
       )}
+      <BusySessionList busyStores={check.busyStores} onEnded={onRecheck} />
       {check.canSave && converting.length > 0 && (
         <Alert severity="warning">
           {t("toConverting", {

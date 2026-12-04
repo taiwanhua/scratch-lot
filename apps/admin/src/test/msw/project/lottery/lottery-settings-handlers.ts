@@ -9,6 +9,7 @@ import {
 import type {
   CancelLotteryCountModeConversionMutationVariables,
   CustomizeLotterySettingMutationVariables,
+  EndLotteryStocktakeSessionMutationVariables,
   LotteryCountModeChangeCheckQuery,
   LotteryCountModeChangeCheckQueryVariables,
   LotterySettingsFieldsFragment,
@@ -77,6 +78,7 @@ export const lotterySettingsWorld = (
     restore: [] as RestoreLotterySettingMutationVariables["input"][],
     cancel: [] as CancelLotteryCountModeConversionMutationVariables["input"][],
     check: [] as LotteryCountModeChangeCheckQueryVariables["input"][],
+    endSession: [] as EndLotteryStocktakeSessionMutationVariables["input"][],
   };
 
   const rowsOf = (rows: Record<string, Record<string, string>>) =>
@@ -117,6 +119,7 @@ export const lotterySettingsWorld = (
         ({ definition, effective, parent }) => ({
           __typename: "LotterySetting" as const,
           key: definition.key,
+          kind: definition.kind,
           options: [...definition.options],
           effective: valueOf(effective),
           parent: parent === null ? null : valueOf(parent),
@@ -192,6 +195,18 @@ export const lotterySettingsWorld = (
           stocktake: true,
           rescan: false,
           renumber: false,
+          sessions: [
+            {
+              __typename: "LotteryCountModeBusySession" as const,
+              sessionId: `session-${store.id}`,
+              type: "shift",
+              wholeStore: false,
+              cashPointName: "店內櫃台",
+              byName: "王小明",
+              startedAt: "2026-10-16T02:05:00.000Z",
+              minutesLeft: 52,
+            },
+          ],
         })),
       canSave: stores.every(({ problems }) => problems.length === 0),
     };
@@ -343,5 +358,20 @@ export const lotterySettingsWorld = (
     }),
   ];
 
-  return { handlers, inputs, storeModes };
+  // 設定頁 [結束這個盤點](盤點中登記解除 → 那家店不再擋)。
+  // 不放進 handlers:mock 假世界的盤點 world 已有同一個操作(每個操作只能有一個 handler),
+  // 只有設定頁的測試另外掛上。
+  const endSession = api.mutation(
+    "EndLotteryStocktakeSession",
+    ({ variables }) => {
+      const { input } =
+        variables as EndLotteryStocktakeSessionMutationVariables;
+      inputs.endSession.push(input);
+      busy.delete(input.orgId);
+      return HttpResponse.json({
+        data: { endLotteryStocktakeSession: true },
+      });
+    },
+  );
+  return { handlers, endSessionHandler: endSession, inputs, storeModes };
 };
