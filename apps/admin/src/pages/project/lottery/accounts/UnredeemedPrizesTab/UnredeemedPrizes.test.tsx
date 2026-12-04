@@ -59,8 +59,9 @@ describe("帳戶管理:銀未兌", () => {
     expect(row).toHaveTextContent("7,960");
     expect(row).toHaveTextContent("台灣銀行 末 34521");
     expect(row).toHaveTextContent("未領獎");
+    // 別家店賣出的張前面標「外店」(AC-10)
     expect(
-      within(list).getByText("5164-0565270-013").closest("tr"),
+      within(list).getByText("外店 5164-0565270-013").closest("tr"),
     ).toHaveTextContent("已領獎");
     expect(
       screen.getByText("未領獎 1 筆,給客戶合計 7,960"),
@@ -127,7 +128,20 @@ describe("帳戶管理:銀未兌", () => {
     if (input === null) {
       throw new Error("找不到選照片的欄位");
     }
+    expect(
+      within(dialog).getByRole("button", { name: "拍照" }),
+    ).toBeInTheDocument();
     await user.upload(input, photoFile());
+    // 選好 → 縮圖 + [重拍] / [換一張](AC-11a)
+    expect(
+      await within(dialog).findByRole("img", { name: "中獎刮刮樂照片" }),
+    ).toHaveAttribute("src", "blob:preview");
+    expect(
+      within(dialog).getByRole("button", { name: "重拍" }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: "換一張" }),
+    ).toBeInTheDocument();
     await waitFor(() => {
       expect(upload).toHaveBeenCalledWith(
         expect.any(File),
@@ -162,9 +176,71 @@ describe("帳戶管理:銀未兌", () => {
       payoutAmount: 9827,
       ticketCode: "5164-0565270-020",
       debitAccountId: null,
+      debitAmount: null,
       note: null,
     });
     expect(await screen.findByText("5164-0565270-020")).toBeInTheDocument();
+  });
+
+  it("扣款金額:選了扣款帳戶才出現,預設跟著給客戶金額;超過擋下,改小照送", async () => {
+    const { user, prizes } = renderAccounts({
+      path: "/accounts?tab=unredeemed-prizes",
+    });
+    await user.click(
+      await screen.findByRole("button", { name: "+ 登記銀未兌" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "登記銀未兌" });
+    expect(
+      within(dialog).queryByRole("textbox", { name: /扣款金額/ }),
+    ).not.toBeInTheDocument();
+    await user.type(
+      within(dialog).getByRole("textbox", { name: /中獎金額/ }),
+      "10000",
+    );
+    await user.click(
+      within(dialog).getByRole("combobox", { name: /從銀行帳戶扣款/ }),
+    );
+    await user.click(
+      await screen.findByRole("option", { name: "台灣銀行 末 34521" }),
+    );
+    const debit = within(dialog).getByRole("textbox", { name: /扣款金額/ });
+    expect(debit).toHaveValue("7960");
+    // 給客戶金額改了、扣款金額沒手動改過 → 跟著變
+    const payout = within(dialog).getByRole("textbox", { name: /給客戶金額/ });
+    await user.clear(payout);
+    await user.type(payout, "7900");
+    expect(debit).toHaveValue("7900");
+
+    const input = dialog.querySelector<HTMLInputElement>('input[type="file"]');
+    if (input === null) {
+      throw new Error("找不到選照片的欄位");
+    }
+    await user.upload(input, photoFile());
+    await within(dialog).findByRole("img", { name: "中獎刮刮樂照片" });
+
+    await user.clear(debit);
+    await user.type(debit, "8000");
+    // 手動改過就不跟著給客戶金額
+    await user.clear(payout);
+    await user.type(payout, "7950");
+    expect(debit).toHaveValue("8000");
+    await user.click(within(dialog).getByRole("button", { name: "登記" }));
+    expect(
+      await within(dialog).findByText("要填大於 0、不超過給客戶金額的整數"),
+    ).toBeInTheDocument();
+    expect(prizes.inputs.record).toEqual([]);
+
+    await user.clear(debit);
+    await user.type(debit, "5000");
+    await user.click(within(dialog).getByRole("button", { name: "登記" }));
+    await waitFor(() => {
+      expect(prizes.inputs.record).toHaveLength(1);
+    });
+    expect(prizes.inputs.record[0]).toMatchObject({
+      payoutAmount: 7950,
+      debitAccountId: "acc-1",
+      debitAmount: 5000,
+    });
   });
 
   it("詳情 [已領獎]:入帳金額預設 = 中獎金額 − 稅額 → 狀態改已領獎;[沖正] 寫原因", async () => {

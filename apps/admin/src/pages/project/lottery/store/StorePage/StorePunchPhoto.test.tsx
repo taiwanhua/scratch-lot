@@ -41,10 +41,13 @@ const openShiftDialog = async (
 describe("店面管理:開班視窗 [打卡] 的照片", () => {
   beforeEach(() => {
     globalThis.localStorage.clear();
+    // 預覽對話框的本機網址:jsdom 的 File 不是 node 的 Blob,換成固定網址
+    jest.spyOn(URL, "createObjectURL").mockReturnValue("blob:punch-preview");
+    jest.spyOn(URL, "revokeObjectURL").mockReturnValue();
     upload.mockReset();
   });
 
-  it("規則開著:選照片 → 上傳 → 帶照片路徑打卡", async () => {
+  it("規則開著:選照片 → 上傳 → 預覽確認 → 帶照片路徑打卡", async () => {
     upload.mockResolvedValue({
       path: PHOTO_PATH,
       name: "punch.jpg",
@@ -69,6 +72,12 @@ describe("店面管理:開班視窗 [打卡] 的照片", () => {
         type: "image/jpeg",
       }),
     );
+    // 上傳完先預覽(SC-66,同我的班表):按預覽對話框的 [打卡] 才送出
+    const preview = await screen.findByRole("dialog", {
+      name: "確認打卡照片",
+    });
+    expect(fake.inputs.punch).toEqual([]);
+    await user.click(within(preview).getByRole("button", { name: "打卡" }));
     await waitFor(() => {
       expect(fake.inputs.punch).toEqual([
         { entryId: "entry-morning", photoPath: PHOTO_PATH },

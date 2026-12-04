@@ -336,6 +336,11 @@ export class MakeupPunchService {
         duplicate: false,
         // 照片留在申請單(W2):打卡指向同一個物件路徑,不複製
         photoPath: parsed.photoPath,
+        // 照片隨申請上傳:以申請送出時間當照片的上傳時間
+        photoUploadedAt:
+          parsed.photoPath === null
+            ? null
+            : (submission.submittedAt ?? submission.createdAt),
       },
       { session },
     );

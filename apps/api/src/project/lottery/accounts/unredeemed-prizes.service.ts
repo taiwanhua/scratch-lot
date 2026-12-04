@@ -4,6 +4,7 @@ import { Types } from "mongoose";
 import {
   displayTicketKey,
   parseTicketInput,
+  ticketKeyOf,
 } from "@repo/domain/project/lottery";
 import {
   ACCOUNTS_PERMISSIONS,
@@ -74,6 +75,8 @@ const PHOTO_PURPOSE = UNREDEEMED_PRIZE_PHOTO_UPLOAD_PURPOSE;
 /** 刷到的刮刮樂編號(檢查過)。 */
 interface ParsedTicket extends LockedTicket {
   ticketLabel: string;
+  /** 登記分店持有這一張(`lottery_tickets` 在那家店有這張) */
+  isOwnStore: boolean;
 }
 
 /** 登記的金額(檢查過;稅額缺席 = 系統算的)。 */
@@ -205,6 +208,12 @@ export class UnredeemedPrizesService {
     if (input.debitAccountId != null && debitAccountId === null) {
       errors.add("debitAccountId");
     }
+    const debitAmount = debitAmountOf(
+      input,
+      debitAccountId,
+      amounts.payoutAmount,
+      errors,
+    );
     errors.throwIfAny("unredeemed prize input is invalid");
     if (!isUploadPathOf(PHOTO_PURPOSE, input.photoPath)) {
       throw validationError(
@@ -256,7 +265,7 @@ export class UnredeemedPrizesService {
                 account,
                 type: BANK_TRANSACTION_TYPE.unredeemedPrize,
                 direction: "out",
-                amount: amounts.payoutAmount,
+                amount: debitAmount ?? amounts.payoutAmount,
                 occurredAt: input.occurredAt,
                 branchOrgId: org._id,
                 refType: UNREDEEMED_PRIZE_REF_TYPE,
@@ -280,7 +289,9 @@ export class UnredeemedPrizesService {
           bookNo: ticket?.bookNo ?? null,
           ticketNo: ticket?.ticketNo ?? null,
           ticketLabel: ticket?.ticketLabel ?? null,
+          isOwnStore: ticket?.isOwnStore ?? null,
           debitAccountId: account?._id ?? null,
+          debitAmount: account === null ? null : debitAmount,
           debitTransactionId: debit?._id ?? null,
           status: UNREDEEMED_PRIZE_STATUS.unclaimed,
           claimedAt: null,
@@ -305,6 +316,7 @@ export class UnredeemedPrizesService {
             stampTax: row.stampTax,
             payoutAmount: row.payoutAmount,
             ticketLabel: row.ticketLabel,
+            debitAmount: row.debitAmount,
             debitTransactionId: debit === null ? null : String(debit._id),
           },
         });
@@ -520,10 +532,15 @@ export class UnredeemedPrizesService {
         ACCOUNTS_REASONS.ticketCodeInvalid,
       );
     }
+    // 登記分店持有的張:帳戶管理的人不一定看得到庫存,以租戶為邊界、釘那家分店反查
+    const reader =
+      tenantId === null
+        ? operator
+        : await tenantBoundaryContext(this.orgs, operator, tenantId);
     let gameCode = parsed.gameCode ?? null;
     if (gameCode === null) {
       const candidates = await this.tickets.findMany(
-        operator,
+        reader,
         { orgId, bookNo: parsed.bookNo, ticketNo: parsed.ticketNo },
         { select: "ticketKey" },
       );
@@ -541,12 +558,21 @@ export class UnredeemedPrizesService {
       }
       gameCode = codes[0];
     }
+    const own = await this.tickets.findOne(
+      reader,
+      {
+        orgId,
+        ticketKey: ticketKeyOf(gameCode, parsed.bookNo, parsed.ticketNo),
+      },
+      { select: "_id" },
+    );
     return {
       tenantId,
       gameCode,
       bookNo: parsed.bookNo,
       ticketNo: parsed.ticketNo,
       ticketLabel: displayTicketKey(gameCode, parsed.bookNo, parsed.ticketNo),
+      isOwnStore: own !== null,
     };
   }
 
@@ -626,7 +652,12 @@ export class UnredeemedPrizesService {
         systemStampTax: row.systemStampTax,
         systemPayoutAmount: row.systemPayoutAmount,
         ticketLabel: row.ticketLabel,
+        isOwnStore: row.ticketLabel === null ? null : (row.isOwnStore ?? null),
         debitAccount: accountOf(row.debitAccountId),
+        debitAmount:
+          row.debitAccountId === null
+            ? null
+            : (row.debitAmount ?? row.payoutAmount),
         debitTransactionId:
           row.debitTransactionId === null
             ? null
@@ -706,6 +737,29 @@ function isStatus(
 
 function isAmount(value: number, min: number): boolean {
   return Number.isInteger(value) && value >= min;
+}
+
+/**
+ * 扣款金額:選了扣款帳戶時缺席 = 給客戶金額,給了要是 1 ~ 給客戶金額的整數;沒選扣款帳戶卻給了 → 錯誤。
+ */
+function debitAmountOf(
+  input: RecordLotteryUnredeemedPrizeInput,
+  debitAccountId: Types.ObjectId | null,
+  payoutAmount: number,
+  errors: FieldErrors,
+): number | null {
+  const given = input.debitAmount ?? null;
+  if (debitAccountId === null) {
+    if (given !== null && input.debitAccountId == null) {
+      errors.add("debitAmount");
+    }
+    return null;
+  }
+  const amount = given ?? payoutAmount;
+  if (!isAmount(amount, 1) || amount > payoutAmount) {
+    errors.add("debitAmount");
+  }
+  return amount;
 }
 
 /** 金額欄位:中獎金額正整數;稅額缺席 = 系統算的、給了要是 ≥ 0 的整數;給客戶金額 1 ~ 中獎金額。 */

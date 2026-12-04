@@ -47,6 +47,10 @@ export class ScheduleAttendancePunchModel {
   /** 有照片(點開用 `scheduleAttendancePunchPhotoUrl` 取讀取網址) */
   @Field(() => Boolean)
   hasPhoto!: boolean;
+
+  /** 照片的上傳時間(按鈕打卡 = 打卡寫入時間;補打卡 = 申請送出時間);沒照片 null */
+  @Field(() => GraphQLISODateTime, { nullable: true })
+  photoUploadedAt!: Date | null;
 }
 
 /** 一筆排班的出勤(規格 14.7)。 */

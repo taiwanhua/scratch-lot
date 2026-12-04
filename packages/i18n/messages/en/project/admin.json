@@ -2472,7 +2472,13 @@
       "punchPhoto": {
         "decodeFailed": "This file cannot be read as an image. Choose another photo",
         "tooLarge": "The photo is still over 2MB after compression. Choose another photo",
-        "uploadFailed": "Photo upload failed. Try again"
+        "uploadFailed": "Photo upload failed. Try again",
+        "confirmTitle": "Confirm punch photo",
+        "confirmHint": "Tap Punch if the photo looks right, or Retake to choose another. Cancel does not punch.",
+        "previewAlt": "Punch photo preview",
+        "cancel": "Cancel",
+        "retake": "Retake",
+        "confirm": "Punch"
       }
     },
     "attendance": {
@@ -2612,15 +2618,23 @@
         "photoRequired": "Upload a photo",
         "photoNone": "No photo",
         "photoView": "View photo",
-        "photoOpenFailed": "The photo could not be opened. Try again"
+        "photoOpenFailed": "The photo could not be opened. Try again",
+        "photoLoading": "Loading photo…"
       },
       "photo": {
-        "labelIn": "Clock-in photo at {time}",
-        "labelOut": "Clock-out photo at {time}",
         "loading": "Loading photo…",
         "loadFailed": "The photo could not be loaded, or you cannot view it",
         "none": "This punch has no photo",
-        "close": "Close"
+        "close": "Close",
+        "button": "Photos",
+        "title": "Punch photos · {name}",
+        "headingIn": "Clock in {time}",
+        "headingOut": "Clock out {time}",
+        "typeIn": "Clock in",
+        "typeOut": "Clock out",
+        "makeupTag": "Makeup punch",
+        "noPhoto": "No photo",
+        "uploadedAt": "Photo uploaded {time}"
       }
     }
   },
@@ -2638,7 +2652,8 @@
       "summary": "Up to {max} characters; required for adjustments and others",
       "photo": "Required. Choose a photo",
       "nonNegativeInteger": "Enter an integer of 0 or more",
-      "payout": "Enter an integer above 0 and not over the prize"
+      "payout": "Enter an integer above 0 and not over the prize",
+      "debitAmount": "Enter a whole number above 0, no more than the payout"
     },
     "badgeDescription": "Number of outstanding settlements (documents to pay, refund or receive)",
     "tabs": {
@@ -3127,18 +3142,25 @@
         "claimedAt": "Claim date",
         "claimAmount": "Amount received",
         "claimAccount": "Deposit account",
-        "reason": "Reason"
+        "reason": "Reason",
+        "debitAmount": "Debit amount"
       },
       "photo": {
         "hint": "Photo of the winning ticket (compressed before upload)",
         "decodeFailed": "Cannot read this image",
         "tooLarge": "The photo is still over 2MB after compression",
-        "uploadFailed": "Upload failed. Please try again"
+        "uploadFailed": "Upload failed. Please try again",
+        "take": "Take photo",
+        "pick": "Choose photo",
+        "retake": "Retake",
+        "replace": "Replace",
+        "uploading": "Uploading photo…",
+        "previewAlt": "Winning ticket photo"
       },
       "taxHint": "Taxed only above {threshold}: income tax 20%, stamp tax 0.4%, each rounded to the dollar. Editable.",
       "ticketCodeHint": "Optional. Scan the back code. A ticket can be redeemed only once",
       "noDebit": "No debit",
-      "debitHint": "No debit account = cash brought separately, not recorded. Choosing one records an unclaimed bank prize expense (reversed together). Closed months cannot be chosen.",
+      "debitHint": "No debit account = cash brought separately, not recorded. Choosing one records an unclaimed bank prize expense for the debit amount (defaults to the payout, can be lowered); reversed together. Closed months cannot be chosen.",
       "recordTitle": "Register unclaimed bank prize",
       "record": "Register",
       "cancel": "Cancel",
@@ -3167,7 +3189,10 @@
         "createdByValue": "{name} on {date}",
         "unclaimHint": "To undo the claim, reverse its redemption income on the bank account."
       },
-      "noDebitCell": "— (cash brought separately)"
+      "noDebitCell": "— (cash brought separately)",
+      "debitAmountHint": "Defaults to the payout; can be lowered. The rest is cash brought from outside the store and is not recorded",
+      "ticketOwnStore": "{ticket}",
+      "ticketOtherStore": "Other store {ticket}"
     }
   },
   "lotteryPurchasing": {

@@ -15,10 +15,12 @@ fragment LotteryUnredeemedPrizeFields on LotteryUnredeemedPrize {
   systemStampTax
   systemPayoutAmount
   ticketLabel
+  isOwnStore
   debitAccount {
     id
     label
   }
+  debitAmount
   debitTransactionId
   status
   claimedAt
@@ -77,7 +79,9 @@ mutation RecordLotteryUnredeemedPrize(
   }
 }
 
-mutation ClaimLotteryUnredeemedPrize($input: ClaimLotteryUnredeemedPrizeInput!) {
+mutation ClaimLotteryUnredeemedPrize(
+  $input: ClaimLotteryUnredeemedPrizeInput!
+) {
   claimLotteryUnredeemedPrize(input: $input) {
     ...LotteryUnredeemedPrizeFields
   }

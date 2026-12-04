@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { DEFAULT_TENANT_TIMEZONE } from "@repo/domain/form";
@@ -6,7 +6,6 @@ import {
   UNREDEEMED_PRIZE_PHOTO_COMPRESS,
   UNREDEEMED_PRIZE_PHOTO_UPLOAD_PURPOSE,
   UNREDEEMED_PRIZE_TAX_THRESHOLD,
-  unredeemedPrizeAmountsOf,
 } from "@repo/domain/project/lottery-accounts";
 import {
   useLotteryUnredeemedPrizeAccountsQuery,
@@ -17,11 +16,9 @@ import { Button } from "@repo/ui/button";
 import { DatePicker } from "@repo/ui/date-picker";
 import { Dialog } from "@repo/ui/dialog";
 import { useBreakpointDown } from "@repo/ui/media-query";
-import { SelectField } from "@repo/ui/select-field";
 import { Stack } from "@repo/ui/stack";
 import { TextField } from "@repo/ui/text-field";
 import { Typography } from "@repo/ui/typography";
-import { UploadField } from "@repo/ui/upload-field";
 
 import { OrgTreeSelect } from "@/components/base/OrgTreeSelect/OrgTreeSelect";
 import { type UploadedFile, useFileUpload } from "@/hooks/base/useFileUpload";
@@ -39,7 +36,6 @@ import {
   localDayInstantOf,
   localDayTextOf,
 } from "@/lib/base/form-engine/local-day";
-import { ImageCompressError } from "@/lib/base/image-compress";
 import { accountsErrorOf } from "@/lib/project/lottery/accounts-error";
 
 import {
@@ -48,6 +44,15 @@ import {
 } from "../account-field-errors";
 import { moneyText } from "../accounts-config";
 import { useInvalidateAccounts } from "../useInvalidateAccounts";
+import { UnredeemedPrizeDebitFields } from "./UnredeemedPrizeDebitFields";
+import { UnredeemedPrizePhotoField } from "./UnredeemedPrizePhotoField";
+import {
+  NO_ACCOUNT,
+  amountsTextOf,
+  isDebitAmountInvalid,
+  isIntegerText as isInteger,
+  photoErrorKeyOf,
+} from "./record-unredeemed-prize-form";
 import type { RegisterPrefill } from "./unredeemed-prize-url";
 
 /** 視窗開著時條碼槍 / 相機讀到的碼填進刮刮樂編號(蓋過頁面其他用途)。 */
@@ -63,6 +68,7 @@ type Field =
   | "payoutAmount"
   | "ticketCode"
   | "debitAccountId"
+  | "debitAmount"
   | "note";
 
 const FIELDS: readonly Field[] = [
@@ -75,40 +81,11 @@ const FIELDS: readonly Field[] = [
   "payoutAmount",
   "ticketCode",
   "debitAccountId",
+  "debitAmount",
   "note",
 ];
 
 type AmountField = "prizeAmount" | "incomeTax" | "stampTax" | "payoutAmount";
-
-/** 不扣款(扣款帳戶選填)。 */
-const NO_ACCOUNT = "";
-
-const isInteger = (text: string, min: number) => {
-  const value = Number(text.trim());
-  return text.trim() !== "" && Number.isInteger(value) && value >= min;
-};
-
-/** 照片壓縮 / 上傳失敗 → 欄位下的原因(讀不出圖片 / 壓不進 2MB / 上傳失敗)。 */
-const photoErrorKeyOf = (error: unknown): string => {
-  if (!(error instanceof ImageCompressError)) {
-    return "unredeemedPrizes.photo.uploadFailed";
-  }
-  return error.reason === "decode"
-    ? "unredeemedPrizes.photo.decodeFailed"
-    : "unredeemedPrizes.photo.tooLarge";
-};
-
-/** 中獎金額改了 → 稅額、給客戶金額回到系統算的(B5;各自四捨五入到元)。 */
-const amountsTextOf = (prizeText: string) => {
-  const system = unredeemedPrizeAmountsOf(Number(prizeText.trim()));
-  const blank = !isInteger(prizeText, 1);
-  return {
-    prizeAmount: prizeText,
-    incomeTax: blank ? "" : String(system.incomeTax),
-    stampTax: blank ? "" : String(system.stampTax),
-    payoutAmount: blank ? "" : String(system.payout),
-  };
-};
 
 export interface RecordUnredeemedPrizeDialogProps {
   /** 店面兌獎 [登記銀未兌] 帶入的分店、編號、金額(B6);沒有帶入 = 全空 */
@@ -119,7 +96,8 @@ export interface RecordUnredeemedPrizeDialogProps {
 /**
  * 登記銀未兌(客戶回饋 2026-12 B5–B7;Figma AC-11a):分店、日期(不能是已關帳的月份)、照片(必填,先壓縮再上傳)、
  * 中獎金額 → 所得稅 20%、印花稅 0.4%(超過 5,000 才扣,各自四捨五入到元,可改)、給客戶金額;刮刮樂編號(選填,
- * 可刷;同一張整個租戶只能兌一次)、扣款帳戶(選填;選了就記一筆銀行「銀未兌」支出)、備註。
+ * 可刷;同一張整個租戶只能兌一次)、扣款帳戶(選填;選了就記一筆銀行「銀未兌」支出)與扣款金額(選了帳戶才出現;
+ * 預設 = 給客戶金額、可改小,沒手動改過就跟著給客戶金額)、備註。照片是縮圖 + [重拍] / [換一張]。
  */
 export const RecordUnredeemedPrizeDialog = ({
   prefill,
@@ -138,11 +116,15 @@ export const RecordUnredeemedPrizeDialog = ({
   const [date, setDate] = useState<string | null>(
     localDayTextOf(new Date(), timezone),
   );
-  const [file, setFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [photo, setPhoto] = useState<UploadedFile | null>(null);
   const [amounts, setAmounts] = useState(() => amountsTextOf(prefill.prize));
   const [ticketCode, setTicketCode] = useState(prefill.code);
   const [debitAccountId, setDebitAccountId] = useState(NO_ACCOUNT);
+  /** 手動改過的扣款金額;null = 跟著給客戶金額 */
+  const [debitEdited, setDebitEdited] = useState<string | null>(null);
+  const debitAmount = debitEdited ?? amounts.payoutAmount;
+  const hasDebit = debitAccountId !== NO_ACCOUNT;
   const [note, setNote] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrorTexts<Field>>({});
   const [errorText, setErrorText] = useState<string | null>(null);
@@ -184,21 +166,27 @@ export const RecordUnredeemedPrizeDialog = ({
     }),
   );
 
-  const pickPhoto = async (picked: File | null) => {
-    setFile(picked);
+  useEffect(
+    () => () => {
+      if (previewUrl !== null) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    },
+    [previewUrl],
+  );
+
+  const pickPhoto = async (picked: File) => {
     setPhoto(null);
+    setPreviewUrl(null);
     clearError("photoPath");
-    if (picked === null) {
-      return;
-    }
     try {
       setPhoto(
         await upload(picked, UNREDEEMED_PRIZE_PHOTO_UPLOAD_PURPOSE, {
           compress: UNREDEEMED_PRIZE_PHOTO_COMPRESS,
         }),
       );
+      setPreviewUrl(URL.createObjectURL(picked));
     } catch (error) {
-      setFile(null);
       setFieldErrors((current) => ({
         ...current,
         photoPath: t(photoErrorKeyOf(error)),
@@ -226,6 +214,10 @@ export const RecordUnredeemedPrizeDialog = ({
       ["incomeTax", !isInteger(amounts.incomeTax, 0)],
       ["stampTax", !isInteger(amounts.stampTax, 0)],
       ["payoutAmount", !isInteger(amounts.payoutAmount, 1)],
+      [
+        "debitAmount",
+        hasDebit && isDebitAmountInvalid(debitAmount, amounts.payoutAmount),
+      ],
     ];
     for (const [field, isInvalid] of checks) {
       if (isInvalid) {
@@ -247,7 +239,8 @@ export const RecordUnredeemedPrizeDialog = ({
         stampTax: Number(amounts.stampTax),
         payoutAmount: Number(amounts.payoutAmount),
         ticketCode: ticketCode.trim() === "" ? null : ticketCode.trim(),
-        debitAccountId: debitAccountId === NO_ACCOUNT ? null : debitAccountId,
+        debitAccountId: hasDebit ? debitAccountId : null,
+        debitAmount: hasDebit ? Number(debitAmount) : null,
         note: note.trim() === "" ? null : note.trim(),
       },
     });
@@ -335,23 +328,14 @@ export const RecordUnredeemedPrizeDialog = ({
             clearError("ticketCode");
           }}
         />
-        <Stack spacing={0.5}>
-          <UploadField
-            label={t("unredeemedPrizes.fields.photo")}
-            hint={t("unredeemedPrizes.photo.hint")}
-            accept={["image/*"]}
-            value={file}
-            isDisabled={isUploading}
-            onChange={(picked) => {
-              void pickPhoto(picked);
-            }}
-          />
-          {fieldErrors.photoPath === undefined ? null : (
-            <Typography variant="caption" color="error">
-              {fieldErrors.photoPath}
-            </Typography>
-          )}
-        </Stack>
+        <UnredeemedPrizePhotoField
+          previewUrl={previewUrl}
+          isUploading={isUploading}
+          error={fieldErrors.photoPath}
+          onPick={(picked) => {
+            void pickPhoto(picked);
+          }}
+        />
         <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
           {amountField("prizeAmount")}
           {amountField("incomeTax")}
@@ -363,22 +347,20 @@ export const RecordUnredeemedPrizeDialog = ({
             threshold: moneyText(UNREDEEMED_PRIZE_TAX_THRESHOLD),
           })}
         </Typography>
-        <SelectField
-          label={t("unredeemedPrizes.fields.debitAccount")}
-          value={debitAccountId}
-          displayEmpty
-          options={[
-            { value: NO_ACCOUNT, label: t("unredeemedPrizes.noDebit") },
-            ...accountOptions.map((account) => ({
-              value: account.id,
-              label: account.label,
-            })),
-          ]}
-          error={fieldErrors.debitAccountId !== undefined}
-          helperText={fieldErrors.debitAccountId}
-          onChange={(value) => {
+        <UnredeemedPrizeDebitFields
+          accounts={accountOptions}
+          accountId={debitAccountId}
+          amount={debitAmount}
+          accountError={fieldErrors.debitAccountId}
+          amountError={fieldErrors.debitAmount}
+          onAccountChange={(value) => {
             setDebitAccountId(value);
             clearError("debitAccountId");
+            clearError("debitAmount");
+          }}
+          onAmountChange={(value) => {
+            setDebitEdited(value);
+            clearError("debitAmount");
           }}
         />
         <TextField

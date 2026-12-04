@@ -72,6 +72,14 @@ export class ScheduleAttendancePunch {
   @Prop({ type: String, default: null })
   photoPath!: string | null;
 
+  /**
+   * 照片的上傳時間(出勤紀錄的打卡照片對話框顯示「照片 hh:mm 上傳」;壓縮後不保留 EXIF 拍攝時間)。
+   * 系統不另記物件的上傳時刻,取最接近的:按鈕打的卡 = 打卡寫入時間(照片在打卡前一刻上傳、預覽確認後才打卡);
+   * 補打卡 = 申請送出時間(照片隨申請上傳)。沒照片 = null。
+   */
+  @Prop({ type: Date, default: null })
+  photoUploadedAt!: Date | null;
+
   /** 重複打卡(同一班同類型不是生效的那一張)。 */
   @Prop({ type: Boolean, default: false })
   duplicate!: boolean;

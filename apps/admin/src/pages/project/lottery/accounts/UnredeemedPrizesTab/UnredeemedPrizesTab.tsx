@@ -34,6 +34,7 @@ import {
   prizesFilterSchema,
   registerPrefillSchema,
 } from "./unredeemed-prize-url";
+import { useTicketText } from "./useTicketText";
 
 type Prize = LotteryUnredeemedPrizeFieldsFragment;
 
@@ -63,6 +64,7 @@ export const UnredeemedPrizesTab = ({
   onCloseCreate,
 }: UnredeemedPrizesTabProps) => {
   const t = useTranslations("admin.lotteryAccounts");
+  const ticketText = useTicketText();
   const { session } = useSession();
   const timezone = useTenantTimezone() ?? DEFAULT_TENANT_TIMEZONE;
   const [filters, setFilters] = useUrlState("prizes", prizesFilterSchema);
@@ -92,7 +94,8 @@ export const UnredeemedPrizesTab = ({
       key: "ticket",
       header: t("unredeemedPrizes.columns.ticket"),
       isEmphasized: true,
-      render: (row) => row.ticketLabel ?? "—",
+      // 別家店的張前面標「外店」(Figma AC-10)
+      render: (row) => ticketText(row) ?? "—",
     },
     {
       key: "prize",

@@ -69,9 +69,17 @@ export class LotteryUnredeemedPrizeModel {
   @Field(() => String, { nullable: true })
   ticketLabel!: string | null;
 
+  /** 這張是登記分店持有的(false = 外店的張,列表標「外店」);沒填編號 = null */
+  @Field(() => Boolean, { nullable: true })
+  isOwnStore!: boolean | null;
+
   /** 扣款帳戶;沒選 = null(現金另外運來)。帳戶看不到時名稱是空字串。 */
   @Field(() => LotteryUnredeemedPrizeAccountModel, { nullable: true })
   debitAccount!: LotteryUnredeemedPrizeAccountModel | null;
+
+  /** 扣款金額(銀行支出「銀未兌」記的金額;≤ 給客戶金額);沒選扣款帳戶 = null */
+  @Field(() => Int, { nullable: true })
+  debitAmount!: number | null;
 
   @Field(() => ID, { nullable: true })
   debitTransactionId!: string | null;

@@ -19,6 +19,7 @@ import { moneyText } from "../accounts-config";
 import { ClaimUnredeemedPrizeDialog } from "./ClaimUnredeemedPrizeDialog";
 import { ReverseUnredeemedPrizeDialog } from "./ReverseUnredeemedPrizeDialog";
 import { UnredeemedPrizeStatusTag } from "./UnredeemedPrizeStatusTag";
+import { useTicketText } from "./useTicketText";
 
 const Line = ({ label, value }: { label: string; value: ReactNode }) => (
   <Stack direction="row" spacing={2} sx={{ justifyContent: "space-between" }}>
@@ -31,14 +32,26 @@ const Line = ({ label, value }: { label: string; value: ReactNode }) => (
   </Stack>
 );
 
+/** 扣款金額(沒選扣款帳戶 = null → 不顯示)。 */
+const DebitAmountLine = ({
+  label,
+  amount,
+}: {
+  label: string;
+  amount: number | null | undefined;
+}) =>
+  amount === null || amount === undefined ? null : (
+    <Line label={label} value={moneyText(amount)} />
+  );
+
 export interface UnredeemedPrizeDetailDialogProps {
   id: string;
   onClose: () => void;
 }
 
 /**
- * 銀未兌詳情(客戶回饋 2026-12 B5;Figma 沒有詳情畫面,沿用 AC-11a 的欄位):照片(簽名網址)、金額與稅額
- * (改過系統算的值時並列系統值)、刮刮樂、扣款帳戶、狀態;未領獎時有 [已領獎](AC-11b)與 [沖正]。
+ * 銀未兌詳情(客戶回饋 2026-12 B5;Figma AC-11c):照片(簽名網址)、金額與稅額
+ * (改過系統算的值時並列系統值)、刮刮樂(外店標記)、扣款帳戶與扣款金額、狀態;未領獎時有 [已領獎](AC-11b)與 [沖正]。
  * 已領獎要改回未領獎:到入帳的銀行帳戶沖正那一筆「兌獎入帳」。
  */
 export const UnredeemedPrizeDetailDialog = ({
@@ -46,6 +59,7 @@ export const UnredeemedPrizeDetailDialog = ({
   onClose,
 }: UnredeemedPrizeDetailDialogProps) => {
   const t = useTranslations("admin.lotteryAccounts.unredeemedPrizes");
+  const ticketText = useTicketText();
   const { session } = useSession();
   const isMobile = useBreakpointDown("sm");
   const timezone = useTenantTimezone() ?? DEFAULT_TENANT_TIMEZONE;
@@ -119,7 +133,7 @@ export const UnredeemedPrizeDetailDialog = ({
             sx={{ justifyContent: "space-between", alignItems: "center" }}
           >
             <Typography variant="subtitle1">
-              {prize.ticketLabel ?? t("detail.noTicket")}
+              {ticketText(prize) ?? t("detail.noTicket")}
             </Typography>
             <UnredeemedPrizeStatusTag status={prize.status} />
           </Stack>
@@ -163,6 +177,10 @@ export const UnredeemedPrizeDetailDialog = ({
           <Line
             label={t("fields.debitAccount")}
             value={prize.debitAccount?.label ?? t("noDebit")}
+          />
+          <DebitAmountLine
+            label={t("fields.debitAmount")}
+            amount={prize.debitAmount}
           />
           {prize.claimedAt == null ? null : (
             <Line

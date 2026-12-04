@@ -35,7 +35,7 @@ import { shiftMonthOf } from "@/lib/project/schedule-roster";
 
 import { scheduleErrorOf } from "../schedule-error";
 import { AttendanceActions } from "./AttendanceActions";
-import { CardPhotos, ClockWithPhoto } from "./PunchPhotoButton";
+import { PunchPhotosButton } from "./PunchPhotoButton";
 import { ReassignPunchDialog } from "./ReassignPunchDialog";
 import { ATTENDANCE_URL_KEYS } from "./attendance-keys";
 import { useAttendanceText } from "./useAttendanceText";
@@ -104,6 +104,7 @@ export const ByPersonTab = () => {
 
   const actions = (row: Row) => (
     <Stack direction="row" spacing={0.5}>
+      <PunchPhotosButton row={row} />
       {makeupButton(row)}
       {canReassign && row.punches.length > 0 && (
         <Button
@@ -124,12 +125,7 @@ export const ByPersonTab = () => {
     value: string | null | undefined,
     type: "in" | "out",
   ) => (
-    <ClockWithPhoto
-      punches={row.punches}
-      type={type}
-      at={value}
-      timeText={text.time(value)}
-    >
+    <>
       {text.time(value) ??
         (row.missing.includes(type) ? (
           <Typography component="span" variant="body2" color="error">
@@ -138,7 +134,7 @@ export const ByPersonTab = () => {
         ) : (
           t("none")
         ))}
-    </ClockWithPhoto>
+    </>
   );
 
   const columns: TableColumn<Row>[] = [
@@ -333,7 +329,6 @@ export const ByPersonTab = () => {
                       worked: text.hours(row.workedMinutes) ?? t("none"),
                     })}
                   </Typography>
-                  <CardPhotos row={row} />
                   {(row.lateMinutes > 0 || row.earlyLeaveMinutes > 0) && (
                     <Typography variant="body2" color="warning">
                       {[

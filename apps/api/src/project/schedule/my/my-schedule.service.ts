@@ -394,6 +394,7 @@ export class MyScheduleService {
         makeupRequestId: null,
         duplicate: false,
         photoPath,
+        photoUploadedAt: photoPath === null ? null : now,
       });
       if (entryId === null) {
         return record;

@@ -57,6 +57,7 @@ const FORMAT_TEXTS: Record<string, [string, Record<string, string>?]> = {
     max(UNREDEEMED_PRIZE_LIMITS.ticketCode),
   ],
   debitAccountId: ["fieldErrors.choose"],
+  debitAmount: ["fieldErrors.debitAmount"],
   accountId: ["fieldErrors.choose"],
   claimedAt: ["fieldErrors.requiredDate"],
 };

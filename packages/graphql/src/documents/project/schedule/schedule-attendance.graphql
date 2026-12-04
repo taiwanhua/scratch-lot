@@ -12,6 +12,7 @@ fragment ScheduleAttendancePunchFields on ScheduleAttendancePunch {
   source
   duplicate
   hasPhoto
+  photoUploadedAt
 }
 
 fragment ScheduleAttendanceRowFields on ScheduleAttendanceRow {

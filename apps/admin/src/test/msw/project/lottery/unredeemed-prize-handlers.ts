@@ -43,7 +43,9 @@ export const unredeemedPrize = (
     systemStampTax: system.stampTax,
     systemPayoutAmount: system.payout,
     ticketLabel: "5164-0565270-012",
+    isOwnStore: true,
     debitAccount: ACCOUNT,
+    debitAmount: system.payout,
     debitTransactionId: "tx-debit-1",
     status: "unclaimed",
     claimedAt: null,
@@ -73,7 +75,10 @@ export const sampleUnredeemedPrizes = (): Prize[] => [
     incomeTax: 1600,
     stampTax: 32,
     payoutAmount: 6368,
+    debitAmount: 6368,
     ticketLabel: "5164-0565270-013",
+    // 別家店賣出的張(列表標「外店」)
+    isOwnStore: false,
     status: "claimed",
     claimedAt: "2026-11-25T16:00:00.000Z",
     claimAmount: 6368,
@@ -183,7 +188,12 @@ export const unredeemedPrizeWorld = ({
         stampTax: input.stampTax ?? system.stampTax,
         payoutAmount: input.payoutAmount ?? system.payout,
         ticketLabel: input.ticketCode ?? null,
+        isOwnStore: input.ticketCode == null ? null : true,
         debitAccount: input.debitAccountId == null ? null : ACCOUNT,
+        debitAmount:
+          input.debitAccountId == null
+            ? null
+            : (input.debitAmount ?? input.payoutAmount ?? system.payout),
         debitTransactionId: input.debitAccountId == null ? null : "tx-new",
         note: input.note ?? null,
       });

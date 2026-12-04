@@ -4660,9 +4660,11 @@ type LotteryUnredeemedPrize {
   createdAt: DateTime!
   createdBy: LotteryAccountsRef
   debitAccount: LotteryUnredeemedPrizeAccount
+  debitAmount: Int
   debitTransactionId: ID
   id: ID!
   incomeTax: Int!
+  isOwnStore: Boolean
   note: String
   occurredAt: DateTime!
   org: LotteryAccountsRef!
@@ -6235,6 +6237,7 @@ type RecordLotterySettlementPayload {
 
 input RecordLotteryUnredeemedPrizeInput {
   debitAccountId: ID
+  debitAmount: Int
   incomeTax: Int
   note: String
   occurredAt: DateTime!
@@ -6792,6 +6795,7 @@ type ScheduleAttendancePunch {
   id: ID!
   orgId: ID!
   orgName: String!
+  photoUploadedAt: DateTime
   source: String!
   type: String!
   userId: ID!

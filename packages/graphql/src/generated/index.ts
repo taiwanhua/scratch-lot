@@ -5083,9 +5083,11 @@ export type LotteryUnredeemedPrize = {
   createdAt: Scalars['DateTime']['output'];
   createdBy?: Maybe<LotteryAccountsRef>;
   debitAccount?: Maybe<LotteryUnredeemedPrizeAccount>;
+  debitAmount?: Maybe<Scalars['Int']['output']>;
   debitTransactionId?: Maybe<Scalars['ID']['output']>;
   id: Scalars['ID']['output'];
   incomeTax: Scalars['Int']['output'];
+  isOwnStore?: Maybe<Scalars['Boolean']['output']>;
   note?: Maybe<Scalars['String']['output']>;
   occurredAt: Scalars['DateTime']['output'];
   org: LotteryAccountsRef;
@@ -8736,6 +8738,7 @@ export type RecordLotterySettlementPayload = {
 
 export type RecordLotteryUnredeemedPrizeInput = {
   debitAccountId?: InputMaybe<Scalars['ID']['input']>;
+  debitAmount?: InputMaybe<Scalars['Int']['input']>;
   incomeTax?: InputMaybe<Scalars['Int']['input']>;
   note?: InputMaybe<Scalars['String']['input']>;
   occurredAt: Scalars['DateTime']['input'];
@@ -9327,6 +9330,7 @@ export type ScheduleAttendancePunch = {
   id: Scalars['ID']['output'];
   orgId: Scalars['ID']['output'];
   orgName: Scalars['String']['output'];
+  photoUploadedAt?: Maybe<Scalars['DateTime']['output']>;
   source: Scalars['String']['output'];
   type: Scalars['String']['output'];
   userId: Scalars['ID']['output'];
@@ -13745,21 +13749,21 @@ export type NotifyLotteryTransferWrongStoreMutationVariables = Exact<{
 
 export type NotifyLotteryTransferWrongStoreMutation = { __typename?: 'Mutation', notifyLotteryTransferWrongStore: boolean };
 
-export type LotteryUnredeemedPrizeFieldsFragment = { __typename?: 'LotteryUnredeemedPrize', id: string, occurredAt: string, prizeAmount: number, incomeTax: number, stampTax: number, payoutAmount: number, systemIncomeTax: number, systemStampTax: number, systemPayoutAmount: number, ticketLabel?: string | null, debitTransactionId?: string | null, status: string, claimedAt?: string | null, claimAmount?: number | null, claimTransactionId?: string | null, reversedAt?: string | null, reverseReason?: string | null, note?: string | null, createdAt: string, org: { __typename?: 'LotteryAccountsRef', id: string, name: string }, debitAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, claimAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, createdBy?: { __typename?: 'LotteryAccountsRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryUnredeemedPrizeAbilities', canClaim: boolean, canReverse: boolean } };
+export type LotteryUnredeemedPrizeFieldsFragment = { __typename?: 'LotteryUnredeemedPrize', id: string, occurredAt: string, prizeAmount: number, incomeTax: number, stampTax: number, payoutAmount: number, systemIncomeTax: number, systemStampTax: number, systemPayoutAmount: number, ticketLabel?: string | null, isOwnStore?: boolean | null, debitAmount?: number | null, debitTransactionId?: string | null, status: string, claimedAt?: string | null, claimAmount?: number | null, claimTransactionId?: string | null, reversedAt?: string | null, reverseReason?: string | null, note?: string | null, createdAt: string, org: { __typename?: 'LotteryAccountsRef', id: string, name: string }, debitAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, claimAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, createdBy?: { __typename?: 'LotteryAccountsRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryUnredeemedPrizeAbilities', canClaim: boolean, canReverse: boolean } };
 
 export type LotteryUnredeemedPrizesQueryVariables = Exact<{
   input: LotteryUnredeemedPrizesInput;
 }>;
 
 
-export type LotteryUnredeemedPrizesQuery = { __typename?: 'Query', lotteryUnredeemedPrizes: { __typename?: 'LotteryUnredeemedPrizesPayload', totalCount: number, unclaimedCount: number, unclaimedPayout: number, items: Array<{ __typename?: 'LotteryUnredeemedPrize', id: string, occurredAt: string, prizeAmount: number, incomeTax: number, stampTax: number, payoutAmount: number, systemIncomeTax: number, systemStampTax: number, systemPayoutAmount: number, ticketLabel?: string | null, debitTransactionId?: string | null, status: string, claimedAt?: string | null, claimAmount?: number | null, claimTransactionId?: string | null, reversedAt?: string | null, reverseReason?: string | null, note?: string | null, createdAt: string, org: { __typename?: 'LotteryAccountsRef', id: string, name: string }, debitAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, claimAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, createdBy?: { __typename?: 'LotteryAccountsRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryUnredeemedPrizeAbilities', canClaim: boolean, canReverse: boolean } }> } };
+export type LotteryUnredeemedPrizesQuery = { __typename?: 'Query', lotteryUnredeemedPrizes: { __typename?: 'LotteryUnredeemedPrizesPayload', totalCount: number, unclaimedCount: number, unclaimedPayout: number, items: Array<{ __typename?: 'LotteryUnredeemedPrize', id: string, occurredAt: string, prizeAmount: number, incomeTax: number, stampTax: number, payoutAmount: number, systemIncomeTax: number, systemStampTax: number, systemPayoutAmount: number, ticketLabel?: string | null, isOwnStore?: boolean | null, debitAmount?: number | null, debitTransactionId?: string | null, status: string, claimedAt?: string | null, claimAmount?: number | null, claimTransactionId?: string | null, reversedAt?: string | null, reverseReason?: string | null, note?: string | null, createdAt: string, org: { __typename?: 'LotteryAccountsRef', id: string, name: string }, debitAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, claimAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, createdBy?: { __typename?: 'LotteryAccountsRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryUnredeemedPrizeAbilities', canClaim: boolean, canReverse: boolean } }> } };
 
 export type LotteryUnredeemedPrizeQueryVariables = Exact<{
   id: Scalars['ID']['input'];
 }>;
 
 
-export type LotteryUnredeemedPrizeQuery = { __typename?: 'Query', lotteryUnredeemedPrize: { __typename?: 'LotteryUnredeemedPrizePayload', photoUrl?: string | null, item: { __typename?: 'LotteryUnredeemedPrize', id: string, occurredAt: string, prizeAmount: number, incomeTax: number, stampTax: number, payoutAmount: number, systemIncomeTax: number, systemStampTax: number, systemPayoutAmount: number, ticketLabel?: string | null, debitTransactionId?: string | null, status: string, claimedAt?: string | null, claimAmount?: number | null, claimTransactionId?: string | null, reversedAt?: string | null, reverseReason?: string | null, note?: string | null, createdAt: string, org: { __typename?: 'LotteryAccountsRef', id: string, name: string }, debitAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, claimAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, createdBy?: { __typename?: 'LotteryAccountsRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryUnredeemedPrizeAbilities', canClaim: boolean, canReverse: boolean } } } };
+export type LotteryUnredeemedPrizeQuery = { __typename?: 'Query', lotteryUnredeemedPrize: { __typename?: 'LotteryUnredeemedPrizePayload', photoUrl?: string | null, item: { __typename?: 'LotteryUnredeemedPrize', id: string, occurredAt: string, prizeAmount: number, incomeTax: number, stampTax: number, payoutAmount: number, systemIncomeTax: number, systemStampTax: number, systemPayoutAmount: number, ticketLabel?: string | null, isOwnStore?: boolean | null, debitAmount?: number | null, debitTransactionId?: string | null, status: string, claimedAt?: string | null, claimAmount?: number | null, claimTransactionId?: string | null, reversedAt?: string | null, reverseReason?: string | null, note?: string | null, createdAt: string, org: { __typename?: 'LotteryAccountsRef', id: string, name: string }, debitAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, claimAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, createdBy?: { __typename?: 'LotteryAccountsRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryUnredeemedPrizeAbilities', canClaim: boolean, canReverse: boolean } } } };
 
 export type LotteryUnredeemedPrizeAccountsQueryVariables = Exact<{
   orgId: Scalars['ID']['input'];
@@ -13773,21 +13777,21 @@ export type RecordLotteryUnredeemedPrizeMutationVariables = Exact<{
 }>;
 
 
-export type RecordLotteryUnredeemedPrizeMutation = { __typename?: 'Mutation', recordLotteryUnredeemedPrize: { __typename?: 'LotteryUnredeemedPrize', id: string, occurredAt: string, prizeAmount: number, incomeTax: number, stampTax: number, payoutAmount: number, systemIncomeTax: number, systemStampTax: number, systemPayoutAmount: number, ticketLabel?: string | null, debitTransactionId?: string | null, status: string, claimedAt?: string | null, claimAmount?: number | null, claimTransactionId?: string | null, reversedAt?: string | null, reverseReason?: string | null, note?: string | null, createdAt: string, org: { __typename?: 'LotteryAccountsRef', id: string, name: string }, debitAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, claimAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, createdBy?: { __typename?: 'LotteryAccountsRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryUnredeemedPrizeAbilities', canClaim: boolean, canReverse: boolean } } };
+export type RecordLotteryUnredeemedPrizeMutation = { __typename?: 'Mutation', recordLotteryUnredeemedPrize: { __typename?: 'LotteryUnredeemedPrize', id: string, occurredAt: string, prizeAmount: number, incomeTax: number, stampTax: number, payoutAmount: number, systemIncomeTax: number, systemStampTax: number, systemPayoutAmount: number, ticketLabel?: string | null, isOwnStore?: boolean | null, debitAmount?: number | null, debitTransactionId?: string | null, status: string, claimedAt?: string | null, claimAmount?: number | null, claimTransactionId?: string | null, reversedAt?: string | null, reverseReason?: string | null, note?: string | null, createdAt: string, org: { __typename?: 'LotteryAccountsRef', id: string, name: string }, debitAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, claimAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, createdBy?: { __typename?: 'LotteryAccountsRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryUnredeemedPrizeAbilities', canClaim: boolean, canReverse: boolean } } };
 
 export type ClaimLotteryUnredeemedPrizeMutationVariables = Exact<{
   input: ClaimLotteryUnredeemedPrizeInput;
 }>;
 
 
-export type ClaimLotteryUnredeemedPrizeMutation = { __typename?: 'Mutation', claimLotteryUnredeemedPrize: { __typename?: 'LotteryUnredeemedPrize', id: string, occurredAt: string, prizeAmount: number, incomeTax: number, stampTax: number, payoutAmount: number, systemIncomeTax: number, systemStampTax: number, systemPayoutAmount: number, ticketLabel?: string | null, debitTransactionId?: string | null, status: string, claimedAt?: string | null, claimAmount?: number | null, claimTransactionId?: string | null, reversedAt?: string | null, reverseReason?: string | null, note?: string | null, createdAt: string, org: { __typename?: 'LotteryAccountsRef', id: string, name: string }, debitAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, claimAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, createdBy?: { __typename?: 'LotteryAccountsRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryUnredeemedPrizeAbilities', canClaim: boolean, canReverse: boolean } } };
+export type ClaimLotteryUnredeemedPrizeMutation = { __typename?: 'Mutation', claimLotteryUnredeemedPrize: { __typename?: 'LotteryUnredeemedPrize', id: string, occurredAt: string, prizeAmount: number, incomeTax: number, stampTax: number, payoutAmount: number, systemIncomeTax: number, systemStampTax: number, systemPayoutAmount: number, ticketLabel?: string | null, isOwnStore?: boolean | null, debitAmount?: number | null, debitTransactionId?: string | null, status: string, claimedAt?: string | null, claimAmount?: number | null, claimTransactionId?: string | null, reversedAt?: string | null, reverseReason?: string | null, note?: string | null, createdAt: string, org: { __typename?: 'LotteryAccountsRef', id: string, name: string }, debitAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, claimAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, createdBy?: { __typename?: 'LotteryAccountsRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryUnredeemedPrizeAbilities', canClaim: boolean, canReverse: boolean } } };
 
 export type ReverseLotteryUnredeemedPrizeMutationVariables = Exact<{
   input: ReverseLotteryUnredeemedPrizeInput;
 }>;
 
 
-export type ReverseLotteryUnredeemedPrizeMutation = { __typename?: 'Mutation', reverseLotteryUnredeemedPrize: { __typename?: 'LotteryUnredeemedPrize', id: string, occurredAt: string, prizeAmount: number, incomeTax: number, stampTax: number, payoutAmount: number, systemIncomeTax: number, systemStampTax: number, systemPayoutAmount: number, ticketLabel?: string | null, debitTransactionId?: string | null, status: string, claimedAt?: string | null, claimAmount?: number | null, claimTransactionId?: string | null, reversedAt?: string | null, reverseReason?: string | null, note?: string | null, createdAt: string, org: { __typename?: 'LotteryAccountsRef', id: string, name: string }, debitAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, claimAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, createdBy?: { __typename?: 'LotteryAccountsRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryUnredeemedPrizeAbilities', canClaim: boolean, canReverse: boolean } } };
+export type ReverseLotteryUnredeemedPrizeMutation = { __typename?: 'Mutation', reverseLotteryUnredeemedPrize: { __typename?: 'LotteryUnredeemedPrize', id: string, occurredAt: string, prizeAmount: number, incomeTax: number, stampTax: number, payoutAmount: number, systemIncomeTax: number, systemStampTax: number, systemPayoutAmount: number, ticketLabel?: string | null, isOwnStore?: boolean | null, debitAmount?: number | null, debitTransactionId?: string | null, status: string, claimedAt?: string | null, claimAmount?: number | null, claimTransactionId?: string | null, reversedAt?: string | null, reverseReason?: string | null, note?: string | null, createdAt: string, org: { __typename?: 'LotteryAccountsRef', id: string, name: string }, debitAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, claimAccount?: { __typename?: 'LotteryUnredeemedPrizeAccount', id: string, label: string } | null, createdBy?: { __typename?: 'LotteryAccountsRef', id: string, name: string } | null, abilities: { __typename?: 'LotteryUnredeemedPrizeAbilities', canClaim: boolean, canReverse: boolean } } };
 
 export type LotteryWholesaleFieldsFragment = { __typename?: 'LotteryWholesale', id: string, serialNo?: string | null, fromBranchName: string, customerName: string, paymentMode?: string | null, books: number, amount: number, received: number, settlementKind?: string | null, settlementAmount: number, inSettlement: boolean, status: FormSubmissionStatus, blocked: boolean, canDelete: boolean };
 
@@ -13851,9 +13855,9 @@ export type PunchMyScheduleMutationVariables = Exact<{
 
 export type PunchMyScheduleMutation = { __typename?: 'Mutation', punchMySchedule: { __typename?: 'MySchedulePunch', id: string, type: string, at: string, entryId?: string | null, orgId: string, duplicate: boolean, hasPhoto: boolean } };
 
-export type ScheduleAttendancePunchFieldsFragment = { __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean };
+export type ScheduleAttendancePunchFieldsFragment = { __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean, photoUploadedAt?: string | null };
 
-export type ScheduleAttendanceRowFieldsFragment = { __typename?: 'ScheduleAttendanceRow', entryId: string, userId: string, userName: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, clockIn?: string | null, clockOut?: string | null, status: string, lateMinutes: number, earlyLeaveMinutes: number, workedMinutes?: number | null, scheduledMinutes: number, missing: Array<string>, specialDayName?: string | null, specialDayCategory?: string | null, hasMakeup: boolean, punches: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean }> };
+export type ScheduleAttendanceRowFieldsFragment = { __typename?: 'ScheduleAttendanceRow', entryId: string, userId: string, userName: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, clockIn?: string | null, clockOut?: string | null, status: string, lateMinutes: number, earlyLeaveMinutes: number, workedMinutes?: number | null, scheduledMinutes: number, missing: Array<string>, specialDayName?: string | null, specialDayCategory?: string | null, hasMakeup: boolean, punches: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean, photoUploadedAt?: string | null }> };
 
 export type ScheduleAttendanceAbilitiesFieldsFragment = { __typename?: 'ScheduleAttendanceAbilities', canViewAll: boolean, canReassign: boolean, canExport: boolean, canCreate: boolean };
 
@@ -13864,21 +13868,21 @@ export type ScheduleAttendanceByPersonQueryVariables = Exact<{
 }>;
 
 
-export type ScheduleAttendanceByPersonQuery = { __typename?: 'Query', scheduleAttendanceByPerson: { __typename?: 'ScheduleAttendanceByPersonPayload', month: string, orgId: string, userId: string, people: Array<{ __typename?: 'ScheduleAttendancePerson', userId: string, name: string }>, rows: Array<{ __typename?: 'ScheduleAttendanceRow', entryId: string, userId: string, userName: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, clockIn?: string | null, clockOut?: string | null, status: string, lateMinutes: number, earlyLeaveMinutes: number, workedMinutes?: number | null, scheduledMinutes: number, missing: Array<string>, specialDayName?: string | null, specialDayCategory?: string | null, hasMakeup: boolean, punches: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean }> }>, unmatched: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean }>, abilities: { __typename?: 'ScheduleAttendanceAbilities', canViewAll: boolean, canReassign: boolean, canExport: boolean, canCreate: boolean } } };
+export type ScheduleAttendanceByPersonQuery = { __typename?: 'Query', scheduleAttendanceByPerson: { __typename?: 'ScheduleAttendanceByPersonPayload', month: string, orgId: string, userId: string, people: Array<{ __typename?: 'ScheduleAttendancePerson', userId: string, name: string }>, rows: Array<{ __typename?: 'ScheduleAttendanceRow', entryId: string, userId: string, userName: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, clockIn?: string | null, clockOut?: string | null, status: string, lateMinutes: number, earlyLeaveMinutes: number, workedMinutes?: number | null, scheduledMinutes: number, missing: Array<string>, specialDayName?: string | null, specialDayCategory?: string | null, hasMakeup: boolean, punches: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean, photoUploadedAt?: string | null }> }>, unmatched: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean, photoUploadedAt?: string | null }>, abilities: { __typename?: 'ScheduleAttendanceAbilities', canViewAll: boolean, canReassign: boolean, canExport: boolean, canCreate: boolean } } };
 
 export type ScheduleAttendanceByStoreQueryVariables = Exact<{
   input: ScheduleAttendanceByStoreInput;
 }>;
 
 
-export type ScheduleAttendanceByStoreQuery = { __typename?: 'Query', scheduleAttendanceByStore: { __typename?: 'ScheduleAttendanceByStorePayload', orgId: string, orgName: string, date: string, scheduledCount: number, arrivedCount: number, absentCount: number, rows: Array<{ __typename?: 'ScheduleAttendanceRow', entryId: string, userId: string, userName: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, clockIn?: string | null, clockOut?: string | null, status: string, lateMinutes: number, earlyLeaveMinutes: number, workedMinutes?: number | null, scheduledMinutes: number, missing: Array<string>, specialDayName?: string | null, specialDayCategory?: string | null, hasMakeup: boolean, punches: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean }> }>, unmatched: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean }>, abilities: { __typename?: 'ScheduleAttendanceAbilities', canViewAll: boolean, canReassign: boolean, canExport: boolean, canCreate: boolean } } };
+export type ScheduleAttendanceByStoreQuery = { __typename?: 'Query', scheduleAttendanceByStore: { __typename?: 'ScheduleAttendanceByStorePayload', orgId: string, orgName: string, date: string, scheduledCount: number, arrivedCount: number, absentCount: number, rows: Array<{ __typename?: 'ScheduleAttendanceRow', entryId: string, userId: string, userName: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, clockIn?: string | null, clockOut?: string | null, status: string, lateMinutes: number, earlyLeaveMinutes: number, workedMinutes?: number | null, scheduledMinutes: number, missing: Array<string>, specialDayName?: string | null, specialDayCategory?: string | null, hasMakeup: boolean, punches: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean, photoUploadedAt?: string | null }> }>, unmatched: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean, photoUploadedAt?: string | null }>, abilities: { __typename?: 'ScheduleAttendanceAbilities', canViewAll: boolean, canReassign: boolean, canExport: boolean, canCreate: boolean } } };
 
 export type ScheduleAttendanceExportQueryVariables = Exact<{
   input: ScheduleAttendanceExportInput;
 }>;
 
 
-export type ScheduleAttendanceExportQuery = { __typename?: 'Query', scheduleAttendanceExport: { __typename?: 'ScheduleAttendanceExportPayload', orgs: Array<{ __typename?: 'ScheduleAttendanceExportOrg', orgId: string, orgName: string, isSupport: boolean, rows: Array<{ __typename?: 'ScheduleAttendanceRow', entryId: string, userId: string, userName: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, clockIn?: string | null, clockOut?: string | null, status: string, lateMinutes: number, earlyLeaveMinutes: number, workedMinutes?: number | null, scheduledMinutes: number, missing: Array<string>, specialDayName?: string | null, specialDayCategory?: string | null, hasMakeup: boolean, punches: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean }> }> }> } };
+export type ScheduleAttendanceExportQuery = { __typename?: 'Query', scheduleAttendanceExport: { __typename?: 'ScheduleAttendanceExportPayload', orgs: Array<{ __typename?: 'ScheduleAttendanceExportOrg', orgId: string, orgName: string, isSupport: boolean, rows: Array<{ __typename?: 'ScheduleAttendanceRow', entryId: string, userId: string, userName: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, clockIn?: string | null, clockOut?: string | null, status: string, lateMinutes: number, earlyLeaveMinutes: number, workedMinutes?: number | null, scheduledMinutes: number, missing: Array<string>, specialDayName?: string | null, specialDayCategory?: string | null, hasMakeup: boolean, punches: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean, photoUploadedAt?: string | null }> }> }> } };
 
 export type ScheduleAttendancePunchEntryOptionsQueryVariables = Exact<{
   punchId: Scalars['ID']['input'];
@@ -13899,7 +13903,7 @@ export type ReassignSchedulePunchMutationVariables = Exact<{
 }>;
 
 
-export type ReassignSchedulePunchMutation = { __typename?: 'Mutation', reassignSchedulePunch: { __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean } };
+export type ReassignSchedulePunchMutation = { __typename?: 'Mutation', reassignSchedulePunch: { __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean, photoUploadedAt?: string | null } };
 
 export type MakeupPunchEntryOptionsQueryVariables = Exact<{
   input: MakeupPunchEntryOptionsInput;
@@ -16342,10 +16346,12 @@ export const LotteryUnredeemedPrizeFieldsFragmentDoc = `
   systemStampTax
   systemPayoutAmount
   ticketLabel
+  isOwnStore
   debitAccount {
     id
     label
   }
+  debitAmount
   debitTransactionId
   status
   claimedAt
@@ -16433,6 +16439,7 @@ export const ScheduleAttendancePunchFieldsFragmentDoc = `
   source
   duplicate
   hasPhoto
+  photoUploadedAt
 }
     `;
 export const ScheduleAttendanceRowFieldsFragmentDoc = `

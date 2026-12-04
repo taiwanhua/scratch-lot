@@ -356,6 +356,9 @@ describe("我的班表與打卡(GraphQL 端點 + 真 MongoDB)", () => {
         ip: string | null;
         source: string;
         orgId: Types.ObjectId;
+        at: Date;
+        photoPath?: string | null;
+        photoUploadedAt?: Date | null;
       }>({ entryId })
       .sort({ at: 1 })
       .toArray();
@@ -832,7 +835,9 @@ describe("我的班表與打卡(GraphQL 端點 + 真 MongoDB)", () => {
         hasPhoto: true,
       });
       const [stored] = await punchesOf(nov20);
+      // 照片的上傳時間 = 打卡寫入時間(照片在打卡前一刻上傳、確認後才打卡)
       expect(stored).toMatchObject({ photoPath: PHOTO });
+      expect(stored?.photoUploadedAt).toEqual(stored?.at);
     });
 
     it("規則關著(預設):不附照片照樣打;附了照片也存下", async () => {

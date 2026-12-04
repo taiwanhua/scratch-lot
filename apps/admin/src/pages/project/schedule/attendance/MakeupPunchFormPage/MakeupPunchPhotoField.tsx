@@ -29,7 +29,9 @@ export const MakeupPunchPhotoField = ({
   onChange,
 }: MakeupPunchPhotoFieldProps) => {
   const t = useTranslations("admin.schedule.attendance.makeup");
-  const picker = usePunchPhoto(UploadPurpose.FormAttachment);
+  const picker = usePunchPhoto(UploadPurpose.FormAttachment, {
+    confirm: false,
+  });
 
   let note = required ? t("photoRequiredHint") : t("photoHint");
   if (picker.isUploading) {

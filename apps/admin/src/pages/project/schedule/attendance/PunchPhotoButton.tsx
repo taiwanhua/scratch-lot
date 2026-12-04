@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "use-intl";
 
 import {
@@ -9,9 +9,9 @@ import { Alert } from "@repo/ui/alert";
 import { Box } from "@repo/ui/box";
 import { Button } from "@repo/ui/button";
 import { Dialog } from "@repo/ui/dialog";
-import { IconButton } from "@repo/ui/icon-button";
-import { ViewIcon } from "@repo/ui/icons";
+import { useBreakpointDown } from "@repo/ui/media-query";
 import { Stack } from "@repo/ui/stack";
+import { Tag } from "@repo/ui/tag";
 import { Typography } from "@repo/ui/typography";
 
 import { useSession } from "@/hooks/base/useSession";
@@ -21,165 +21,146 @@ import { useAttendanceText } from "./useAttendanceText";
 
 type Punch = ScheduleAttendancePunchFieldsFragment;
 
-/**
- * 打卡照片的圖示(出勤紀錄上、下班時間旁;客戶回饋 2026-12 第 7 節):點開對話框才向 api 要短效讀取網址
- * (`scheduleAttendancePunchPhotoUrl`,範圍同出勤紀錄,補打卡的照片另要讀得到申請)。
- */
-export const PunchPhotoButton = ({
-  punch,
-  label,
-}: {
-  punch: Punch;
-  /** 對話框標題與圖示的說明(「上班 08:24 的打卡照片」) */
-  label: string;
-}) => {
+interface PhotoRow {
+  userName: string;
+  punches: readonly Punch[];
+  clockIn?: string | null;
+  clockOut?: string | null;
+}
+
+/** 一張卡的照片:點開對話框才向 api 要短效讀取網址(範圍同出勤紀錄,補打卡的照片另要讀得到申請)。 */
+const PunchPhotoImage = ({ punch, alt }: { punch: Punch; alt: string }) => {
   const t = useTranslations("admin.schedule.attendance.photo");
   const { session } = useSession();
-  const [open, setOpen] = useState(false);
   const query = useScheduleAttendancePunchPhotoUrlQuery(
     session.client,
     { punchId: punch.id },
-    { enabled: open, staleTime: 0, gcTime: 0 },
+    { staleTime: 0, gcTime: 0 },
   );
   const url = query.data?.scheduleAttendancePunchPhotoUrl ?? null;
-
-  let body = (
-    <Typography variant="body2" color="textSecondary">
-      {t("loading")}
-    </Typography>
-  );
   if (query.isError) {
-    body = <Alert severity="error">{t("loadFailed")}</Alert>;
-  } else if (query.isSuccess && url === null) {
-    body = <Alert severity="info">{t("none")}</Alert>;
-  } else if (url !== null) {
-    body = (
-      <Box
-        sx={{
-          "& img": {
-            display: "block",
-            maxWidth: "100%",
-            maxHeight: "70vh",
-            mx: "auto",
-          },
-        }}
-      >
-        <img src={url} alt={label} />
-      </Box>
+    return <Alert severity="error">{t("loadFailed")}</Alert>;
+  }
+  if (query.isSuccess && url === null) {
+    return <Alert severity="info">{t("none")}</Alert>;
+  }
+  if (url === null) {
+    return (
+      <Typography variant="body2" color="textSecondary">
+        {t("loading")}
+      </Typography>
     );
   }
+  return (
+    <Box
+      sx={{
+        borderRadius: 1,
+        overflow: "hidden",
+        bgcolor: "action.hover",
+        "& img": {
+          display: "block",
+          width: "100%",
+          maxHeight: "60vh",
+          objectFit: "contain",
+        },
+      }}
+    >
+      <img src={url} alt={alt} />
+    </Box>
+  );
+};
 
+/** 上班或下班那一欄:「上班 08:24」+(補打卡標記)+ 照片 +「照片 08:24 上傳」。 */
+const PunchPhotoColumn = ({
+  type,
+  punch,
+}: {
+  type: "in" | "out";
+  punch: Punch | null;
+}) => {
+  const t = useTranslations("admin.schedule.attendance.photo");
+  const text = useAttendanceText();
+  const punchTime = punch === null ? null : text.time(punch.at);
+  const heading = t(type === "in" ? "headingIn" : "headingOut", {
+    time: punchTime ?? "",
+  });
+  const typeLabel = t(type === "in" ? "typeIn" : "typeOut");
+  const title = punch === null ? typeLabel : heading;
+  return (
+    <Stack spacing={1} sx={{ flex: 1, minWidth: 0 }} data-punch-photo={type}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+        <Typography variant="subtitle2">{title}</Typography>
+        {punch?.source === "makeup" ? (
+          <Tag tone="primary" label={t("makeupTag")} />
+        ) : null}
+      </Stack>
+      {punch === null ? (
+        <Typography variant="body2" color="textSecondary">
+          {t("noPhoto")}
+        </Typography>
+      ) : (
+        <>
+          <PunchPhotoImage punch={punch} alt={heading} />
+          <Typography variant="caption" color="textSecondary">
+            {t("uploadedAt", {
+              time: text.time(punch.photoUploadedAt ?? punch.at) ?? "",
+            })}
+          </Typography>
+        </>
+      )}
+    </Stack>
+  );
+};
+
+/**
+ * 出勤列的 [照片](Figma SC-12-2 / SC-68;客戶回饋 2026-12 第 7 節):那一班上班或下班的卡有照片才出現。
+ * 對話框同時看上班、下班兩張照片,各標打卡時間、照片的上傳時間(壓縮後不保留拍攝時間;按鈕打卡 = 打卡寫入時間、
+ * 補打卡 = 申請送出時間)與「補打卡」標記。
+ */
+export const PunchPhotosButton = ({ row }: { row: PhotoRow }) => {
+  const t = useTranslations("admin.schedule.attendance.photo");
+  const isMobile = useBreakpointDown("sm");
+  const [open, setOpen] = useState(false);
+  const punchIn = photoPunchOf(row.punches, "in", row.clockIn);
+  const punchOut = photoPunchOf(row.punches, "out", row.clockOut);
+  if (punchIn === null && punchOut === null) {
+    return null;
+  }
+  const close = () => {
+    setOpen(false);
+  };
   return (
     <>
-      <IconButton
+      <Button
+        variant="text"
         size="small"
-        aria-label={label}
-        data-punch-photo={punch.id}
+        data-punch-photos={row.userName}
         onClick={() => {
           setOpen(true);
         }}
       >
-        <ViewIcon fontSize="small" />
-      </IconButton>
-      <Dialog
-        open={open}
-        onClose={() => {
-          setOpen(false);
-        }}
-        title={label}
-        fullWidth
-        maxWidth="sm"
-        actions={
-          <Button
-            onClick={() => {
-              setOpen(false);
-            }}
+        {t("button")}
+      </Button>
+      {open ? (
+        <Dialog
+          open
+          onClose={close}
+          title={t("title", { name: row.userName })}
+          fullWidth
+          maxWidth="md"
+          fullScreen={isMobile}
+          actions={<Button onClick={close}>{t("close")}</Button>}
+        >
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            spacing={2}
+            sx={{ pt: 1 }}
           >
-            {t("close")}
-          </Button>
-        }
-      >
-        {body}
-      </Dialog>
+            <PunchPhotoColumn type="in" punch={punchIn} />
+            <PunchPhotoColumn type="out" punch={punchOut} />
+          </Stack>
+        </Dialog>
+      ) : null}
     </>
-  );
-};
-
-/**
- * 出勤列的上班 / 下班時間 + (那張卡有照片時)照片圖示。`children` = 時間文字(或「缺卡」「—」)。
- */
-export const ClockWithPhoto = ({
-  punches,
-  type,
-  at,
-  timeText,
-  children,
-}: {
-  punches: readonly Punch[];
-  type: "in" | "out";
-  at: string | null | undefined;
-  /** 時間的文字(標題用;沒有時間就不會有照片) */
-  timeText: string | null;
-  children: ReactNode;
-}) => {
-  const t = useTranslations("admin.schedule.attendance.photo");
-  const punch = photoPunchOf(punches, type, at);
-  if (punch === null) {
-    return <>{children}</>;
-  }
-  return (
-    <Stack
-      direction="row"
-      spacing={0.25}
-      component="span"
-      sx={{ alignItems: "center", display: "inline-flex" }}
-    >
-      <span>{children}</span>
-      <PunchPhotoButton
-        punch={punch}
-        label={t(type === "in" ? "labelIn" : "labelOut", {
-          time: timeText ?? "",
-        })}
-      />
-    </Stack>
-  );
-};
-
-/** 平板 / 手機的出勤卡片:上班、下班有照片的各一個圖示(時間寫在卡片那一行文字裡)。 */
-export const CardPhotos = ({
-  row,
-}: {
-  row: {
-    punches: readonly Punch[];
-    clockIn?: string | null;
-    clockOut?: string | null;
-  };
-}) => {
-  const t = useTranslations("admin.schedule.attendance.photo");
-  const text = useAttendanceText();
-  const items = (
-    [
-      ["in", row.clockIn],
-      ["out", row.clockOut],
-    ] as const
-  ).flatMap(([type, at]) => {
-    const punch = photoPunchOf(row.punches, type, at);
-    return punch === null ? [] : [{ type, punch, time: text.time(at) ?? "" }];
-  });
-  if (items.length === 0) {
-    return null;
-  }
-  return (
-    <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-      {items.map((item) => (
-        <PunchPhotoButton
-          key={item.type}
-          punch={item.punch}
-          label={t(item.type === "in" ? "labelIn" : "labelOut", {
-            time: item.time,
-          })}
-        />
-      ))}
-    </Stack>
   );
 };

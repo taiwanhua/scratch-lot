@@ -67,6 +67,9 @@ const todayCard = () =>
  */
 describe("我的班表 → 打卡照片", () => {
   beforeEach(() => {
+    // 預覽對話框的本機網址:jsdom 的 File 不是 node 的 Blob,換成固定網址
+    jest.spyOn(URL, "createObjectURL").mockReturnValue("blob:punch-preview");
+    jest.spyOn(URL, "revokeObjectURL").mockReturnValue();
     upload.mockReset();
   });
 
@@ -74,7 +77,7 @@ describe("我的班表 → 打卡照片", () => {
     globalThis.localStorage.clear();
   });
 
-  it("規則開著:先選照片 → 壓縮上傳(PUNCH_PHOTO)→ 帶照片路徑打卡", async () => {
+  it("規則開著:先選照片 → 壓縮上傳(PUNCH_PHOTO)→ 預覽確認 → 帶照片路徑打卡", async () => {
     upload.mockResolvedValue({
       path: PHOTO_PATH,
       name: "punch.jpg",
@@ -91,6 +94,14 @@ describe("我的班表 → 打卡照片", () => {
     // 還沒選照片:不打卡
     expect(myFake.punches).toEqual([]);
     await user.upload(photoInput(), photoFile());
+    // 上傳完先預覽(SC-66):按 [打卡] 才送出
+    const dialog = await screen.findByRole("dialog", { name: "確認打卡照片" });
+    expect(within(dialog).getByRole("img")).toHaveAttribute(
+      "src",
+      "blob:punch-preview",
+    );
+    expect(myFake.punches).toEqual([]);
+    await user.click(within(dialog).getByRole("button", { name: "打卡" }));
     await waitFor(() => {
       expect(myFake.punches).toEqual([
         {
@@ -103,6 +114,32 @@ describe("我的班表 → 打卡照片", () => {
     expect(upload).toHaveBeenCalledWith(expect.any(File), "PUNCH_PHOTO", {
       compress: { maxEdge: 1600, quality: 0.8, maxBytes: 2 * 1024 * 1024 },
     });
+  });
+
+  it("預覽時按 [取消]:不打卡;[重拍] 重新選檔", async () => {
+    upload.mockResolvedValue({
+      path: PHOTO_PATH,
+      name: "punch.jpg",
+      size: 64_000,
+      contentType: "image/jpeg",
+    });
+    const user = fastUser();
+    const { myFake } = renderSchedulePage({
+      path: SCHEDULE,
+      my: { punchPhotoOrgIds: [SCHEDULE_BRANCH.id] },
+    });
+    const card = await todayCard();
+    await user.click(within(card).getByText("打上班卡"));
+    await user.upload(photoInput(), photoFile());
+    const dialog = await screen.findByRole("dialog", { name: "確認打卡照片" });
+    const click = jest.spyOn(photoInput(), "click");
+    await user.click(within(dialog).getByRole("button", { name: "重拍" }));
+    expect(click).toHaveBeenCalledTimes(1);
+    await user.click(within(dialog).getByRole("button", { name: "取消" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(myFake.punches).toEqual([]);
   });
 
   it("讀不出圖片:提示換一張,不打卡", async () => {

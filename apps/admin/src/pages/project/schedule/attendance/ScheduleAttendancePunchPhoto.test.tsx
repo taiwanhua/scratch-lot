@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { screen, waitFor, within } from "@testing-library/react";
+import { HttpResponse } from "msw";
 
 import type {
   FileUploadOptions,
@@ -19,8 +20,9 @@ jest.unstable_mockModule("@/hooks/base/useFileUpload", () => ({
   useFileUpload: () => ({ upload, isUploading: false }),
 }));
 const { setupFakeViewport } = await import("@/test/viewport");
-const { makeupPunchFormWorld } =
+const { MAKEUP_REVIEWING_ID, makeupPunchFormWorld, makeupPunchSubmissions } =
   await import("@/test/msw/project/schedule-makeup-punch-fixtures");
+const { api, server } = await import("@/test/msw/server");
 const { punchPhotoUrlOf } =
   await import("@/test/msw/project/schedule-attendance-handlers");
 const { fastUser, findButton, findOption } =
@@ -58,30 +60,66 @@ describe("出勤紀錄 → 打卡照片", () => {
     upload.mockReset();
   });
 
-  it("依分店(日):有照片的上班時間旁有圖示,點開對話框才要讀取網址並顯示照片", async () => {
+  it("依分店(日):有照片的那一列有 [照片],點開同時看上下班兩張(SC-68)才要讀取網址", async () => {
     const user = fastUser();
     const { attendanceFake } = renderSchedulePage({ path: BY_STORE });
-    const button = await screen.findByRole("button", {
-      name: "上班 14:22 的打卡照片",
-    });
-    // 沒附照片的卡沒有圖示
-    expect(
-      screen.queryAllByRole("button", { name: /的打卡照片$/ }),
-    ).toHaveLength(1);
+    const button = await findButton("照片");
+    // 沒附照片的列沒有 [照片]
+    expect(screen.getAllByRole("button", { name: "照片" })).toHaveLength(1);
     // 沒點開前不向 api 要網址
     expect(attendanceFake.inputs.photoUrls).toEqual([]);
     await user.click(button);
     const dialog = await screen.findByRole("dialog", {
-      name: "上班 14:22 的打卡照片",
+      name: "打卡照片 · 王小明",
     });
     const image = await within(dialog).findByRole("img", {
-      name: "上班 14:22 的打卡照片",
+      name: "上班 14:22",
     });
     expect(image).toHaveAttribute(
       "src",
       punchPhotoUrlOf("e-wang-2026-11-04-in"),
     );
+    // 照片的上傳時間(打卡前一分鐘上傳)另列;下班那張沒照片
+    expect(within(dialog).getByText("照片 14:21 上傳")).toBeInTheDocument();
+    expect(within(dialog).getByText("沒有照片")).toBeInTheDocument();
+    expect(within(dialog).queryByText("補打卡")).toBeNull();
     expect(attendanceFake.inputs.photoUrls).toEqual(["e-wang-2026-11-04-in"]);
+  });
+
+  it("補打卡審核頁(SC-30):照片是縮圖,點了在新分頁看原圖", async () => {
+    server.use(
+      api.query("FormSubmissionAttachmentUrl", () =>
+        HttpResponse.json({
+          data: {
+            formSubmissionAttachmentUrl: {
+              url: "https://files.example.test/form/punch.jpg?sig=1",
+            },
+          },
+        }),
+      ),
+    );
+    renderSchedulePage({
+      path: `/schedule/attendance/view-page/${MAKEUP_REVIEWING_ID}`,
+      forms: makeupPunchFormWorld({
+        submissions: makeupPunchSubmissions().map((submission, index) =>
+          index === 0
+            ? {
+                ...submission,
+                values: { ...submission.values, photo: FORM_PHOTO },
+              }
+            : submission,
+        ),
+      }),
+    });
+    const image = await screen.findByRole("img", { name: "punch.jpg" });
+    expect(image).toHaveAttribute(
+      "src",
+      "https://files.example.test/form/punch.jpg?sig=1",
+    );
+    expect(screen.getByRole("link", { name: "查看照片" })).toHaveAttribute(
+      "href",
+      "https://files.example.test/form/punch.jpg?sig=1",
+    );
   });
 
   it("補打卡新增頁:店的規則開著 → 照片必填;沒附擋下,附了(表單附件、同樣壓縮)才送出", async () => {

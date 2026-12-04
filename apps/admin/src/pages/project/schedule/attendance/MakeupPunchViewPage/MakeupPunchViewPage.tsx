@@ -18,7 +18,7 @@ import type { ModulePageProps } from "@/lib/base/module-tree";
 import { makeupPunchStateOf } from "../MakeupPunchFormPage/makeup-punch-form";
 import { MAKEUP_PUNCH_MODULE_KEY } from "../attendance-keys";
 import { useAttendanceText } from "../useAttendanceText";
-import { MakeupPunchPhotoLink } from "./MakeupPunchPhotoLink";
+import { MakeupPunchPhotoThumbnail } from "./MakeupPunchPhotoThumbnail";
 
 /**
  * 補打卡申請的檢視 / 審核頁(SC-30;規格 14.8;替換表單引擎的檢視頁):申請人、補打卡時間、分店、類型、
@@ -146,7 +146,7 @@ export const MakeupPunchViewPage = ({ routeParam }: ModulePageProps) => {
                 {t("photo")}
               </Typography>
               <Box component="dd" sx={{ m: 0, textAlign: "right" }}>
-                <MakeupPunchPhotoLink
+                <MakeupPunchPhotoThumbnail
                   submissionId={id}
                   name={state.photo === null ? null : state.photo.name}
                 />

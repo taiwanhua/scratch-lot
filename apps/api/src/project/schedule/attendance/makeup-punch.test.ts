@@ -723,8 +723,16 @@ describe("補打卡申請(規格 14.8)", () => {
       const written = await punches().findOne<{
         _id: Types.ObjectId;
         photoPath: string | null;
+        photoUploadedAt: Date | null;
       }>({ makeupRequestId: new Types.ObjectId(submitted.id) });
       expect(written?.photoPath).toBe(FORM_PHOTO.path);
+      // 照片隨申請上傳:照片的上傳時間 = 申請送出時間
+      const submission = await api.connection
+        .collection("form_submissions")
+        .findOne<{ submittedAt: Date | null }>({
+          _id: new Types.ObjectId(submitted.id),
+        });
+      expect(written?.photoUploadedAt).toEqual(submission?.submittedAt);
 
       // 本人(出勤紀錄 view、讀得到自己的申請)拿得到讀取網址
       const own = await photoUrl(wang, String(written?._id));

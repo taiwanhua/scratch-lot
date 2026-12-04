@@ -91,7 +91,8 @@ export const PROJECT_TENANT_BOUNDARY_CONTEXT_CALLERS: Readonly<
   "project/lottery/accounts/account-names.ts": ["反查"],
   // 看得到帳戶就看得到它的交易(交易可能是別家分店登記的);存入被沖正時連結的存銀行流水自動反向
   "project/lottery/accounts/bank-transactions.service.ts": ["反查", "例外寫入"],
-  // 銀未兌:看得到銀未兌就看得到它選的扣款 / 入帳帳戶名稱(帳戶可能是共用進來的)
+  // 銀未兌:看得到銀未兌就看得到它選的扣款 / 入帳帳戶名稱(帳戶可能是共用進來的);
+  // 刮刮樂編號對登記分店持有的張(正面編號找遊戲、外店標記;登記的人不一定看得到庫存)
   "project/lottery/accounts/unredeemed-prizes.service.ts": ["反查"],
   // 銀行沖正掛銀未兌的交易時同步銀未兌狀態(沖正的人不一定看得到那家分店的銀未兌)
   "project/lottery/accounts/unredeemed-prize-links.ts": ["反查", "例外寫入"],

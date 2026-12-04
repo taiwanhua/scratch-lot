@@ -54,6 +54,13 @@ export class RecordLotteryUnredeemedPrizeInput {
   @Field(() => ID, { nullable: true })
   debitAccountId?: string | null;
 
+  /**
+   * 扣款金額(選了扣款帳戶才有;缺席 = 給客戶金額)。可以比給客戶金額小:0 < 扣款金額 ≤ 給客戶金額,
+   * 剩下的是店外帶來的現金、不記帳。沒選扣款帳戶卻給了 → 欄位錯誤 `debitAmount`。
+   */
+  @Field(() => Int, { nullable: true })
+  debitAmount?: number | null;
+
   @Field(() => String, { nullable: true })
   note?: string | null;
 }

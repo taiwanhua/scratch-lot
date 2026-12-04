@@ -35,8 +35,21 @@ export const attendancePunch = (
   source: "button",
   duplicate: false,
   hasPhoto: false,
+  photoUploadedAt: null,
   ...overrides,
 });
+
+/** 有照片的卡:照片在打卡前一分鐘上傳(出勤紀錄的照片對話框顯示「照片 hh:mm 上傳」)。 */
+const photoOf = (
+  at: string,
+  on: boolean,
+): { hasPhoto: boolean; photoUploadedAt: string | null } =>
+  on
+    ? {
+        hasPhoto: true,
+        photoUploadedAt: new Date(Date.parse(at) - 60_000).toISOString(),
+      }
+    : { hasPhoto: false, photoUploadedAt: null };
 
 interface RowInput {
   entryId: string;
@@ -106,7 +119,7 @@ export const attendanceRow = (
               at: clockIn,
               type: "in",
               entryId: input.entryId,
-              hasPhoto: input.photoOn?.includes("in") ?? false,
+              ...photoOf(clockIn, input.photoOn?.includes("in") ?? false),
             }),
           ]),
       ...(clockOut === null
@@ -119,7 +132,7 @@ export const attendanceRow = (
               at: clockOut,
               type: "out",
               entryId: input.entryId,
-              hasPhoto: input.photoOn?.includes("out") ?? false,
+              ...photoOf(clockOut, input.photoOn?.includes("out") ?? false),
             }),
           ]),
     ],

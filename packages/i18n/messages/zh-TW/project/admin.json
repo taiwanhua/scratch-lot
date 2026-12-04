@@ -2472,7 +2472,13 @@
       "punchPhoto": {
         "decodeFailed": "這個檔案讀不出圖片,請換一張照片",
         "tooLarge": "照片太大,壓縮後仍超過 2MB,請換一張照片",
-        "uploadFailed": "照片上傳失敗,請再試一次"
+        "uploadFailed": "照片上傳失敗,請再試一次",
+        "confirmTitle": "確認打卡照片",
+        "confirmHint": "照片沒問題就按「打卡」;要換一張按「重拍」。按「取消」不會打卡。",
+        "previewAlt": "打卡照片預覽",
+        "cancel": "取消",
+        "retake": "重拍",
+        "confirm": "打卡"
       }
     },
     "attendance": {
@@ -2612,15 +2618,23 @@
         "photoRequired": "請上傳照片",
         "photoNone": "沒有附照片",
         "photoView": "查看照片",
-        "photoOpenFailed": "照片開不起來,請再試一次"
+        "photoOpenFailed": "照片開不起來,請再試一次",
+        "photoLoading": "照片載入中…"
       },
       "photo": {
-        "labelIn": "上班 {time} 的打卡照片",
-        "labelOut": "下班 {time} 的打卡照片",
         "loading": "照片載入中…",
         "loadFailed": "照片載入失敗,或你看不到這張照片",
         "none": "這張卡沒有照片",
-        "close": "關閉"
+        "close": "關閉",
+        "button": "照片",
+        "title": "打卡照片 · {name}",
+        "headingIn": "上班 {time}",
+        "headingOut": "下班 {time}",
+        "typeIn": "上班",
+        "typeOut": "下班",
+        "makeupTag": "補打卡",
+        "noPhoto": "沒有照片",
+        "uploadedAt": "照片 {time} 上傳"
       }
     }
   },
@@ -2638,7 +2652,8 @@
       "summary": "最多 {max} 個字;調整、其他必填",
       "photo": "必填,請選照片",
       "nonNegativeInteger": "要填 0 以上的整數",
-      "payout": "要填大於 0、不超過中獎金額的整數"
+      "payout": "要填大於 0、不超過中獎金額的整數",
+      "debitAmount": "要填大於 0、不超過給客戶金額的整數"
     },
     "badgeDescription": "待結清款項的筆數(有待付、待退、待收的單據)",
     "tabs": {
@@ -3127,18 +3142,25 @@
         "claimedAt": "領獎日期",
         "claimAmount": "入帳金額",
         "claimAccount": "入帳帳戶",
-        "reason": "沖正原因"
+        "reason": "沖正原因",
+        "debitAmount": "扣款金額"
       },
       "photo": {
         "hint": "中獎刮刮樂的照片(會先壓縮再上傳)",
         "decodeFailed": "讀不出這張圖片,請換一張",
         "tooLarge": "照片太大,壓縮後仍超過 2MB,請換一張",
-        "uploadFailed": "照片上傳失敗,請再試一次"
+        "uploadFailed": "照片上傳失敗,請再試一次",
+        "take": "拍照",
+        "pick": "選照片",
+        "retake": "重拍",
+        "replace": "換一張",
+        "uploading": "照片上傳中…",
+        "previewAlt": "中獎刮刮樂照片"
       },
       "taxHint": "超過 {threshold} 才扣稅:所得稅 20%、印花稅 0.4%,各自四捨五入到元;改了中獎金額會重算,也可以手動改。",
       "ticketCodeHint": "選填;刷背面編號。同一張只能兌一次(店面兌獎與銀未兌共用)",
       "noDebit": "不扣款",
-      "debitHint": "沒選扣款帳戶 = 現金另外運來,不記帳。選了會同時記一筆銀行支出「銀未兌」(金額 = 給客戶金額;沖正時兩邊一起反向)。日期不能選已關帳的月份。",
+      "debitHint": "沒選扣款帳戶 = 現金另外運來,不記帳。選了會同時記一筆銀行支出「銀未兌」,金額是扣款金額(預設 = 給客戶金額,可以改小);沖正時兩邊一起反向。日期不能選已關帳的月份。",
       "recordTitle": "登記銀未兌",
       "record": "登記",
       "cancel": "取消",
@@ -3167,7 +3189,10 @@
         "createdByValue": "{name} 於 {date}",
         "unclaimHint": "要改回未領獎,到入帳的銀行帳戶沖正那一筆「兌獎入帳」。"
       },
-      "noDebitCell": "—(另外運現金來)"
+      "noDebitCell": "—(另外運現金來)",
+      "debitAmountHint": "預設 = 給客戶金額,可以改小;不夠的部分是店外帶來的現金,不記帳",
+      "ticketOwnStore": "{ticket}",
+      "ticketOtherStore": "外店 {ticket}"
     }
   },
   "lotteryPurchasing": {

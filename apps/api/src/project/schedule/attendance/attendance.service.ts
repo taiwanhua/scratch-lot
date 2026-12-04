@@ -693,6 +693,7 @@ export class ScheduleAttendanceService {
       source: record.source,
       duplicate: record.duplicate,
       hasPhoto: typeof record.photoPath === "string" && record.photoPath !== "",
+      photoUploadedAt: record.photoUploadedAt ?? null,
     }));
   }
 

@@ -82,9 +82,23 @@ export class LotteryUnredeemedPrize {
   @Prop({ type: String, default: null })
   ticketLabel!: string | null;
 
+  /**
+   * 這張是不是登記分店持有的(登記當下查;列表「外店」標記,Figma AC-10)。false = 別家店賣出的;
+   * 沒填編號 = null。
+   */
+  @Prop({ type: Boolean, default: null })
+  isOwnStore!: boolean | null;
+
   /** 扣款帳戶(選填;沒選 = 現金另外運來,不記帳)。 */
   @Prop({ type: OBJECT_ID, default: null })
   debitAccountId!: Types.ObjectId | null;
+
+  /**
+   * 扣款金額(客戶回饋 2026-12,使用者 12/04 定):銀行支出「銀未兌」記的金額,0 < 扣款金額 ≤ 給客戶金額;
+   * 剩下的是店外帶來的現金、不記帳。沒選扣款帳戶 = null;欄位加上前的資料讀成給客戶金額(這批未上線,不補資料)。
+   */
+  @Prop({ type: Number, default: null })
+  debitAmount!: number | null;
 
   /** 扣款的那筆銀行支出「銀未兌」。 */
   @Prop({ type: OBJECT_ID, default: null })

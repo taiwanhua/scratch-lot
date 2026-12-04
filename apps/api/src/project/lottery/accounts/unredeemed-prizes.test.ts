@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Types } from "mongoose";
 
+import { ticketKeyOf } from "@repo/domain/project/lottery";
 import { ACCOUNTS_PERMISSIONS as P } from "@repo/domain/project/lottery-accounts";
 
 import {
@@ -11,6 +12,7 @@ import { createOrg } from "../../../auth/test-support/fixtures";
 import { OrgsRepository } from "../../../database/database.module";
 import { tenantBoundaryContext } from "../../../database/tenant-boundary-context";
 import { HOOK_TIMEOUT_MS } from "../../../database/test-support/mongo-connection";
+import { INVENTORY_MODULE_KEY } from "../../database/lottery-inventory/inventory-module-key";
 import { errorOf, ok } from "../test-support/master-data-fixtures";
 import { insertPeriodClose } from "../test-support/period-close-fixtures";
 import {
@@ -34,10 +36,12 @@ const PRIZE_FIELDS = /* GraphQL */ `
     systemStampTax
     systemPayoutAmount
     ticketLabel
+    isOwnStore
     debitAccount {
       id
       label
     }
+    debitAmount
     debitTransactionId
     status
     claimAmount
@@ -148,7 +152,9 @@ interface PrizeRow {
   systemStampTax: number;
   systemPayoutAmount: number;
   ticketLabel: string | null;
+  isOwnStore: boolean | null;
   debitAccount: { id: string; label: string } | null;
+  debitAmount: number | null;
   debitTransactionId: string | null;
   status: string;
   claimAmount: number | null;
@@ -450,6 +456,82 @@ describe("銀未兌(GraphQL 端點 + 真 MongoDB)", () => {
         input: { id: second.id, reason: "再一次" },
       }),
     ).toMatchObject({ reason: "UNREDEEMED_PRIZE_NOT_UNCLAIMED" });
+  });
+
+  it("扣款金額:預設 = 給客戶金額、可改小(銀行只記扣款金額,沖正反向實際扣款);超過或沒選帳戶卻給了 → 欄位錯誤", async () => {
+    const full = await record({ debitAccountId: accountId });
+    expect(full).toMatchObject({ payoutAmount: 7960, debitAmount: 7960 });
+    const partial = await record({
+      debitAccountId: accountId,
+      debitAmount: 5000,
+    });
+    expect(partial).toMatchObject({ payoutAmount: 7960, debitAmount: 5000 });
+    let rows = await transactions();
+    expect(
+      rows.find((tx) => tx.id === partial.debitTransactionId),
+    ).toMatchObject({
+      type: "unredeemed_prize",
+      direction: "out",
+      amount: 5000,
+    });
+    await ok(api, hq, REVERSE, {
+      input: { id: partial.id, reason: "重複登記" },
+    });
+    rows = await transactions();
+    expect(
+      rows.find((tx) => tx.reversalOf === partial.debitTransactionId),
+    ).toMatchObject({ direction: "in", amount: 5000 });
+
+    expect(
+      await errorOf(api, hq, RECORD, {
+        input: {
+          orgId: String(storeA),
+          occurredAt: DAY,
+          photoPath: PHOTO,
+          prizeAmount: 10_000,
+          debitAccountId: accountId,
+          debitAmount: 7961,
+        },
+      }),
+    ).toMatchObject({ code: "VALIDATION_FAILED", fields: ["debitAmount"] });
+    expect(
+      await errorOf(api, hq, RECORD, {
+        input: {
+          orgId: String(storeA),
+          occurredAt: DAY,
+          photoPath: PHOTO,
+          prizeAmount: 10_000,
+          debitAmount: 100,
+        },
+      }),
+    ).toMatchObject({ code: "VALIDATION_FAILED", fields: ["debitAmount"] });
+    // 沒選扣款帳戶 → 扣款金額 null
+    expect(await record({})).toMatchObject({
+      debitAccount: null,
+      debitAmount: null,
+    });
+  });
+
+  it("外店(AC-10):編號對到登記分店持有的張 = 本店;對不到 = 外店;沒填編號 = null", async () => {
+    await api.connection.collection("lottery_tickets").insertOne({
+      tenantId: tenant,
+      moduleKey: INVENTORY_MODULE_KEY,
+      orgId: storeA,
+      // 背面編號 `5164-1-056527-201-0-6` 的本號是 7 碼 `0056527`
+      bookNo: "0056527",
+      ticketNo: "201",
+      ticketKey: ticketKeyOf("5164", "0056527", "201"),
+      deletedAt: null,
+    });
+    expect(await record({ ticketCode: back("201") })).toMatchObject({
+      ticketLabel: "5164-056527-201",
+      isOwnStore: true,
+    });
+    expect(await record({ ticketCode: back("202") })).toMatchObject({
+      ticketLabel: "5164-056527-202",
+      isOwnStore: false,
+    });
+    expect(await record({})).toMatchObject({ isOwnStore: null });
   });
 
   it("票號鎖(B7):同一張不能登記兩次(別家店也算);沖正後釋放、可以再登記;[登記交易] 不能選「銀未兌」", async () => {
