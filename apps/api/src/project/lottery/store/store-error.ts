@@ -19,6 +19,10 @@ export const STORE_REASONS = {
   openingFloatNotAllowed: "OPENING_FLOAT_NOT_ALLOWED",
   /** 投庫金額超過抽屜目前的應有現金 */
   amountExceedsDrawer: "AMOUNT_EXCEEDS_DRAWER",
+  /** 支付客戶運動彩金超過這位客戶目前「店欠客戶」的金額(M-2) */
+  customerPayoutExceedsPayable: "CUSTOMER_PAYOUT_EXCEEDS_PAYABLE",
+  /** 選的客戶代墊款帳戶停用了、或不是這家分店的 */
+  customerAdvanceNotUsable: "CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE",
   /** 出庫(含開班從小金庫領零用金)超過小金庫目前的應有現金 */
   amountExceedsVault: "AMOUNT_EXCEEDS_VAULT",
 } as const;

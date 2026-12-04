@@ -130,6 +130,7 @@ query LotteryStoreOpenShiftForm($cashPointId: ID!) {
       }
       previousClosedAt
       canTakeFloat
+      defaultFloat
       suggestedEntryId
       entries {
         ...LotteryStoreEntryOptionFields

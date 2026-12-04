@@ -14,6 +14,7 @@ import {
   inventoryOf,
   movement,
   outstandingItem,
+  shiftDeclaredOf,
   wholesaleOf,
 } from "./operations-report-fixtures";
 
@@ -107,6 +108,7 @@ export const operationsStore = (
       inStore: qty(2, n(1500)),
       sent: qty(4, n(8000)),
       revoked: qty(1, 500),
+      unregisteredAmount: 0,
     },
     inventory: countStore
       ? {
@@ -149,6 +151,13 @@ export const operationsStore = (
         movement("wholesale_out", 0, 0, 0),
         movement("correction", 1, 100, 0),
       ],
+    },
+    shiftDeclared: shiftDeclaredOf(index),
+    customerAdvances: {
+      __typename: "LotteryOperationsCustomerAdvances",
+      types: [],
+      customerOwes: 0,
+      storeOwes: 0,
     },
     bankAccounts: [
       {
@@ -232,6 +241,7 @@ const shiftRow = (
   orgId,
   cashPointId: "cp-counter",
   cashPointName: "店內櫃台",
+  redemptions: 0,
   openedAt: "2026-10-16T08:00:00.000Z",
   submittedAt: "2026-10-16T14:10:00.000Z",
   leader: "李大華",

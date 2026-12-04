@@ -1,4 +1,10 @@
 import {
+  CHECKOUT_ADVANCE_DIRECTIONS,
+  type CheckoutAdvanceDirection,
+  checkoutAdvanceCashOf,
+} from "../lottery-accounts/customer-advance";
+import { COUNT_MODE, type CountMode } from "./count-mode";
+import {
   type StocktakeDraft,
   parseStocktakeDraft,
   serializeStocktakeDraft,
@@ -90,6 +96,15 @@ export const EXPECTED_CASH_ITEM_KINDS = [
   "wholesale_in",
   "refunds",
   "corrections",
+  // 看板 [客戶代墊款 ▾]:客戶代墊款收回(+)、支付客戶運動彩金(−)
+  "customer_collects",
+  "customer_payouts",
+  // 交班時輸入(不是從紀錄算的;`withDeclaredCashItems`):張數店的未逐張登記的兌獎
+  "unregistered_redemptions",
+  // 交班第 ③ 步申報(客戶回饋 2026-12):電腦型(銷售 − 兌獎)、運動彩券現金結餘、客戶代墊款(− 代墊 + 應付客戶)
+  "computer_lottery",
+  "sports_lottery",
+  "customer_advances",
   // 小金庫(日結第 ③ 步):調貨、批售(現金,支出 / 收入合計)、存銀行、銀行提領
   "transfers",
   "wholesales",
@@ -124,6 +139,14 @@ export const CHECKOUT_REASONS = {
   successorSelf: "CHECKOUT_SUCCESSOR_SELF",
   /** 接班人不是這家店的人 */
   successorInvalid: "CHECKOUT_SUCCESSOR_INVALID",
+  /** 張數店(含轉換中)交班沒填兌獎合計;編號店填了兌獎合計 */
+  redemptionTotalRequired: "CHECKOUT_REDEMPTION_TOTAL_REQUIRED",
+  /** 交班第 ③ 步申報格式不對(電腦型、運彩不是整數;代墊款列缺帳戶 / 方向 / 金額) */
+  declaredInvalid: "CHECKOUT_DECLARED_INVALID",
+  /** 代墊款列的客戶帳戶不是這一班分店的、或已停用 */
+  customerAdvanceAccountNotUsable: "CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE",
+  /** 兌獎合計小於這一班已刷條碼登記的兌獎合計 */
+  redemptionTotalBelowRegistered: "CHECKOUT_REDEMPTION_TOTAL_BELOW_REGISTERED",
   /** 結帳確認申請不能駁回 / 作廢(只能退回) */
   rejectForbidden: "CHECKOUT_REJECT_FORBIDDEN",
   voidForbidden: "CHECKOUT_VOID_FORBIDDEN",
@@ -161,7 +184,39 @@ export interface CheckoutDraft {
   leftForNext: number;
   /** 接班人(使用者 id);沒有 = null */
   successorId: string | null;
+  /**
+   * 兌獎合計(張數店與轉換中的店,第 ② 步必填;客戶回饋 2026-12):台彩投注機上這一班立即型遊戲的兌獎金額總計,
+   * 包含開班期間已刷條碼登記的。編號店 = null;缺席 = null(舊的結帳內容)。
+   */
+  redemptionTotal?: number | null;
+  /**
+   * 第 ③ 步申報(兩種店都有;客戶回饋 2026-12):台彩投注機的電腦型總銷售 / 總兌獎、運彩機的運動彩券現金結餘
+   * (可負數)。缺席 = 舊的結帳內容(不申報)。
+   */
+  declared?: CheckoutDeclared;
 }
+
+/** 客戶代墊款一列:帳戶、方向(代墊 = 客戶欠店、應付客戶 = 店欠客戶)、金額(正整數)、備註。 */
+export interface CheckoutAdvanceRow {
+  accountId: string;
+  direction: CheckoutAdvanceDirection;
+  amount: number;
+  note: string | null;
+}
+
+export interface CheckoutDeclared {
+  computerSales: number;
+  computerRedemptions: number;
+  sportsBalance: number;
+  customerAdvances: CheckoutAdvanceRow[];
+}
+
+export const EMPTY_CHECKOUT_DECLARED: CheckoutDeclared = {
+  computerSales: 0,
+  computerRedemptions: 0,
+  sportsBalance: 0,
+  customerAdvances: [],
+};
 
 export type ParsedCheckoutDraft =
   { ok: true; draft: CheckoutDraft } | { ok: false; problem: string };
@@ -177,6 +232,14 @@ const optionalText = (value: unknown): string | null =>
 
 const isCount = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 0;
+
+/** 選填的非負整數:缺席或 null = null;其他形狀 = undefined(讀不懂)。 */
+const optionalCount = (value: unknown): number | null | undefined => {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  return isCount(value) ? value : undefined;
+};
 
 /** 盤點方式(交班 / 日結的結帳內容共用);形狀不對 → null。 */
 export function parseStocktakeChoice(
@@ -257,6 +320,17 @@ export function parseCheckoutDraft(raw: unknown): ParsedCheckoutDraft {
   if (denominations === null) {
     return { ok: false, problem: "denominations" };
   }
+  const redemptionTotal = optionalCount(value.redemptionTotal);
+  if (redemptionTotal === undefined) {
+    return { ok: false, problem: "redemption_total" };
+  }
+  const declared =
+    value.declared === undefined || value.declared === null
+      ? null
+      : parseCheckoutDeclared(value.declared);
+  if (declared === undefined) {
+    return { ok: false, problem: "declared" };
+  }
   return {
     ok: true,
     draft: {
@@ -271,8 +345,124 @@ export function parseCheckoutDraft(raw: unknown): ParsedCheckoutDraft {
       diffReasonNote: optionalText(value.diffReasonNote),
       leftForNext: value.leftForNext,
       successorId: value.successorId,
+      // 缺席(編號店、舊草稿)就不帶,舊草稿原樣讀回
+      ...(redemptionTotal === null ? {} : { redemptionTotal }),
+      ...(declared === null ? {} : { declared }),
     },
   };
+}
+
+const isMoney = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value);
+
+/** 第 ③ 步申報;形狀不對 → undefined(金額格式由 `checkoutDeclaredProblemOf` 檢查)。 */
+export function parseCheckoutDeclared(
+  value: unknown,
+): CheckoutDeclared | undefined {
+  if (
+    !isRecord(value) ||
+    !isMoney(value.computerSales) ||
+    !isMoney(value.computerRedemptions) ||
+    !isMoney(value.sportsBalance) ||
+    !Array.isArray(value.customerAdvances)
+  ) {
+    return undefined;
+  }
+  const rows: CheckoutAdvanceRow[] = [];
+  for (const raw of value.customerAdvances as unknown[]) {
+    if (
+      !isRecord(raw) ||
+      typeof raw.accountId !== "string" ||
+      !CHECKOUT_ADVANCE_DIRECTIONS.includes(
+        raw.direction as CheckoutAdvanceDirection,
+      ) ||
+      !isMoney(raw.amount)
+    ) {
+      return undefined;
+    }
+    rows.push({
+      accountId: raw.accountId,
+      direction: raw.direction as CheckoutAdvanceDirection,
+      amount: raw.amount,
+      note: optionalText(raw.note),
+    });
+  }
+  return {
+    computerSales: value.computerSales,
+    computerRedemptions: value.computerRedemptions,
+    sportsBalance: value.sportsBalance,
+    customerAdvances: rows,
+  };
+}
+
+/** 第 ③ 步申報的欄位問題(畫面欄位 key);合格 = 空陣列。 */
+export function checkoutDeclaredProblemsOf(
+  declared: CheckoutDeclared,
+): string[] {
+  const problems: string[] = [];
+  if (!isCount(declared.computerSales)) {
+    problems.push("computerSales");
+  }
+  if (!isCount(declared.computerRedemptions)) {
+    problems.push("computerRedemptions");
+  }
+  if (!Number.isInteger(declared.sportsBalance)) {
+    problems.push("sportsBalance");
+  }
+  for (const [index, row] of declared.customerAdvances.entries()) {
+    if (row.accountId === "") {
+      problems.push(`customerAdvances.${String(index)}.accountId`);
+    }
+    if (!Number.isInteger(row.amount) || row.amount <= 0) {
+      problems.push(`customerAdvances.${String(index)}.amount`);
+    }
+  }
+  return problems;
+}
+
+/** 第 ③ 步申報的合計(送出快照、營運報表「交班申報」區塊):代墊款依方向分開加總(正數)。 */
+export interface CheckoutDeclaredTotals {
+  computerSales: number;
+  computerRedemptions: number;
+  sportsBalance: number;
+  advanceCount: number;
+  advanceAmount: number;
+  payableCount: number;
+  payableAmount: number;
+}
+
+export function checkoutDeclaredTotalsOf(declared: {
+  computerSales: number;
+  computerRedemptions: number;
+  sportsBalance: number;
+  customerAdvances: readonly Pick<CheckoutAdvanceRow, "direction" | "amount">[];
+}): CheckoutDeclaredTotals {
+  const totals: CheckoutDeclaredTotals = {
+    computerSales: declared.computerSales,
+    computerRedemptions: declared.computerRedemptions,
+    sportsBalance: declared.sportsBalance,
+    advanceCount: 0,
+    advanceAmount: 0,
+    payableCount: 0,
+    payableAmount: 0,
+  };
+  for (const row of declared.customerAdvances) {
+    if (row.direction === "advance") {
+      totals.advanceCount += 1;
+      totals.advanceAmount += row.amount;
+    } else {
+      totals.payableCount += 1;
+      totals.payableAmount += row.amount;
+    }
+  }
+  return totals;
+}
+
+/** 代墊款列對抽屜的合計:代墊 −、應付客戶 +(`checkoutAdvanceCashOf`)。 */
+export function checkoutAdvancesCashOf(
+  rows: readonly Pick<CheckoutAdvanceRow, "direction" | "amount">[],
+): number {
+  return rows.reduce((sum, row) => sum + checkoutAdvanceCashOf(row), 0);
 }
 
 /** 結帳內容 → 表單欄位的 JSON 文字(盤點內容也一併序列化成同一份 JSON)。 */
@@ -306,7 +496,7 @@ export function countedTotalOf(
 
 /** 應有現金 = 各項金額加總(每項已帶正負號)。 */
 export function expectedCashTotalOf(
-  items: readonly { kind: ExpectedCashItemKind; amount: number }[],
+  items: readonly { kind: string; amount: number }[],
 ): number {
   return items.reduce((sum, item) => sum + item.amount, 0);
 }
@@ -342,6 +532,123 @@ export function checkoutHandoverProblemOf(handover: {
     return "must_be_zero";
   }
   return null;
+}
+
+// ---- 張數店的兌獎合計(客戶回饋 2026-12;M-1) ----
+
+/** 這家店交班要不要填兌獎合計:張數店與轉換中的店(編號店不變)。 */
+export function requiresRedemptionTotal(mode: CountMode): boolean {
+  return mode !== COUNT_MODE.numbered;
+}
+
+/** 應有現金各項裡「已刷條碼登記」的兌獎合計(兌獎那一項是負數,這裡回正數)。 */
+export function registeredRedemptionsOf(
+  items: readonly { kind: string; amount: number }[],
+): number {
+  return items
+    .filter((item) => item.kind === "redemptions")
+    .reduce((sum, item) => sum - item.amount, 0);
+}
+
+/**
+ * 未逐張登記的兌獎 = 兌獎合計 − 已登記(下限 0)。結帳時已登記一定 ≤ 合計;交班後撤銷 / 補登兌獎時報表讀取時重算
+ * (M-1:已登記取「目前歸在這班的」),所以報表的兌獎總數一定等於台彩投注機的合計。
+ */
+export function unregisteredRedemptionsOf(
+  total: number,
+  registered: number,
+): number {
+  return Math.max(0, total - registered);
+}
+
+/**
+ * 交班後撤銷 / 補登兌獎,張數店只記補登後超過兌獎合計的部分當事後更正(X4 / M-1;負數 = 抽屜多付出):
+ * 目前歸在這班的已登記 ≤ 合計 → 0。
+ */
+export function countStoreRedemptionPostCloseOf(
+  total: number,
+  registeredNow: number,
+): number {
+  return Math.min(0, total - registeredNow);
+}
+
+export type RedemptionTotalProblem =
+  "required" | "not_allowed" | "below_registered";
+
+/**
+ * 兌獎合計的檢查:張數店(含轉換中)必填、不能小於已登記;編號店不能填。合格 = null。
+ */
+export function redemptionTotalProblemOf(input: {
+  requiresTotal: boolean;
+  total: number | null | undefined;
+  registered: number;
+}): RedemptionTotalProblem | null {
+  const total = input.total ?? null;
+  if (!input.requiresTotal) {
+    return total === null ? null : "not_allowed";
+  }
+  if (total === null || !Number.isInteger(total) || total < 0) {
+    return "required";
+  }
+  return total < input.registered ? "below_registered" : null;
+}
+
+/** 交班時輸入的項(不從紀錄算;結帳快照一起存):金額帶正負號,沒有逐筆明細。 */
+export interface DeclaredCashItem {
+  kind: ExpectedCashItemKind;
+  count: number;
+  amount: number;
+  entries: never[];
+}
+
+/**
+ * 應有現金各項 + 交班時輸入的項:張數店的「未逐張登記的兌獎」放在兌獎後面(金額 = −(兌獎合計 − 已登記));
+ * 編號店、還沒填合計 → 原樣。api 的送出快照與 admin 精靈第 ③ 步共用。
+ */
+export function withDeclaredCashItems<
+  T extends { kind: string; amount: number },
+>(
+  items: readonly T[],
+  declared: Pick<CheckoutDraft, "redemptionTotal" | "declared">,
+): (T | DeclaredCashItem)[] {
+  const result: (T | DeclaredCashItem)[] = [...items];
+  const step3 = declared.declared ?? null;
+  // 第 ③ 步申報放在最後(現金更正、看板客戶現金之後;Figma ST-18-2)
+  if (step3 !== null) {
+    result.push(
+      {
+        kind: "computer_lottery",
+        count: 0,
+        amount: step3.computerSales - step3.computerRedemptions,
+        entries: [],
+      },
+      {
+        kind: "sports_lottery",
+        count: 0,
+        amount: step3.sportsBalance,
+        entries: [],
+      },
+      {
+        kind: "customer_advances",
+        count: step3.customerAdvances.length,
+        amount: checkoutAdvancesCashOf(step3.customerAdvances),
+        entries: [],
+      },
+    );
+  }
+  const total = declared.redemptionTotal ?? null;
+  if (total === null) {
+    return result;
+  }
+  const unregistered: DeclaredCashItem = {
+    kind: "unregistered_redemptions",
+    count: 0,
+    amount: -unregisteredRedemptionsOf(total, registeredRedemptionsOf(items)),
+    entries: [],
+  };
+  const at = items.findIndex((item) => item.kind === "redemptions");
+  result.splice(at === -1 ? result.length : at + 1, 0, unregistered);
+  return result;
 }
 
 /** 這一刻能不能沿用那次盤點:開始盤的時間在 30 分鐘內。 */

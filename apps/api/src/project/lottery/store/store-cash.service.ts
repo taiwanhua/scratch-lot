@@ -1,7 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import type { Types } from "mongoose";
 
-import type { WithdrawReason } from "@repo/domain/project/lottery-accounts";
+import {
+  CUSTOMER_ADVANCE_TYPE,
+  type WithdrawReason,
+  customerPayoutLimitOf,
+} from "@repo/domain/project/lottery-accounts";
 import {
   LOTTERY_FIELD_CATEGORY_KEYS,
   WITHDRAW_OPENING_FLOAT,
@@ -14,11 +18,13 @@ import { FieldOptionsService } from "../../../fields/field-options.service";
 import { RealtimePublisher } from "../../../realtime/realtime-publisher.service";
 import { LotteryCashPointsRepository } from "../../database/lottery-cash-points/lottery-cash-points.repository";
 import { LotteryShiftsRepository } from "../../database/lottery-store/lottery-shifts.repository";
+import { CustomerAdvanceLedger } from "../accounts/customer-advance-ledger";
 import { CashLedgerService } from "../cash/cash-ledger.service";
 import { LOTTERY_FIELD_CATEGORIES } from "../field-options/lottery-field-options";
 import { expectedDrawerCash } from "./drawer-cash";
 import type {
   DepositLotteryShiftCashInput,
+  LotteryShiftCustomerCashInput,
   WithdrawLotteryShiftCashInput,
 } from "./dto/lottery-store.input";
 import type {
@@ -71,6 +77,7 @@ export class StoreCashService {
     private readonly realtime: RealtimePublisher,
     private readonly views: StoreShiftViews,
     private readonly vault: StoreVaultGuard,
+    private readonly customerAdvances: CustomerAdvanceLedger,
   ) {}
 
   async deposit(
@@ -162,7 +169,141 @@ export class StoreCashService {
     return this.payloadOf(operator, updated.shift, updated.movementId);
   }
 
+  /**
+   * 客戶代墊款收回(看板 [客戶代墊款 ▾],規格 10.5;ST-12e):外部 → 抽屜的現金流水,同一個交易記客戶帳戶「收回」。
+   * 帳戶要使用中、是這家分店的。
+   */
+  async collectCustomerAdvance(
+    operator: OperatorContext,
+    input: LotteryShiftCustomerCashInput,
+  ): Promise<LotteryStoreShiftPayload> {
+    assertAmount(input.amount);
+    const shift = await this.mustShift(operator, input.shiftId);
+    const updated = await this.transactions.withTransaction(async (session) => {
+      const locked = await this.lockOpenShift(operator, shift);
+      const account = await this.mustUsableAccount(operator, input, locked);
+      const note = trimmed(input.note);
+      const movement = await this.ledger.recordCashMovement(undefined, {
+        operator,
+        orgId: locked.orgId,
+        type: "customer_advance_collect",
+        from: "external",
+        to: "drawer",
+        amount: input.amount,
+        cashPointId: locked.cashPointId,
+        shiftId: locked._id,
+        payee: account.name,
+        note,
+      });
+      await this.customerAdvances.record(session, {
+        operator,
+        account,
+        type: CUSTOMER_ADVANCE_TYPE.collect,
+        amount: input.amount,
+        source: "board",
+        occurredAt: movement.occurredAt,
+        cashPointId: locked.cashPointId,
+        shiftId: locked._id,
+        cashMovementId: movement._id,
+        note,
+      });
+      await publishStoreBoard(this.realtime, locked.tenantId, locked.orgId);
+      return { shift: locked, movementId: movement._id };
+    });
+    return this.payloadOf(operator, updated.shift, updated.movementId);
+  }
+
+  /**
+   * 支付客戶運動彩金(看板 [客戶代墊款 ▾],規格 10.5;ST-12f):抽屜 → 外部的現金流水,同一個交易記客戶帳戶「支付客戶」。
+   * 不能超過抽屜目前的應有(`AMOUNT_EXCEEDS_DRAWER`;電腦型、運彩的錢交班後才算進應有,X5),也不能超過這位客戶
+   * 目前「店欠客戶」的金額(`CUSTOMER_PAYOUT_EXCEEDS_PAYABLE`,M-2)。
+   */
+  async payCustomer(
+    operator: OperatorContext,
+    input: LotteryShiftCustomerCashInput,
+  ): Promise<LotteryStoreShiftPayload> {
+    assertAmount(input.amount);
+    const shift = await this.mustShift(operator, input.shiftId);
+    const updated = await this.transactions.withTransaction(async (session) => {
+      const locked = await this.lockOpenShift(operator, shift);
+      const account = await this.mustUsableAccount(operator, input, locked);
+      const balances = await this.customerAdvances.balancesOf(
+        operator,
+        [account._id],
+        { session },
+      );
+      const limit = customerPayoutLimitOf(
+        balances.get(String(account._id))?.balance ?? 0,
+      );
+      if (input.amount > limit) {
+        throw validationError(
+          "payout exceeds what the store owes this customer",
+          ["amount"],
+          STORE_REASONS.customerPayoutExceedsPayable,
+        );
+      }
+      const expected = await expectedDrawerCash(operator, locked);
+      if (input.amount > expected) {
+        throw validationError(
+          "payout exceeds the drawer's expected cash",
+          ["amount"],
+          STORE_REASONS.amountExceedsDrawer,
+        );
+      }
+      const note = trimmed(input.note);
+      const movement = await this.ledger.recordCashMovement(undefined, {
+        operator,
+        orgId: locked.orgId,
+        type: "customer_payout",
+        from: "drawer",
+        to: "external",
+        amount: input.amount,
+        cashPointId: locked.cashPointId,
+        shiftId: locked._id,
+        payee: account.name,
+        note,
+      });
+      await this.customerAdvances.record(session, {
+        operator,
+        account,
+        type: CUSTOMER_ADVANCE_TYPE.payout,
+        amount: input.amount,
+        source: "board",
+        occurredAt: movement.occurredAt,
+        cashPointId: locked.cashPointId,
+        shiftId: locked._id,
+        cashMovementId: movement._id,
+        note,
+      });
+      await publishStoreBoard(this.realtime, locked.tenantId, locked.orgId);
+      return { shift: locked, movementId: movement._id };
+    });
+    return this.payloadOf(operator, updated.shift, updated.movementId);
+  }
+
   // ---- 內部 ----
+
+  /** 看板選的客戶代墊款帳戶:使用中、是這一班分店的(錯誤碼換成店面管理的)。 */
+  private async mustUsableAccount(
+    operator: OperatorContext,
+    input: LotteryShiftCustomerCashInput,
+    shift: ShiftRecord,
+  ) {
+    try {
+      return await this.customerAdvances.mustFindUsable(
+        operator,
+        input.accountId,
+        shift.orgId,
+        "accountId",
+      );
+    } catch {
+      throw validationError(
+        "customer advance account is not usable here",
+        ["accountId"],
+        STORE_REASONS.customerAdvanceNotUsable,
+      );
+    }
+  }
 
   /** 班要開著;抽屜版本 +1(同一班同時的動作在這裡互相衝突)。 */
   private async lockOpenShift(

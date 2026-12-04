@@ -125,6 +125,7 @@ export const sampleCheckoutWizard = (
     shift,
     canSubmit: true,
     canSkipStocktake: true,
+    requiresRedemptionTotal: false,
     reusableStocktake: {
       __typename: "LotteryCheckoutReusableStocktake",
       submissionId: STOCKTAKE_REVIEWING_ID,

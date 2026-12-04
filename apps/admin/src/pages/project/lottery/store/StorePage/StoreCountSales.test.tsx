@@ -65,6 +65,12 @@ describe("店面管理:張數店的銷售", () => {
     expect(
       within(counter).getByRole("button", { name: "依張數標記售出" }),
     ).toBeInTheDocument();
+    // 「應有」旁的說明圖示:交班時兌獎以台彩投注機的合計為準(客戶回饋 2026-12 X3)
+    expect(
+      within(counter).getByRole("button", {
+        name: "交班時以台彩投注機的立即型遊戲兌獎金額總計為準",
+      }),
+    ).toBeInTheDocument();
     // 只在本機收銀點(店外攤位不是本機)
     const outdoor = await sectionOf("店外攤位");
     expect(

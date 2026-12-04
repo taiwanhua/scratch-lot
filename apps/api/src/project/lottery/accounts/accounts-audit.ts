@@ -10,4 +10,11 @@ export const ACCOUNTS_AUDIT = {
   transactionReverse: "lottery-bank-transaction.reverse",
   movementCreate: "lottery-cash-movement.create",
   movementReverse: "lottery-cash-movement.reverse",
+  customerAccountTarget: "lottery_customer_advance_account",
+  customerTransactionTarget: "lottery_customer_advance_transaction",
+  customerAccountCreate: "lottery-customer-advance-account.create",
+  customerAccountEdit: "lottery-customer-advance-account.edit",
+  customerAccountDelete: "lottery-customer-advance-account.delete",
+  customerTransactionCreate: "lottery-customer-advance-transaction.create",
+  customerTransactionReverse: "lottery-customer-advance-transaction.reverse",
 } as const;

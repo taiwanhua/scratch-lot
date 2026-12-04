@@ -25,6 +25,8 @@ export type AccountsErrorCode =
   | "PERIOD_SHIFTS_NOT_CLOSED"
   | "PERIOD_PENDING_DOCUMENTS"
   | "RENUMBER_REQUIRED"
+  | "CUSTOMER_ADVANCE_ACCOUNT_DUPLICATE"
+  | "CUSTOMER_ADVANCE_ACCOUNT_HAS_TRANSACTIONS"
   | "UNEXPECTED";
 
 export type AccountsError = AdminError<AccountsErrorCode, never>;
@@ -52,6 +54,9 @@ const REASON_CODES: readonly AccountsErrorCode[] = [
   "PERIOD_PENDING_DOCUMENTS",
   // 關帳第四項:設「必須」的張數店月底沒補點編號(張數店規格第 10 節)
   "RENUMBER_REQUIRED",
+  // 客戶代墊款帳戶(規格 10.5)
+  "CUSTOMER_ADVANCE_ACCOUNT_DUPLICATE",
+  "CUSTOMER_ADVANCE_ACCOUNT_HAS_TRANSACTIONS",
 ];
 
 export const accountsErrorOf = (error: unknown): AccountsError =>

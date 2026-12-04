@@ -41,6 +41,7 @@ import { tenantTimezoneOf } from "../../../database/tenant-timezone";
 import { TransactionService } from "../../../database/transaction";
 import {
   LotteryBankAccountsRepository,
+  LotteryCustomerAdvanceAccountsRepository,
   LotteryPeriodClosesRepository,
 } from "../../database/lottery-accounts/lottery-accounts.repositories";
 import type {
@@ -61,6 +62,7 @@ import {
   validationError,
 } from "../accounts/accounts-error";
 import { BankTransactionsService } from "../accounts/bank-transactions.service";
+import { CustomerAdvanceLedger } from "../accounts/customer-advance-ledger";
 import { CashLedgerService } from "../cash/cash-ledger.service";
 import { DailyCloseLedger } from "../daily-close/daily-close-ledger";
 import { StoreCountModeService } from "../settings/store-count-mode.service";
@@ -182,6 +184,8 @@ export class PeriodCloseService {
     private readonly transactions: TransactionService,
     private readonly stocktakes: LotteryStocktakesRepository,
     private readonly countModes: StoreCountModeService,
+    private readonly customerAccounts: LotteryCustomerAdvanceAccountsRepository,
+    private readonly customerAdvances: CustomerAdvanceLedger,
   ) {}
 
   /** 月份列表(AC-06):起始月份(租戶開始使用的月份)到本月,新的在前。 */
@@ -581,11 +585,43 @@ export class PeriodCloseService {
    * 快照:每個帳戶月底餘額;每家分店(有收銀點的組織)月底小金庫、各收銀點抽屜、那個月沒被日結涵蓋計算的班。
    */
   private async snapshotOf(period: Period): Promise<PeriodCloseSnapshot> {
-    const [bankAccounts, stores] = await Promise.all([
+    const [bankAccounts, stores, customerAdvances] = await Promise.all([
       this.bankBalancesOf(period),
       this.storesOf(period),
+      this.customerAdvanceBalancesOf(period),
     ]);
-    return { bankAccounts, stores };
+    return { bankAccounts, stores, customerAdvances };
+  }
+
+  /**
+   * 客戶代墊款帳戶月底餘額(C4 / L-1):月底前(不含)的交易加總;月底前沒有任何交易、餘額 0 的帳戶不列。
+   */
+  private async customerAdvanceBalancesOf(
+    period: Period,
+  ): Promise<NonNullable<PeriodCloseSnapshot["customerAdvances"]>> {
+    const accounts = await this.customerAccounts.findMany(
+      period.reader,
+      { createdAt: { $lt: period.end } },
+      { select: "orgId name", sort: { orgId: 1, name: 1, _id: 1 } },
+    );
+    const balances = await this.customerAdvances.balancesOf(
+      period.reader,
+      accounts.map((account) => account._id),
+      { before: period.end },
+    );
+    return accounts.flatMap((account) => {
+      const stats = balances.get(String(account._id));
+      return stats === undefined || (stats.balance === 0 && stats.count === 0)
+        ? []
+        : [
+            {
+              accountId: account._id,
+              orgId: account.orgId,
+              name: account.name,
+              balance: stats.balance,
+            },
+          ];
+    });
   }
 
   /** 每個帳戶月底餘額 = 期初(期初日期在月底前)+ 月底前交易的收 − 支(`BankTransactionsService.balancesOf`)。 */
@@ -941,6 +977,13 @@ function snapshotModelOf(
     bankAccounts: snapshot.bankAccounts.map((account) => ({
       accountId: String(account.accountId),
       label: account.label,
+      balance: account.balance,
+    })),
+    // 2026-12 以前關帳的月沒有這個欄位 → 空陣列
+    customerAdvances: (snapshot.customerAdvances ?? []).map((account) => ({
+      accountId: String(account.accountId),
+      orgId: String(account.orgId),
+      name: account.name,
       balance: account.balance,
     })),
     stores: snapshot.stores.map((store) => ({

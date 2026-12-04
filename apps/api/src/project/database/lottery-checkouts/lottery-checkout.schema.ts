@@ -5,6 +5,7 @@ import {
   CHECKOUT_STATUSES,
   CHECKOUT_STOCKTAKE_MODES,
   CHECKOUT_TYPES,
+  type CheckoutDeclaredTotals,
   type CheckoutStatus,
   type CheckoutStocktakeMode,
   type CheckoutType,
@@ -12,6 +13,10 @@ import {
   type ExpectedCashItemKind,
   STORE_KEY,
 } from "@repo/domain/project/lottery";
+import {
+  CHECKOUT_ADVANCE_DIRECTIONS,
+  type CheckoutAdvanceDirection,
+} from "@repo/domain/project/lottery-accounts";
 
 import { baseFieldsPlugin } from "../../../database/plugins/base-fields.plugin";
 import { tenantScopePlugin } from "../../../database/plugins/tenant-scope.plugin";
@@ -52,6 +57,28 @@ export interface CheckoutPendingImpact {
   amount: number;
 }
 
+/** 交班第 ③ 步的客戶代墊款一列(送出時的快照;帳戶名是送出當下的)。 */
+export interface CheckoutDeclaredAdvance {
+  accountId: Types.ObjectId;
+  accountName: string;
+  /** `advance` 代墊(客戶欠店)/ `payable` 應付客戶(店欠客戶) */
+  direction: CheckoutAdvanceDirection;
+  amount: number;
+  note: string | null;
+}
+
+/**
+ * 交班第 ③ 步申報(客戶回饋 2026-12;兩種店都有):台彩投注機的電腦型總銷售 / 總兌獎、運彩機的運動彩券現金結餘
+ * (可負數)、客戶代墊款列。應有現金各項已含它們(`computer_lottery` / `sports_lottery` / `customer_advances`);
+ * 這裡留原始數字給檢視頁、報表與核准時記客戶代墊款帳戶。日結、舊資料 = null。
+ */
+export interface CheckoutDeclared {
+  computerSales: number;
+  computerRedemptions: number;
+  sportsBalance: number;
+  customerAdvances: CheckoutDeclaredAdvance[];
+}
+
 /**
  * 一次送出的快照(退回後再送出會改寫結帳單本身,這裡留下每一次的樣子):營運報表依「期末那一刻有效的那一次」
  * 算差額、盤點方式與涵蓋的班(重跑舊報表數字不變;使用者 10/27 定案)。
@@ -65,6 +92,8 @@ export interface CheckoutAttempt {
   skipReason: string | null;
   /** 日結:這一次涵蓋計算的班。 */
   coveredShiftIds: Types.ObjectId[];
+  /** 這一次第 ③ 步申報的合計(營運報表「交班申報」區塊);日結、舊資料 = null。 */
+  declared?: CheckoutDeclaredTotals | null;
 }
 
 const OBJECT_ID = MongooseSchema.Types.ObjectId;
@@ -81,6 +110,19 @@ const ATTEMPT_TYPE = {
   },
   skipReason: { type: String, default: null },
   coveredShiftIds: { type: [OBJECT_ID], default: [] },
+  declared: {
+    type: {
+      _id: false,
+      computerSales: { type: Number, required: true },
+      computerRedemptions: { type: Number, required: true },
+      sportsBalance: { type: Number, required: true },
+      advanceCount: { type: Number, required: true },
+      advanceAmount: { type: Number, required: true },
+      payableCount: { type: Number, required: true },
+      payableAmount: { type: Number, required: true },
+    },
+    default: null,
+  },
 };
 
 const ENTRY_TYPE = {
@@ -102,6 +144,30 @@ const ITEM_TYPE = {
   count: { type: Number, default: 0 },
   amount: { type: Number, default: 0 },
   entries: { type: [ENTRY_TYPE], default: [] },
+};
+
+const DECLARED_TYPE = {
+  _id: false,
+  computerSales: { type: Number, required: true },
+  computerRedemptions: { type: Number, required: true },
+  sportsBalance: { type: Number, required: true },
+  customerAdvances: {
+    type: [
+      {
+        _id: false,
+        accountId: { type: OBJECT_ID, required: true },
+        accountName: { type: String, required: true },
+        direction: {
+          type: String,
+          enum: CHECKOUT_ADVANCE_DIRECTIONS,
+          required: true,
+        },
+        amount: { type: Number, required: true },
+        note: { type: String, default: null },
+      },
+    ],
+    default: [],
+  },
 };
 
 const DENOMINATION_TYPE = {
@@ -168,6 +234,18 @@ export class LotteryCheckout {
 
   @Prop({ type: Number, required: true })
   expected!: number;
+
+  /**
+   * 兌獎合計(客戶回饋 2026-12;交班時輸入台彩投注機的立即型遊戲兌獎金額總計,含已刷條碼登記的):張數店(含轉換中)
+   * 交班必填;編號店、日結、舊資料 = null。報表讀取時「未逐張登記的兌獎」= 合計 − 目前歸在這班的已登記(下限 0;M-1),
+   * 交班後撤銷 / 補登兌獎只有超過合計的部分算事後更正。
+   */
+  @Prop({ type: Number, default: null })
+  redemptionTotal!: number | null;
+
+  /** 交班第 ③ 步申報(`CheckoutDeclared`);日結、舊資料 = null。 */
+  @Prop({ type: DECLARED_TYPE, default: null })
+  declared!: CheckoutDeclared | null;
 
   /** 實點(依面額清點)。 */
   @Prop({ type: [DENOMINATION_TYPE], default: [] })

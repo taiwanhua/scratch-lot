@@ -70,7 +70,9 @@ describe("店面的 58mm 單據:看板動作後自動列印", () => {
     const amount = within(dialog).getByRole("textbox", { name: /金額/u });
     await user.type(amount, "20000");
     await user.click(within(dialog).getByRole("button", { name: "投庫" }));
-    await within(dialog).findByText("投庫金額不能超過抽屜目前的應有現金");
+    await within(dialog).findByText(
+      "投庫金額不能超過抽屜目前的應有現金;電腦型、運彩的錢交班後才算進應有,請交班後再投庫",
+    );
     await settle();
     expect(printingFake?.created).toEqual([]);
 
@@ -242,5 +244,89 @@ describe("店面的 58mm 單據:看板動作後自動列印", () => {
     expect(printedText()).toContain("存款單");
     expect(printedText()).toContain("台灣銀行 中山分行 ****12345");
     expect(printedText()).toContain("20,000");
+  });
+
+  it("[客戶代墊款 ▾] 支付客戶:超過店欠客戶 → 欄位下擋住、不印;成功 → 一張支付單(客戶、方向、金額)", async () => {
+    writeLocalCashPoint(STORE_A, "cp-counter");
+    const user = fastUser();
+    const { printingFake, fake } = renderStore({ printing: PRINTING });
+    const counter = await headerOf("店內櫃台");
+    await user.click(
+      within(counter).getByRole("button", { name: "客戶代墊款 ▾" }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "支付客戶運動彩金" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "支付客戶運動彩金 · 店內櫃台",
+    });
+    await user.click(within(dialog).getByRole("combobox", { name: /客戶/u }));
+    // 支付只列店欠客戶的帳戶
+    expect(
+      screen.queryByRole("option", { name: /陳先生/u }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      await screen.findByRole("option", { name: "王小姐(店欠客戶 1,500)" }),
+    );
+    const amount = within(dialog).getByRole("textbox", { name: /金額/u });
+    await user.type(amount, "2000");
+    await user.click(within(dialog).getByRole("button", { name: "支付" }));
+    expect(
+      await within(dialog).findByText("支付金額不能超過店欠這位客戶的錢"),
+    ).toBeInTheDocument();
+    await settle();
+    expect(printingFake?.created).toEqual([]);
+    expect(fake.inputs.customerPayout).toEqual([]);
+
+    await user.clear(amount);
+    await user.type(amount, "1200");
+    await user.click(within(dialog).getByRole("button", { name: "支付" }));
+    await waitFor(() => {
+      expect(printingFake?.created).toHaveLength(1);
+    });
+    expect(fake.inputs.customerPayout).toEqual([
+      { shiftId: "shift-counter", accountId: "ca-2", amount: 1200, note: null },
+    ]);
+    expect(printingFake?.created[0]).toMatchObject({
+      documentType: "lottery-store-customer-payout",
+      refId: "mv-1",
+    });
+    expect(printedText()).toContain("支付客戶運動彩金單");
+    expect(printedText()).toContain("王小姐");
+    expect(printedText()).toContain("抽屜 → 客戶");
+    expect(printedText()).toContain("1,200");
+  });
+
+  it("[客戶代墊款 ▾] 收回:成功 → 一張收回單", async () => {
+    writeLocalCashPoint(STORE_A, "cp-counter");
+    const user = fastUser();
+    const { printingFake } = renderStore({ printing: PRINTING });
+    const counter = await headerOf("店內櫃台");
+    await user.click(
+      within(counter).getByRole("button", { name: "客戶代墊款 ▾" }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "客戶代墊款收回" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "客戶代墊款收回 · 店內櫃台",
+    });
+    await user.click(within(dialog).getByRole("combobox", { name: /客戶/u }));
+    await user.click(
+      await screen.findByRole("option", { name: "陳先生(客戶欠店 1,000)" }),
+    );
+    await user.type(
+      within(dialog).getByRole("textbox", { name: /金額/u }),
+      "1000",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "收回" }));
+    await waitFor(() => {
+      expect(printingFake?.created).toHaveLength(1);
+    });
+    expect(printingFake?.created[0]).toMatchObject({
+      documentType: "lottery-store-customer-collect",
+    });
+    expect(printedText()).toContain("客戶代墊款收回單");
+    expect(printedText()).toContain("客戶 → 抽屜");
   });
 });

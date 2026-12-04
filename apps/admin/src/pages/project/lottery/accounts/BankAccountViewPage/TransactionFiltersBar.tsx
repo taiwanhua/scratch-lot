@@ -25,19 +25,23 @@ export const TransactionFiltersBar = ({
   value,
   today,
   onChange,
+  types,
 }: {
   value: TransactionFilters;
   today: string | null;
   onChange: (next: TransactionFilters) => void;
+  /** 類型選項;不給 = 銀行交易類型(客戶代墊款帳戶詳情給自己的四種) */
+  types?: readonly { value: string; label: string }[];
 }) => {
   const t = useTranslations("admin.lotteryAccounts");
   const isMobile = useBreakpointDown("sm");
   const typeOptions: { value: string; label: string }[] = [
     { value: "", label: t("accountView.filters.all") },
-    ...BANK_TRANSACTION_TYPES.map((type) => ({
-      value: type,
-      label: t(`transactionTypes.${type}`),
-    })),
+    ...(types ??
+      BANK_TRANSACTION_TYPES.map((type) => ({
+        value: type,
+        label: t(`transactionTypes.${type}`),
+      }))),
   ];
 
   const renderFields = (

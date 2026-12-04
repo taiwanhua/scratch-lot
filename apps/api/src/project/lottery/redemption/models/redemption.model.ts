@@ -23,6 +23,13 @@ export class LotteryRedemptionShiftModel {
   /** 已送出交班結帳。 */
   @Field(() => Boolean)
   closed!: boolean;
+
+  /**
+   * 交班時填了兌獎合計(張數店;客戶回饋 2026-12、M-1):已交班後撤銷 / 補登不直接改那一班的應有,
+   * 只有補登後超過兌獎合計的部分記成事後更正。
+   */
+  @Field(() => Boolean)
+  redemptionTotalDeclared!: boolean;
 }
 
 /** 勾進的進貨單(已送兌)。 */

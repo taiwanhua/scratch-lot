@@ -340,6 +340,13 @@ input CreateLotteryCashPointInput {
   printerId: ID
 }
 
+input CreateLotteryCustomerAdvanceAccountInput {
+  name: String!
+  note: String
+  orgId: ID!
+  phone: String
+}
+
 input CreateLotteryDealerContactInput {
   birthday: DateTime
   email: String
@@ -641,6 +648,10 @@ input DeleteFormVersionDraftInput {
 }
 
 type DeleteLotteryBankAccountPayload {
+  id: ID!
+}
+
+type DeleteLotteryCustomerAdvanceAccountPayload {
   id: ID!
 }
 
@@ -1717,6 +1728,21 @@ type LotteryCheckoutCoveredShift {
   submissionId: ID!
 }
 
+type LotteryCheckoutDeclared {
+  computerRedemptions: Int!
+  computerSales: Int!
+  customerAdvances: [LotteryCheckoutDeclaredAdvance!]!
+  sportsBalance: Int!
+}
+
+type LotteryCheckoutDeclaredAdvance {
+  accountId: ID!
+  accountName: String!
+  amount: Int!
+  direction: String!
+  note: String
+}
+
 type LotteryCheckoutDenomination {
   count: Int!
   value: Int!
@@ -1732,6 +1758,8 @@ type LotteryCheckoutDetail {
   coveredFrom: DateTime
   coveredShifts: [LotteryCheckoutCoveredShift!]!
   coveredTo: DateTime
+  declared: LotteryCheckoutDeclared
+  declaredRedemptionTotal: Int
   denominations: [LotteryCheckoutDenomination!]!
   diffReason: String
   diffReasonNote: String
@@ -1810,6 +1838,7 @@ type LotteryCheckoutWizard {
   pendingImpacts: [LotteryCheckoutPendingImpact!]!
   redemptionTotal: Int!
   redemptions: [LotteryRedemption!]!
+  requiresRedemptionTotal: Boolean!
   reusableStocktake: LotteryCheckoutReusableStocktake
   serverNow: DateTime!
   shift: LotteryCheckoutShift!
@@ -1897,6 +1926,87 @@ type LotteryCountModePendingSkipBook {
 input LotteryCountSaleLineInput {
   count: Int!
   gameId: ID!
+}
+
+type LotteryCustomerAdvanceAccount {
+  abilities: LotteryCustomerAdvanceAccountAbilities!
+  balance: Int!
+  createdAt: DateTime!
+  hasTransactions: Boolean!
+  id: ID!
+  latest: LotteryCustomerAdvanceLatest
+  name: String!
+  note: String
+  org: LotteryAccountsRef!
+  phone: String
+  status: String!
+}
+
+type LotteryCustomerAdvanceAccountAbilities {
+  canDelete: Boolean!
+  canEdit: Boolean!
+  canReverse: Boolean!
+}
+
+type LotteryCustomerAdvanceAccountOption {
+  balance: Int!
+  id: ID!
+  name: String!
+}
+
+type LotteryCustomerAdvanceAccountPayload {
+  item: LotteryCustomerAdvanceAccount!
+}
+
+input LotteryCustomerAdvanceAccountsInput {
+  orgId: ID
+  status: String
+}
+
+type LotteryCustomerAdvanceAccountsPayload {
+  items: [LotteryCustomerAdvanceAccount!]!
+}
+
+type LotteryCustomerAdvanceLatest {
+  amount: Int!
+  isReversal: Boolean!
+  occurredAt: DateTime!
+  type: String!
+}
+
+type LotteryCustomerAdvanceTransaction {
+  amount: Int!
+  balanceAfter: Int!
+  canReverse: Boolean!
+  cashPointName: String
+  checkoutId: ID
+  createdByName: String!
+  effect: Int!
+  id: ID!
+  isPostClose: Boolean!
+  note: String
+  occurredAt: DateTime!
+  reversalOfId: ID
+  reversed: Boolean!
+  source: String!
+  type: String!
+}
+
+type LotteryCustomerAdvanceTransactionPayload {
+  item: LotteryCustomerAdvanceTransaction!
+}
+
+input LotteryCustomerAdvanceTransactionsInput {
+  accountId: ID!
+  from: DateTime
+  to: DateTime
+  type: String
+}
+
+type LotteryCustomerAdvanceTransactionsPayload {
+  decrease: Int!
+  increase: Int!
+  items: [LotteryCustomerAdvanceTransaction!]!
 }
 
 type LotteryDailyCloseOpenShift {
@@ -2681,6 +2791,19 @@ type LotteryOperationsCountModeChange {
   to: String!
 }
 
+type LotteryOperationsCustomerAdvanceType {
+  amount: Int!
+  count: Int!
+  reversalCount: Int!
+  type: String!
+}
+
+type LotteryOperationsCustomerAdvances {
+  customerOwes: Int!
+  storeOwes: Int!
+  types: [LotteryOperationsCustomerAdvanceType!]!
+}
+
 type LotteryOperationsGameSales {
   cost: Float
   gameCode: String!
@@ -2776,6 +2899,7 @@ type LotteryOperationsRedemption {
   inStore: LotteryReportQty!
   revoked: LotteryReportQty!
   sent: LotteryReportQty!
+  unregisteredAmount: Int!
   valid: LotteryReportQty!
 }
 
@@ -2804,6 +2928,17 @@ type LotteryOperationsSales {
   undo: LotteryReportQty!
 }
 
+type LotteryOperationsShiftDeclared {
+  advanceAmount: Int!
+  advanceCount: Int!
+  checkoutCount: Int!
+  computerRedemptions: Int!
+  computerSales: Int!
+  payableAmount: Int!
+  payableCount: Int!
+  sportsBalance: Int!
+}
+
 type LotteryOperationsSkipReason {
   count: Int!
   reason: String!
@@ -2812,6 +2947,7 @@ type LotteryOperationsSkipReason {
 type LotteryOperationsStore {
   bankAccounts: [LotteryOperationsBankAccount!]!
   cash: LotteryOperationsCash!
+  customerAdvances: LotteryOperationsCustomerAdvances!
   estimated: Boolean!
   inventory: LotteryOperationsInventory!
   notes: LotteryOperationsNotes!
@@ -2820,6 +2956,7 @@ type LotteryOperationsStore {
   period: LotteryReportStorePeriod!
   redemption: LotteryOperationsRedemption!
   sales: LotteryOperationsSales!
+  shiftDeclared: LotteryOperationsShiftDeclared!
   wholesale: LotteryOperationsWholesale!
 }
 
@@ -2925,6 +3062,13 @@ type LotteryPeriodCloses {
   items: [LotteryPeriodRow!]!
 }
 
+type LotteryPeriodCustomerAdvanceSnapshot {
+  accountId: ID!
+  balance: Int!
+  name: String!
+  orgId: ID!
+}
+
 type LotteryPeriodDrawerSnapshot {
   amount: Int
   cashPointId: ID!
@@ -2975,6 +3119,7 @@ type LotteryPeriodShiftSnapshot {
 
 type LotteryPeriodSnapshot {
   bankAccounts: [LotteryPeriodBankAccountSnapshot!]!
+  customerAdvances: [LotteryPeriodCustomerAdvanceSnapshot!]!
   stores: [LotteryPeriodStoreSnapshot!]!
 }
 
@@ -3232,6 +3377,7 @@ type LotteryRedemptionShift {
   id: ID!
   openedAt: DateTime!
   openedBy: LotteryAccountsRef!
+  redemptionTotalDeclared: Boolean!
 }
 
 input LotteryRedemptionsInput {
@@ -3399,6 +3545,7 @@ type LotteryRescanScanPayload {
 type LotterySetting {
   effective: LotterySettingValue!
   key: ID!
+  kind: String!
   options: [String!]!
   parent: LotterySettingValue
 }
@@ -3495,9 +3642,11 @@ type LotterySettlementSide {
 }
 
 type LotteryShiftCheckoutRow {
+  advanceNet: Float
   cashPointId: ID!
   cashPointName: String!
   checkoutId: ID!
+  computerNet: Float
   counted: Float!
   diffReason: String
   difference: Float!
@@ -3508,7 +3657,9 @@ type LotteryShiftCheckoutRow {
   orgId: ID!
   postClose: Float!
   postCloseEntries: [LotteryShiftPostCloseEntry!]!
+  redemptions: Float!
   skipReason: String
+  sportsBalance: Float
   status: String!
   stocktakeMode: String!
   submittedAt: DateTime!
@@ -3529,6 +3680,13 @@ input LotteryShiftCheckoutsReportInput {
   orgIds: [ID!]!
   periodKind: String!
   to: DateTime!
+}
+
+input LotteryShiftCustomerCashInput {
+  accountId: ID!
+  amount: Int!
+  note: String
+  shiftId: ID!
 }
 
 type LotteryShiftInfo {
@@ -4129,6 +4287,7 @@ type LotteryStoreMovePause {
 type LotteryStoreOpenShiftForm {
   canTakeFloat: Boolean!
   cashPoint: LotteryAccountsRef!
+  defaultFloat: Int!
   entries: [LotteryStoreEntryOption!]!
   handoverAmount: Int!
   plan: String!
@@ -4814,6 +4973,7 @@ type Mutation {
   clearScheduleAutoAssignments(input: ScheduleAutoRunRangeInput!): ClearScheduleAutoAssignmentsPayload!
   closeLotteryPeriod(input: CloseLotteryPeriodInput!): LotteryPeriodClose!
   closeLotteryStoreOpening(orgId: ID!): LotteryStoreOpeningPayload!
+  collectLotteryCustomerAdvance(input: LotteryShiftCustomerCashInput!): LotteryStoreShiftPayload!
   completeLotteryPurchaseReceiving(input: CompleteLotteryPurchaseReceivingInput!): CompleteLotteryPurchaseReceivingPayload!
   completeLotteryTransferReceiving(input: CompleteLotteryTransferReceivingInput!): CompleteLotteryTransferReceivingPayload!
   copySubmissionToDraft(input: CopySubmissionToDraftInput!): FormSubmissionPayload!
@@ -4829,6 +4989,7 @@ type Mutation {
   createFormVersionDraft(input: CreateFormVersionDraftInput!): FormVersionPayload!
   createLotteryBankAccount(input: CreateLotteryBankAccountInput!): LotteryBankAccountPayload!
   createLotteryCashPoint(input: CreateLotteryCashPointInput!): LotteryCashPointPayload!
+  createLotteryCustomerAdvanceAccount(input: CreateLotteryCustomerAdvanceAccountInput!): LotteryCustomerAdvanceAccountPayload!
   createLotteryDealer(input: CreateLotteryDealerInput!): LotteryDealerPayload!
   createLotteryDealerContact(input: CreateLotteryDealerContactInput!): LotteryDealerContactPayload!
   createLotteryFarmAssociation(input: CreateLotteryFarmAssociationInput!): LotteryFarmAssociationPayload!
@@ -4853,6 +5014,7 @@ type Mutation {
   deleteFormSubmission(input: DeleteFormSubmissionInput!): DeleteFormSubmissionPayload!
   deleteFormVersionDraft(input: DeleteFormVersionDraftInput!): FormPayload!
   deleteLotteryBankAccount(id: ID!): DeleteLotteryBankAccountPayload!
+  deleteLotteryCustomerAdvanceAccount(id: ID!): DeleteLotteryCustomerAdvanceAccountPayload!
   deleteLotteryFarmAssociation(input: DeleteLotteryFarmAssociationInput!): DeleteLotteryFarmAssociationPayload!
   deleteLotteryGame(input: DeleteLotteryGameInput!): DeleteLotteryGamePayload!
   deleteLotteryWholesaleCustomer(input: DeleteLotteryWholesaleCustomerInput!): DeleteLotteryWholesaleCustomerPayload!
@@ -4889,6 +5051,7 @@ type Mutation {
   notifyLotteryPurchaseWrongStore(input: ReceiveLotteryPurchaseBookInput!): Boolean!
   notifyLotteryTransferWrongStore(input: ReceiveLotteryTransferBookInput!): Boolean!
   openLotteryShift(input: OpenLotteryShiftInput!): LotteryStoreShiftPayload!
+  payLotteryCustomer(input: LotteryShiftCustomerCashInput!): LotteryStoreShiftPayload!
   printPrinterTestPage(input: PrintPrinterTestPageInput!): PrintJobPayload!
   provisionTenant(input: ProvisionTenantInput!): ProvisionTenantPayload!
   publishFormVersion(input: PublishFormVersionInput!): FormVersionPayload!
@@ -4923,6 +5086,7 @@ type Mutation {
   retireCurrentWorkflowVersion(input: WorkflowKeyInput!): WorkflowPayload!
   retryAdvanceInstance(input: RetryAdvanceInstanceInput!): WorkflowInstancePayload!
   reverseLotteryBankTransaction(input: ReverseLotteryBankTransactionInput!): LotteryBankTransactionPayload!
+  reverseLotteryCustomerAdvance(input: ReverseLotteryCustomerAdvanceInput!): LotteryCustomerAdvanceTransactionPayload!
   reverseLotterySettlement(input: ReverseLotterySettlementInput!): RecordLotterySettlementPayload!
   revokeFormFromTenant(input: RevokeFormFromTenantInput!): FormPayload!
   revokeLotteryRedemption(input: RevokeLotteryRedemptionInput!): LotteryRedemptionPayload!
@@ -4985,6 +5149,7 @@ type Mutation {
   updateFormSubmission(input: UpdateFormSubmissionInput!): FormSubmissionPayload!
   updateLotteryBankAccount(input: UpdateLotteryBankAccountInput!): LotteryBankAccountPayload!
   updateLotteryCashPoint(input: UpdateLotteryCashPointInput!): LotteryCashPointPayload!
+  updateLotteryCustomerAdvanceAccount(input: UpdateLotteryCustomerAdvanceAccountInput!): LotteryCustomerAdvanceAccountPayload!
   updateLotteryDealer(input: UpdateLotteryDealerInput!): LotteryDealerPayload!
   updateLotteryDealerContact(input: UpdateLotteryDealerContactInput!): LotteryDealerContactPayload!
   updateLotteryDealerSignin(input: UpdateLotteryDealerSigninInput!): LotteryDealerSigninPayload!
@@ -5695,6 +5860,10 @@ type Query {
   lotteryCheckoutWizard(shiftId: ID!): LotteryCheckoutWizard!
   lotteryCheckouts(input: LotteryCheckoutsInput!): LotteryCheckoutsPayload!
   lotteryCountModeChangeCheck(input: LotteryCountModeChangeCheckInput!): LotteryCountModeChangeCheck!
+  lotteryCustomerAdvanceAccount(id: ID!): LotteryCustomerAdvanceAccountPayload!
+  lotteryCustomerAdvanceAccountOptions(orgId: ID!): [LotteryCustomerAdvanceAccountOption!]!
+  lotteryCustomerAdvanceAccounts(input: LotteryCustomerAdvanceAccountsInput!): LotteryCustomerAdvanceAccountsPayload!
+  lotteryCustomerAdvanceTransactions(input: LotteryCustomerAdvanceTransactionsInput!): LotteryCustomerAdvanceTransactionsPayload!
   lotteryCustomerWholesales(customerId: ID!): [LotteryWholesale!]!
   lotteryDailyCloseStatus(orgId: ID!): LotteryDailyCloseStatus!
   lotteryDailyCloseWizard(orgId: ID!, submissionId: ID): LotteryDailyCloseWizard!
@@ -6086,6 +6255,11 @@ input RetryAdvanceInstanceInput {
 }
 
 input ReverseLotteryBankTransactionInput {
+  id: ID!
+  reason: String!
+}
+
+input ReverseLotteryCustomerAdvanceInput {
   id: ID!
   reason: String!
 }
@@ -7444,6 +7618,14 @@ input UpdateLotteryCashPointInput {
   order: Int
   positionKey: String
   printerId: ID
+}
+
+input UpdateLotteryCustomerAdvanceAccountInput {
+  id: ID!
+  name: String
+  note: String
+  phone: String
+  status: String
 }
 
 input UpdateLotteryDealerContactInput {

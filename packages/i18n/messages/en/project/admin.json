@@ -1126,7 +1126,9 @@
         "outstanding": "7 Outstanding",
         "notes": "8 Notes",
         "compare": "Branch comparison",
-        "profitEstimated": "2 Gross profit (estimated)"
+        "profitEstimated": "2 Gross profit (estimated)",
+        "customerAdvances": "6b Customer advances",
+        "shiftDeclared": "6a Handover declarations (computer lottery, sports lottery, customer advances)"
       },
       "descriptions": {
         "sales": "What sold in this period. Undone sales are negative and may be from earlier sales. Wholesale is not included; see 2b.",
@@ -1145,11 +1147,15 @@
         "notes": "Things to look at that are not amounts.",
         "compare": "Key figures of each branch side by side; the total matches the all-branches sheet.",
         "estimated": "This period has ticket numbers assigned by the system: game totals are exact; per-book sales, cost of sales, gross profit and ending stock cost are estimates. ",
-        "gamesCount": "Sold = scanned + marked manually + marked by count + stocktake backfill; sorted by game code. Margin = gross profit ÷ net sales."
+        "gamesCount": "Sold = scanned + marked manually + marked by count + stocktake backfill; sorted by game code. Margin = gross profit ÷ net sales.",
+        "customerAdvances": "Grouped by transaction time (advances and payables from shift checkout use the submit time); reversals are subtracted in the period they happen. Customer owes / store owes at period end are account balances at that moment, not period activity.",
+        "shiftDeclared": "Shift checkouts first submitted in the period ({count} with declarations), using the submission in effect at the period end (same basis as the 5a shift difference). Daily closes and older checkouts have no declarations."
       },
       "footnotes": {
         "cashMovement": "5b is not a full cash book: cash from sales is in 1 Sales and prize payouts in 3 Prize redemption. See the live cash book in Accounts for the expected drawer and vault amounts.",
-        "bank": "Each type is one row, reversals included. Ending balance = opening balance + all transactions up to the end, including other branches."
+        "bank": "Each type is one row, reversals included. Ending balance = opening balance + all transactions up to the end, including other branches.",
+        "customerAdvances": "Collections and payouts also appear in 5b cash movement; advance and payable cash is part of checkout expected cash and isn't listed separately in 5b.",
+        "shiftDeclared": "These amounts are already in each shift's expected cash and are not listed again in 5b; advances and payables are posted to customer accounts after approval, and 6b shows the account view — do not add the two."
       },
       "columns": {
         "item": "Item",
@@ -1195,7 +1201,8 @@
         "stocktake": "Backfilled sale",
         "refund": "Return refund (closed shift)",
         "cashCorrection": "Cash correction",
-        "other": "Other"
+        "other": "Other",
+        "customerAdvance": "Customer advance"
       },
       "bankTypes": {
         "deposit": "Deposit",
@@ -1221,7 +1228,9 @@
         "transfer_in": "Transfer income (cash)",
         "wholesale_in": "Wholesale income (cash)",
         "wholesale_out": "Wholesale expense (cash)",
-        "correction": "Cash correction"
+        "correction": "Cash correction",
+        "customer_advance_collect": "Customer advance collected",
+        "customer_payout": "Payout to customer"
       },
       "outstanding": {
         "purchaseToPay": "Purchase payment due",
@@ -1347,7 +1356,9 @@
         "receivedUnshipped": "Received but not shipped at end",
         "pendingAtEnd": "Wholesale pending at end",
         "pendingAtEndNote": "{books} books · {list}; locked by wholesale orders under review, still in ending stock",
-        "pendingAtEndNoteNoCost": "{books} books, wholesale amount {amount} · {list}; locked by wholesale orders under review, still in ending stock"
+        "pendingAtEndNoteNoCost": "{books} books, wholesale amount {amount} · {list}; locked by wholesale orders under review, still in ending stock",
+        "redemptionUnregistered": "Redemptions not registered one by one",
+        "redemptionUnregisteredNote": "Terminal redemptions total at checkout − registered by barcode"
       },
       "closing": {
         "closed": "Closed",
@@ -1371,6 +1382,23 @@
         "numbered": "Numbered",
         "count": "Quantity",
         "converting": "Converting"
+      },
+      "customerAdvances": {
+        "advance": "Advances (customer owes more)",
+        "collect": "Collected",
+        "payable": "Payables (store owes more)",
+        "payout": "Paid to customers",
+        "customerOwes": "Customers owe at period end",
+        "storeOwes": "Store owes at period end"
+      },
+      "shiftDeclared": {
+        "computerSales": "Computer lottery sales",
+        "computerRedemptions": "Computer lottery redemptions",
+        "computerNet": "Computer lottery net",
+        "sportsBalance": "Sports lottery cash balance",
+        "advance": "Advances (deducted)",
+        "payable": "Payable to customers (added back)",
+        "total": "Total effect on expected cash"
       }
     },
     "shiftCheckouts": {
@@ -1388,7 +1416,11 @@
         "reason": "Reason",
         "postClose": "Post-close corrections",
         "stocktake": "Stocktake",
-        "status": "Review"
+        "status": "Review",
+        "redemptions": "Redemptions",
+        "computerNet": "Computer lottery net",
+        "sportsBalance": "Sports lottery balance",
+        "advanceNet": "Customer advances net"
       },
       "status": {
         "pending": "Pending",
@@ -2575,7 +2607,8 @@
       "bankAccounts": "Bank accounts",
       "cash": "Cash ledger",
       "outstanding": "Outstanding",
-      "close": "Period close"
+      "close": "Period close",
+      "customerAdvances": "Customer advances"
     },
     "status": {
       "active": "Active",
@@ -2610,7 +2643,9 @@
       "wholesale_in": "Wholesale income",
       "refund": "Refund",
       "correction_increase": "Cash correction (+)",
-      "correction_decrease": "Cash correction (−)"
+      "correction_decrease": "Cash correction (−)",
+      "customer_advance_collect": "Customer advance collected",
+      "customer_payout": "Sports lottery payout to customer"
     },
     "places": {
       "drawer": "Drawer",
@@ -2896,7 +2931,8 @@
         "confirmLabel": "Type the month to confirm",
         "confirmHelper": "Type {month}",
         "cancel": "Cancel",
-        "submit": "Close"
+        "submit": "Close",
+        "customerAdvance": "Customer advance {name} (positive = customer owes)"
       },
       "documentKinds": {
         "sale_reversal": "Sale reversal",
@@ -2944,7 +2980,64 @@
       "PERIOD_OUT_OF_ORDER": "Close months in order; close the earlier month first",
       "PERIOD_SHIFTS_NOT_CLOSED": "Some cash register shifts of that month have not checked out",
       "PERIOD_PENDING_DOCUMENTS": "Some documents of that month are under review; handle them first",
-      "RENUMBER_REQUIRED": "A count store set to \"required\" was not renumbered before the month's last daily close; the period cannot be closed"
+      "RENUMBER_REQUIRED": "A count store set to \"required\" was not renumbered before the month's last daily close; the period cannot be closed",
+      "CUSTOMER_ADVANCE_ACCOUNT_DUPLICATE": "This store already has a customer account with this name",
+      "CUSTOMER_ADVANCE_ACCOUNT_HAS_TRANSACTIONS": "This customer account has transactions; deactivate it instead of deleting"
+    },
+    "customerAdvances": {
+      "new": "+ New customer account",
+      "listAria": "Customer advance accounts",
+      "empty": "No customer advance accounts yet",
+      "columns": {
+        "name": "Customer",
+        "org": "Branch",
+        "balance": "Balance",
+        "latest": "Latest"
+      },
+      "sides": {
+        "customer_owes": "Customer owes",
+        "store_owes": "Store owes"
+      },
+      "types": {
+        "advance": "Advance",
+        "collect": "Collected",
+        "payable": "Payable to customer",
+        "payout": "Paid to customer"
+      },
+      "sources": {
+        "checkout": "Shift checkout",
+        "board": "Board"
+      },
+      "reversal": "Reversal",
+      "createTitle": "New customer account",
+      "createHint": "An account belongs to one branch, which can't be changed later. Advances and payables are entered in shift checkout step ③; collections and payouts on the board's [Customer advance ▾].",
+      "createSuccess": "Customer account created",
+      "cancel": "Cancel",
+      "create": "Create",
+      "fields": {
+        "org": "Branch",
+        "name": "Customer name",
+        "phone": "Phone",
+        "note": "Note"
+      },
+      "view": {
+        "phone": "Phone {phone}",
+        "phoneNone": "No phone",
+        "periodIncrease": "Period increase (customer owes)",
+        "periodDecrease": "Period decrease",
+        "listAria": "Customer advance transactions",
+        "columns": {
+          "source": "Source",
+          "note": "Note",
+          "increase": "Increase",
+          "decrease": "Decrease",
+          "createdBy": "Recorded by"
+        },
+        "postClose": "After checkout",
+        "balanceHint": "A positive balance means the customer owes the store; negative means the store owes the customer. Only reversals can be made here; advances and payables come from shift checkout, collections and payouts from the board.",
+        "reverseHint": "Writes an opposite transaction and keeps the original. If the original moved cash (collect / payout), that cash entry is reversed too. If the shift has already checked out, it's recorded as a post-close correction for that shift.",
+        "deleteHint": "Accounts with transactions can only be deactivated"
+      }
     }
   },
   "lotteryPurchasing": {
@@ -3859,7 +3952,11 @@
     "WHOLESALE_UNRECEIVED": "The wholesale amount is not fully collected (see the settlement)",
     "WHOLESALE_OVERRECEIVED": "Over-collected; record a refund first (see the settlement)",
     "WHOLESALE_NOT_DRAFT": "Only drafts can be deleted; reject or void a submitted wholesale",
-    "WHOLESALE_BOOKS_IN_USE": "The wholesaled tickets have changed and the document cannot be voided"
+    "WHOLESALE_BOOKS_IN_USE": "The wholesaled tickets have changed and the document cannot be voided",
+    "CHECKOUT_REDEMPTION_TOTAL_REQUIRED": "Enter the redemptions total from the Taiwan Lottery terminal",
+    "CHECKOUT_REDEMPTION_TOTAL_BELOW_REGISTERED": "The redemptions total cannot be less than the redemptions registered by barcode",
+    "CHECKOUT_DECLARED_INVALID": "The amounts entered at handover are invalid (computer lottery: 0 or positive whole numbers; sports lottery: a whole number; each customer advance needs an account and a positive amount)",
+    "CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE": "A customer advance uses an account from another store or one that is inactive"
   },
   "lotteryStore": {
     "fieldErrors": {
@@ -3917,7 +4014,9 @@
       "redeem": "Redeem",
       "recentRedemptions": "Recent redemptions",
       "checkout": "Close shift",
-      "countSale": "Mark sold by count"
+      "countSale": "Mark sold by count",
+      "expectedCountHint": "At checkout the instant-game redemption total on the Taiwan Lottery terminal is what counts",
+      "customerCash": "Customer advance"
     },
     "card": {
       "title": "{code} {name}",
@@ -3947,6 +4046,7 @@
       "float": "Opening float",
       "floatFromVault": "Take float from the vault",
       "floatFromVaultHint": "Optional; records a withdrawal (opening float) when you open the shift",
+      "floatFromVaultDefaultHint": "Prefilled with the default opening float ({amount}); you can change it. Opening the shift also records a withdrawal (opening float)",
       "floatFirstNoWithdraw": "First shift: no withdraw permission, opening float 0.",
       "handoverSource": "From the previous shift's \"left for next shift\" ({name}, checked out {time}).",
       "notPunched": "You have not clocked in yet",
@@ -4023,12 +4123,14 @@
       "CASH_POINT_DISABLED": "This cash point is disabled",
       "ENTRY_NOT_AVAILABLE": "The entry is not this person's entry at this branch on that day",
       "OPENING_FLOAT_NOT_ALLOWED": "Only the first shift, with withdraw permission, can take a float from the vault",
-      "AMOUNT_EXCEEDS_DRAWER": "The deposit cannot exceed the drawer's expected cash",
+      "AMOUNT_EXCEEDS_DRAWER": "The deposit can't exceed the drawer's current expected cash. Computer lottery and sports lottery cash only counts after checkout; deposit after checkout.",
       "AMOUNT_EXCEEDS_VAULT": "The vault's expected cash is not enough; record the vault's actual cash with a cash correction first",
       "BANK_DEPOSIT_NO_ACCOUNT": "This store has no usable bank account. Set the account using organizations in Accounts first.",
       "BANK_ACCOUNT_NOT_USABLE": "This account cannot be used (inactive, or not used by this store).",
       "PERIOD_CLOSED": "The selected schedule entry is in a closed month and cannot be chosen.",
-      "UNEXPECTED": "Something went wrong. Please try again later."
+      "UNEXPECTED": "Something went wrong. Please try again later.",
+      "CUSTOMER_PAYOUT_EXCEEDS_PAYABLE": "The payout can't exceed what the store owes this customer",
+      "CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE": "This customer account belongs to another store or is inactive"
     },
     "sale": {
       "cancel": "Cancel",
@@ -4384,7 +4486,8 @@
         "REDEMPTION_SENT": "Sent; withdraw or return the purchase before revoking",
         "REDEMPTION_ALREADY_REVOKED": "This redemption has been revoked",
         "UNEXPECTED": "Something went wrong; try again later"
-      }
+      },
+      "closedDeclaredHint": "This shift is checked out and its redemptions follow the Taiwan Lottery terminal total entered at checkout: revoking does not change that shift's expected cash; only registered redemptions above that total count as a post-close correction."
     },
     "storeForms": {
       "branch": "Store",
@@ -4916,7 +5019,15 @@
         "total": "Redemptions total",
         "empty": "No redemptions in this shift yet",
         "hint": "Prizes over 5,000 go to the bank; a prize over the drawer's expected cash is blocked.",
-        "rowAria": "Redemption {ticket} {amount}"
+        "rowAria": "Redemption {ticket} {amount}",
+        "titleRegistered": "② Redemptions ({count} registered by barcode)",
+        "registeredTotal": "Registered by barcode, total",
+        "declaredLabel": "Redemptions total (instant-game redemption total on the Taiwan Lottery terminal)",
+        "declaredHelp": "At checkout the instant-game redemption total on the Taiwan Lottery terminal is what counts; include the {registered} registered above.",
+        "declaredInvalid": "Enter a whole number of 0 or more",
+        "declaredBelow": "Cannot be less than the {registered} registered by barcode",
+        "unregistered": "Not registered one by one",
+        "countHint": "Prizes over 5,000 go to the bank; registered redemptions were already taken out of the drawer during the shift."
       },
       "drawer": {
         "expectedTitle": "Expected cash",
@@ -4934,7 +5045,37 @@
         "pendingItem": "{form} #{serialNo} {amount}",
         "toggleAria": "Expand entries of {item}",
         "openEntry": "Open document",
-        "pendingNote": "Under review: {items}"
+        "pendingNote": "Under review: {items}",
+        "declared": {
+          "machinesTitle": "Entered at handover (lottery terminal, sports lottery terminal)",
+          "fields": {
+            "computerSales": "Computer lottery total sales",
+            "computerRedemptions": "Computer lottery total redemptions",
+            "sportsBalance": "Sports lottery cash balance"
+          },
+          "errors": {
+            "computerSales": "Enter 0 or a positive whole number",
+            "computerRedemptions": "Enter 0 or a positive whole number",
+            "sportsBalance": "Enter a whole number (can be negative)",
+            "amount": "Enter a positive whole number"
+          },
+          "sportsHint": "Blank counts as 0. The sports lottery cash balance can be negative (when a big win pays out more than came in).",
+          "advancesTitle": "Customer advances",
+          "rowAria": "Customer advance row {index}",
+          "account": "Customer account",
+          "noAccount": "This store has no active customer accounts yet; add one under Accounts › Customer advances",
+          "direction": "Direction",
+          "directions": {
+            "advance": "Advance",
+            "payable": "Payable to customer"
+          },
+          "amount": "Amount",
+          "note": "Note",
+          "remove": "Remove",
+          "add": "+ Add a row",
+          "advancesHint": "Advance = the store paid for the customer and the money is not in the drawer (deducted from expected); payable = the money is in the drawer but belongs to the customer (added back). Posted to the customer account after approval.",
+          "rowText": "{name} · {direction}"
+        }
       },
       "items": {
         "opening": "Opening float",
@@ -4951,7 +5092,13 @@
         "transfers": "Transfers (cash)",
         "wholesales": "Wholesale (cash)",
         "bank_deposits": "Bank deposits",
-        "bank_withdrawals": "Bank withdrawals"
+        "bank_withdrawals": "Bank withdrawals",
+        "unregistered_redemptions": "Redemptions not registered one by one",
+        "customer_collects": "Customer advances collected",
+        "customer_payouts": "Payouts to customers",
+        "computer_lottery": "Computer lottery (sales − redemptions)",
+        "sports_lottery": "Sports lottery cash balance",
+        "customer_advances": "Customer advances"
       },
       "itemCount": {
         "sales": "({count} tickets)",
@@ -5214,7 +5361,11 @@
         "expected": "Expected cash",
         "leftForNext": "Left for next shift",
         "handedSign": "Handed-over-by signature",
-        "successorSign": "Taken-over-by signature"
+        "successorSign": "Taken-over-by signature",
+        "redemptionTotal": "Redemptions total (terminal)",
+        "computerNet": "Computer lottery (net)",
+        "sportsBalance": "Sports lottery balance",
+        "advanceNet": "Customer advances"
       },
       "dailyClose": {
         "title": "Daily close slip",
@@ -5244,6 +5395,20 @@
         "ticketNos": "Nos: ",
         "ticketCount": " ({count} tickets)",
         "refund": "Refund"
+      },
+      "customerCollect": {
+        "title": "Customer advance collection",
+        "customer": "Customer",
+        "directionValue": "Customer → drawer",
+        "handlerSign": "Handler signature",
+        "customerSign": "Customer signature"
+      },
+      "customerPayout": {
+        "title": "Sports lottery payout to customer",
+        "customer": "Customer",
+        "directionValue": "Drawer → customer",
+        "handlerSign": "Handler signature",
+        "customerSign": "Customer signature"
       }
     },
     "recover": {
@@ -5445,6 +5610,26 @@
         "button": "Opening correction #{ticketNo}",
         "noPermission": "Ask the store manager to make an opening correction"
       }
+    },
+    "customerCash": {
+      "collectTitle": "Collect customer advance",
+      "payoutTitle": "Pay sports lottery winnings to customer",
+      "collectDialogTitle": "Collect customer advance · {name}",
+      "payoutDialogTitle": "Pay customer · {name}",
+      "collectSubmit": "Collect",
+      "payoutSubmit": "Pay",
+      "account": "Customer",
+      "accountOption": "{name} ({balance})",
+      "customerOwes": "Customer owes {amount}",
+      "storeOwes": "Store owes {amount}",
+      "settled": "Settled",
+      "collectNoAccount": "No active customer accounts for this store; add one under Accounts > Customer advances",
+      "payoutNoAccount": "No customer is currently owed money",
+      "collectHint": "The customer repays an advance in cash: the money goes into this drawer and the account balance goes down. A receipt prints automatically.",
+      "payoutHint": "Pay the customer cash from the drawer (sports lottery winnings the store owes). The amount can't exceed what the store owes this customer or the drawer's current expected cash; computer lottery and sports lottery cash only counts after checkout. Skip this if the terminal already paid out in the same shift. A receipt prints automatically.",
+      "collectSuccess": "Customer advance collected",
+      "payoutSuccess": "Customer paid",
+      "payoutExceedsDrawer": "The payout can't exceed the drawer's current expected cash; computer lottery and sports lottery cash only counts after checkout"
     }
   },
   "notifications": {
@@ -5494,11 +5679,14 @@
     "cancelConversion": "Cancel conversion",
     "converting": "Quantity → Numbered (converting, awaiting renumbering)",
     "parent": "Upper level: {value}",
+    "amount": "{amount}",
+    "amountZero": "Not prefilled (0)",
     "labels": {
       "count_mode": "Counting method",
       "renumber_required": "Renumbering for quantity-count stores",
       "renumber_reminder": "Renumbering reminder",
-      "transfer_grid_pick": "Pick tickets on the grid in transfers"
+      "transfer_grid_pick": "Pick tickets on the grid in transfers",
+      "opening_float": "Default opening float"
     },
     "options": {
       "count_mode": {
@@ -5542,7 +5730,8 @@
       "transfer_grid_pick": {
         "on": "Numbered stores can pick tickets on the grid in transfers. Quantity-count stores always scan or type ticket numbers.",
         "off": "Transfers pick tickets only by scanning or typing ticket numbers."
-      }
+      },
+      "opening_float": "Prefills \"Take float from the vault\" on the first shift; the person opening can change it. 0 = not prefilled. If it exceeds the vault, it is still prefilled and [Open shift] is blocked."
     },
     "source": {
       "own": "Customized here",
@@ -5558,7 +5747,8 @@
       "cancel": "Cancel",
       "save": "Save",
       "close": "Close",
-      "renumberToRemind": "Period close for this month will only warn; reports are marked as estimates with a note that renumbering was not done at month end. This change is recorded."
+      "renumberToRemind": "Period close for this month will only warn; reports are marked as estimates with a note that renumbering was not done at month end. This change is recorded.",
+      "amountInvalid": "Enter a whole amount of 0 or more"
     },
     "check": {
       "checking": "Checking…",

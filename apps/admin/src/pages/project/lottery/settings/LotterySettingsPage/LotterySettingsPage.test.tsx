@@ -38,6 +38,7 @@ describe("刮刮樂設定", () => {
         "renumber_required",
         "renumber_reminder",
         "transfer_grid_pick",
+        "opening_float",
       ].map((key) => rowOf(key)),
     );
     expect(
@@ -47,6 +48,7 @@ describe("刮刮樂設定", () => {
       "張數店補點編號",
       "補點編號提醒",
       "調貨單可點格子選張",
+      "開班預設零用金",
     ]);
     const [countMode, required] = rows;
     expect(within(countMode).getAllByText("編號盤點")).not.toHaveLength(0);

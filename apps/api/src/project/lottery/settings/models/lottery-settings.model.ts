@@ -28,7 +28,11 @@ export class LotterySettingModel {
   @Field(() => ID)
   key!: string;
 
-  /** 可選的值,依畫面上的順序 */
+  /** `option` 從選項選一個 / `amount` 填非負整數金額(`option` 是十進位數字字串,例開班預設零用金) */
+  @Field(() => String)
+  kind!: string;
+
+  /** 可選的值,依畫面上的順序;金額型為空 */
   @Field(() => [String])
   options!: string[];
 

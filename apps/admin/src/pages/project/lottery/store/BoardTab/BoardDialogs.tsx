@@ -9,6 +9,11 @@ import { logPrintFailure } from "@/lib/base/print-log";
 
 import { type CashMoveCommitted, CashMoveDialog } from "./CashMoveDialog";
 import type { BoardCashPoint } from "./CashPointSection";
+import {
+  type CustomerCashCommitted,
+  CustomerCashDialog,
+  type CustomerCashKind,
+} from "./CustomerCashDialog";
 import { LocalCashPointDialog } from "./LocalCashPointDialog";
 import { OpenShiftDialog, type OpeningFloatCommitted } from "./OpenShiftDialog";
 import { ShiftInfoDialog } from "./ShiftInfoDialog";
@@ -22,6 +27,12 @@ export type BoardDialog =
   | { kind: "info"; shiftId: string }
   | {
       kind: "deposit" | "withdraw";
+      shift: LotteryStoreShiftFieldsFragment;
+      cashPointName: string;
+    }
+  | {
+      kind: "customer";
+      customerKind: CustomerCashKind;
       shift: LotteryStoreShiftFieldsFragment;
       cashPointName: string;
     };
@@ -78,6 +89,36 @@ export const BoardDialogs = (props: BoardDialogsProps) => {
       logPrintFailure("print failed", { kind: done.kind, error });
     });
   };
+  const printCustomerCash = (
+    cashPointName: string,
+    done: CustomerCashCommitted,
+  ) => {
+    if (org === null) {
+      return;
+    }
+    const print = async () => {
+      const { cashLedgerUrl } = await fetchLinks();
+      await printReceiptAfterCommit(
+        done.kind === "collect"
+          ? "store-customer-collect"
+          : "store-customer-payout",
+        {
+          movementId: done.movementId,
+          branchId: org.id,
+          branchName: org.name,
+          cashPointName,
+          customerName: done.customerName,
+          amount: done.amount,
+          note: done.note,
+          defaultPrinterId: done.cashPointPrinterId,
+          url: cashLedgerUrl(done.movementId),
+        },
+      );
+    };
+    print().catch((error: unknown) => {
+      logPrintFailure("print failed", { kind: done.kind, error });
+    });
+  };
   const printOpeningFloat = (
     cashPointName: string,
     done: OpeningFloatCommitted,
@@ -96,6 +137,7 @@ export const BoardDialogs = (props: BoardDialogsProps) => {
       <BoardDialogBody
         {...props}
         onCashMoved={printCashMove}
+        onCustomerCash={printCustomerCash}
         onFloatTaken={printOpeningFloat}
       />
       {host}
@@ -104,6 +146,7 @@ export const BoardDialogs = (props: BoardDialogsProps) => {
 };
 
 const BoardDialogBody = ({
+  org,
   dialog,
   cashPoints,
   local,
@@ -112,9 +155,11 @@ const BoardDialogBody = ({
   onPickLocal,
   onConfirmSwitch,
   onCashMoved,
+  onCustomerCash,
   onFloatTaken,
 }: BoardDialogsProps & {
   onCashMoved: (cashPointName: string, done: CashMoveCommitted) => void;
+  onCustomerCash: (cashPointName: string, done: CustomerCashCommitted) => void;
   onFloatTaken: (cashPointName: string, done: OpeningFloatCommitted) => void;
 }): ReactNode => {
   switch (dialog?.kind) {
@@ -166,6 +211,20 @@ const BoardDialogBody = ({
           onClose={onClose}
           onCommitted={(done) => {
             onCashMoved(dialog.cashPointName, done);
+          }}
+        />
+      );
+    }
+    case "customer": {
+      return (
+        <CustomerCashDialog
+          kind={dialog.customerKind}
+          shift={dialog.shift}
+          orgId={org?.id ?? ""}
+          cashPointName={dialog.cashPointName}
+          onClose={onClose}
+          onCommitted={(done) => {
+            onCustomerCash(dialog.cashPointName, done);
           }}
         />
       );

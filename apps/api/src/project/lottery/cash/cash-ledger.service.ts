@@ -163,7 +163,12 @@ export class CashLedgerService {
   async reverseCashMovement(
     session: ClientSession | undefined,
     id: Types.ObjectId | string,
-    by: { operator: OperatorContext; note?: string | null },
+    by: {
+      operator: OperatorContext;
+      note?: string | null;
+      /** 給了 = 沖正記成那一班的事後更正(原流水那一班已送出交班;客戶代墊款沖正 C3)。 */
+      postCloseOf?: Types.ObjectId | null;
+    },
   ): Promise<CashMovementRecord> {
     const active = activeSessionOf(session);
     const original = await this.movements.findById(by.operator, id, {
@@ -197,7 +202,7 @@ export class CashLedgerService {
           cashPointId: original.cashPointId,
           shiftId: original.shiftId,
           attributedShiftId: original.attributedShiftId,
-          postCloseOf: original.postCloseOf ?? null,
+          postCloseOf: by.postCloseOf ?? original.postCloseOf ?? null,
           amount: original.amount,
           refType: original.refType,
           refId: original.refId,
