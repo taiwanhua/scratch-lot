@@ -27,6 +27,7 @@ fragment MySchedulePunchFields on MySchedulePunch {
   entryId
   orgId
   duplicate
+  hasPhoto
 }
 
 query MySchedule($input: MyScheduleInput) {
@@ -47,6 +48,7 @@ query MySchedule($input: MyScheduleInput) {
         ...MyScheduleEntryFields
       }
     }
+    punchPhotoOrgIds
     hasEntryToday
     openUnmatchedClockIn {
       ...MySchedulePunchFields

@@ -11,6 +11,7 @@ fragment ScheduleAttendancePunchFields on ScheduleAttendancePunch {
   entryId
   source
   duplicate
+  hasPhoto
 }
 
 fragment ScheduleAttendanceRowFields on ScheduleAttendanceRow {
@@ -119,6 +120,11 @@ query ScheduleAttendancePunchEntryOptions($punchId: ID!) {
   scheduleAttendancePunchEntryOptions(punchId: $punchId) {
     ...ScheduleAttendanceEntryOptionFields
   }
+}
+
+# 打卡照片的短效讀取網址(出勤紀錄上、下班時間旁的圖示;範圍同出勤紀錄,補打卡照片另要讀得到申請)
+query ScheduleAttendancePunchPhotoUrl($punchId: ID!) {
+  scheduleAttendancePunchPhotoUrl(punchId: $punchId)
 }
 
 # 改對應排班(reassign-punches):原因必填(VALIDATION_FAILED reasonKey / reasonNote);記 audit_log

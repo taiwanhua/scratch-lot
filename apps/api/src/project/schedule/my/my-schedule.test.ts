@@ -25,6 +25,7 @@ import { SCHEDULE_DEMANDS_COLLECTION } from "../../database/schedule/schedule-de
 import { ScheduleEntryLock } from "../../database/schedule/schedule-entry-lock.schema";
 import { SCHEDULE_ENTRIES_COLLECTION } from "../../database/schedule/schedule-entry.schema";
 import { SCHEDULE_PERIODS_COLLECTION } from "../../database/schedule/schedule-period.schema";
+import { SCHEDULE_SETTINGS_COLLECTION } from "../../database/schedule/schedule-setting.schema";
 import { SCHEDULE_TASK_ASSIGNMENTS_COLLECTION } from "../../database/schedule/schedule-task-assignment.schema";
 import { useFakeNow } from "../../test-support/test-clock";
 import { ScheduleEntryLookup } from "../integration/entry-lookup";
@@ -69,6 +70,7 @@ const MY_SCHEDULE = /* GraphQL */ `
       currentOrg { id name }
       entries { ${ENTRY_FIELDS} }
       punchCards { day entry { ${ENTRY_FIELDS} } }
+      punchPhotoOrgIds
       hasEntryToday
       openUnmatchedClockIn { id type entryId }
       incomplete { ${ENTRY_FIELDS} }
@@ -95,6 +97,7 @@ const PUNCH = /* GraphQL */ `
       entryId
       orgId
       duplicate
+      hasPhoto
     }
   }
 `;
@@ -121,6 +124,7 @@ interface MyScheduleRow {
   currentOrg: { id: string; name: string };
   entries: EntryRow[];
   punchCards: { day: string; entry: EntryRow }[];
+  punchPhotoOrgIds: string[];
   hasEntryToday: boolean;
   openUnmatchedClockIn: { id: string; type: string } | null;
   incomplete: EntryRow[];
@@ -142,6 +146,7 @@ interface PunchRow {
   entryId: string | null;
   orgId: string;
   duplicate: boolean;
+  hasPhoto: boolean;
 }
 
 const base = () => {
@@ -771,6 +776,121 @@ describe("我的班表與打卡(GraphQL 端點 + 真 MongoDB)", () => {
           meta,
         ),
       ).rejects.toThrow("missing permission schedule.my.punch");
+    });
+  });
+
+  describe("打卡照片(規則「打卡需上傳照片」;客戶回饋 2026-12 第 7 節)", () => {
+    const PHOTO = "punch-photos/0f8fad5b-d9cb-469f-a165-70867728950e.jpg";
+    const FORM_FILE = "form/0f8fad5b-d9cb-469f-a165-70867728950e.jpg";
+
+    async function requirePhoto(orgId: Types.ObjectId): Promise<void> {
+      await connection.collection(SCHEDULE_SETTINGS_COLLECTION).insertOne({
+        orgId,
+        tenantId: tenant,
+        key: "punchPhotoRequired",
+        enabled: true,
+        value: {},
+        level: null,
+        order: 16,
+        moduleKey: "schedule.settings",
+        ...base(),
+      });
+    }
+
+    afterEach(async () => {
+      await connection
+        .collection(SCHEDULE_SETTINGS_COLLECTION)
+        .deleteMany({ key: "punchPhotoRequired" });
+    });
+
+    it("去支援的店規則開著:我的班表回傳那家店;沒照片擋、不是打卡照片的路徑擋、有照片過且存下路徑", async () => {
+      await requirePhoto(banqiao);
+      const nov20 = await entry(wang, banqiao, "2026-11-20", "08:00", "14:00");
+      now("2026-11-20", "07:55");
+      const page = await mySchedule(wang);
+      expect(page.punchPhotoOrgIds).toEqual([String(banqiao)]);
+
+      expect(errorOf(await punch("in", nov20))).toMatchObject({
+        code: "VALIDATION_FAILED",
+        fields: ["photoPath"],
+        reason: "PUNCH_PHOTO_REQUIRED",
+      });
+      const invalid = await gql(wang, PUNCH, {
+        input: { type: "in", entryId: String(nov20), photoPath: FORM_FILE },
+      });
+      expect(errorOf(invalid)).toMatchObject({
+        code: "VALIDATION_FAILED",
+        fields: ["photoPath"],
+        reason: "PUNCH_PHOTO_INVALID",
+      });
+      const ok = await gql(wang, PUNCH, {
+        input: { type: "in", entryId: String(nov20), photoPath: PHOTO },
+      });
+      expect(ok.errors).toBeUndefined();
+      expect(ok.data?.punchMySchedule).toMatchObject({
+        orgId: String(banqiao),
+        hasPhoto: true,
+      });
+      const [stored] = await punchesOf(nov20);
+      expect(stored).toMatchObject({ photoPath: PHOTO });
+    });
+
+    it("規則關著(預設):不附照片照樣打;附了照片也存下", async () => {
+      now("2026-11-21", "09:00");
+      const page = await mySchedule(wang);
+      expect(page.punchPhotoOrgIds).toEqual([]);
+      const plain = await punched("in", null);
+      expect(plain.hasPhoto).toBe(false);
+      const withPhoto = await gql(wang, PUNCH, {
+        input: { type: "out", entryId: null, photoPath: PHOTO },
+      });
+      expect(withPhoto.errors).toBeUndefined();
+      expect(withPhoto.data?.punchMySchedule).toMatchObject({ hasPhoto: true });
+    });
+
+    it("沒有排班:當前組織規則開著 → 要照片", async () => {
+      await requirePhoto(xinyi);
+      now("2026-11-22", "09:00");
+      expect((await mySchedule(wang)).punchPhotoOrgIds).toEqual([
+        String(xinyi),
+      ]);
+      expect(errorOf(await punch("in", null))?.reason).toBe(
+        "PUNCH_PHOTO_REQUIRED",
+      );
+    });
+
+    it("開班視窗 [打卡](entry-lookup):去支援的店讀得到規則;沒照片擋、有照片過", async () => {
+      await requirePhoto(banqiao);
+      const nov23 = await entry(wang, banqiao, "2026-11-23", "08:00", "14:00");
+      now("2026-11-23", "07:58");
+      const lookup = api.app.get(ScheduleEntryLookup);
+      const operator = await operatorOf(wang);
+      expect(
+        await lookup.punchPhotoRequired(operator, {
+          tenantId: tenant,
+          orgId: banqiao,
+        }),
+      ).toBe(true);
+      expect(
+        await lookup.punchPhotoRequired(operator, {
+          tenantId: tenant,
+          orgId: xinyi,
+        }),
+      ).toBe(false);
+      const meta = { ip: null, userAgent: "pos" };
+      await expect(
+        lookup.punchStart(
+          operator,
+          { userId: wang.userId, entryId: nov23 },
+          meta,
+        ),
+      ).rejects.toThrow("this store requires a photo to punch");
+      const result = await lookup.punchStart(
+        operator,
+        { userId: wang.userId, entryId: nov23, photoPath: PHOTO },
+        meta,
+      );
+      expect(result).toMatchObject({ entryId: String(nov23), hasPhoto: true });
     });
   });
 });
