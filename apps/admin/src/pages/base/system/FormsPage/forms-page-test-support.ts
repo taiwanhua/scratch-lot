@@ -108,16 +108,32 @@ export const renderFormsPage = (
 };
 
 /**
+ * 等登入完、殼掛上(頂列 `<header>` 出現)。TEST-08「多段接力載入」的第一段:
+ * CI 慢 runner 上「載入中… → 殼 → 頁面 → 清單 → 詳情」擠在同一個 5 秒裡偶發逾時(PR #324 的 CI),
+ * 先單獨等這一段。頂列在桌機、平板、手機寬都有(側邊主選單與表單清單在平板寬會收起,不能拿來等)。
+ */
+export const findShell = (): Promise<HTMLElement> =>
+  screen.findByRole("banner");
+
+/** 等表單清單出現並回傳清單(先等殼,再等清單;只用在清單展開的寬度)。 */
+export const findFormsList = async (): Promise<HTMLElement> => {
+  await findShell();
+  return screen.findByRole("list", { name: "表單清單" });
+};
+
+/**
  * 等設計器載完草稿(元件面板出現)並回傳元件面板。
  *
  * 從 render 到元件面板是一長串接力:登入(Refresh → Me → MyPreferences)→ 殼 → 懶載入的頁面 → 表單清單 →
- * 選中第一筆、詳情掛上 → 版本查詢 → 設計器。依 TEST-08「多段接力載入」分段等,每一段各有 `findBy*` 的 5 秒,
+ * 選中第一筆、詳情掛上 → 版本查詢 → 設計器。依 TEST-08「多段接力載入」分三段等,每一段各有 `findBy*` 的 5 秒,
  * 不讓整串擠在同一個 5 秒裡(CI 慢 runner 上偶發逾時的就是這一串)。
  */
 export const findDesigner = async (): Promise<HTMLElement> => {
-  // 第一段:選中表單的詳情掛上(表單名稱是 h1;代表頁面已從懶載入出來、清單已查完)
+  // 第一段:登入完、殼掛上
+  await findShell();
+  // 第二段:選中表單的詳情掛上(表單名稱是 h1;代表頁面已從懶載入出來、清單已查完)
   await screen.findAllByRole("heading", { level: 1 });
-  // 第二段:草稿版本查完、設計器的元件面板出現
+  // 第三段:草稿版本查完、設計器的元件面板出現
   return screen.findByRole("region", { name: "元件" });
 };
 
