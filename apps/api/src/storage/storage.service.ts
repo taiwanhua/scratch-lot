@@ -6,13 +6,10 @@ import { assertOutsideTransaction } from "../database/transaction";
 import { storageError } from "./storage-error";
 import type { StorageConfig } from "./storage.config";
 import {
-  UPLOAD_PATH_PREFIXES,
-  UPLOAD_RULES,
-  UPLOAD_URL_TTL_MS,
-  UPLOAD_VISIBILITIES,
-  type UploadPurpose,
   type UploadVisibility,
   isOwnedUploadPath,
+  readUrlTtlOf,
+  uploadPurposeOf,
 } from "./upload-rules";
 
 /**
@@ -35,7 +32,8 @@ export function isReleaseObjectPath(path: string): boolean {
 
 /** `createUploadUrl` 的輸入(GraphQL 形狀見 models/upload-url.model.ts)。 */
 export interface CreateUploadInput {
-  purpose: UploadPurpose;
+  /** 上傳用途 key(底座 + 專案登記,`upload-rules.ts` 的 `UPLOAD_PURPOSES`)。 */
+  purpose: string;
   contentType: string;
   /** 檔案大小(bytes),由前端申報 — 真正的上限由簽名網址的 content-type 與 bucket 端把關。 */
   size: number;
@@ -72,13 +70,19 @@ export abstract class StorageService {
   }
 
   /**
-   * 簽一張上傳票:先依 `purpose` 的規則(`UPLOAD_RULES`:允許的檔型與大小上限,兩者都依用途)
-   * 驗檔型與大小(不合即 `UPLOAD_REJECTED`),再產 `<前綴>/<uuid>.<副檔名>`。
+   * 簽一張上傳票:先依 `purpose` 的登記(允許的檔型與大小上限,兩者都依用途;沒登記的用途也是)
+   * 驗檔型與大小(不合即 `UPLOAD_REJECTED`),再產 `<前綴>/<uuid>.<副檔名>`,效期依用途登記。
    * 路徑帶 uuid 而非組織 id — 簽票時資料可能還不存在(開通租戶的商標在租戶建立之前就上傳),
    * 歸屬改由 `isOwnedUploadPath` + 寫入端的權限把關。
    */
   async createUploadUrl(input: CreateUploadInput): Promise<UploadTicket> {
-    const rule = UPLOAD_RULES[input.purpose];
+    const rule = uploadPurposeOf(input.purpose);
+    if (rule === undefined) {
+      throw storageError(
+        "UPLOAD_REJECTED",
+        `Unknown upload purpose: ${input.purpose}`,
+      );
+    }
     const contentType = input.contentType.trim().toLowerCase();
     const extension = rule.extensions[contentType];
     if (extension === undefined) {
@@ -99,19 +103,19 @@ export abstract class StorageService {
         `File too large for ${input.purpose}: ${String(input.size)} bytes (max ${String(rule.maxBytes)})`,
       );
     }
-    const objectPath = `${UPLOAD_PATH_PREFIXES[input.purpose]}/${randomUUID()}.${extension}`;
-    const expiresAt = new Date(Date.now() + UPLOAD_URL_TTL_MS);
+    const objectPath = `${rule.pathPrefix}/${randomUUID()}.${extension}`;
+    const expiresAt = new Date(Date.now() + rule.uploadUrlTtlMs);
     const uploadUrl = await this.signUploadUrl({
       objectPath,
       contentType,
       expiresAt,
-      visibility: UPLOAD_VISIBILITIES[input.purpose],
+      visibility: rule.visibility,
     });
     return { uploadUrl, objectPath, expiresAt };
   }
 
   /**
-   * 把存在資料欄位裡的物件路徑換成短效讀取網址(TTL `GCS_SIGNED_URL_TTL`);
+   * 把存在資料欄位裡的物件路徑換成短效讀取網址(TTL 依用途登記,沒設用 `GCS_SIGNED_URL_TTL`);
    * 沒有路徑、或路徑不是本 API 簽出來的(舊資料 / 被塞進來的值)一律回 null,不外洩任意物件。
    * **呼叫端負責先驗「這個人看得到這筆資料嗎」**(ADR-0010:私有檔案的可取範圍 = 該筆資料的可查範圍)。
    */
@@ -128,7 +132,7 @@ export abstract class StorageService {
     }
     return this.signReadUrl(
       path,
-      new Date(Date.now() + this.config.signedUrlTtlMs),
+      new Date(Date.now() + (readUrlTtlOf(path) ?? this.config.signedUrlTtlMs)),
     );
   }
 
@@ -136,7 +140,7 @@ export abstract class StorageService {
    * 公開檔案的**穩定** URL(ADR-0010「公開:穩定公開 URL,供 CDN 快取、SEO、og:image」):
    * 不簽名、不過期,所以可以直接放進 `<img src>`。與 `readUrlOf` 同樣先驗路徑是不是本 API
    * 簽出來的;**呼叫端仍要先驗「這個人看得到這筆資料嗎」** —— 公開 bucket 的物件本來就人人可讀,
-   * 所以只有「公開用途」(`UPLOAD_VISIBILITIES` 為 `public`)的欄位才該走這裡。
+   * 所以只有「公開用途」(登記的 `visibility` 為 `public`)的欄位才該走這裡。
    */
   publicUrlOf(objectPath: string | null | undefined): string | null {
     const path = nonEmptyPath(objectPath);

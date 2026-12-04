@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
 
-import type { GraphQLClient, UploadPurpose } from "@repo/graphql";
+import type { GraphQLClient } from "@repo/graphql";
 
 /**
  * 設定驅動的示範模組三頁。**這一份是 module-scaffold 的前端藍本**
@@ -238,7 +238,8 @@ export interface DemoFormField<Detail, Values> {
 export interface DemoUpload<Detail> {
   /** 欄位名(= `<ns>.fields.<key>`,也是 `DemoUploadResults` 的鍵) */
   key: string;
-  purpose: UploadPurpose;
+  /** 上傳用途 key(`@/lib/base/upload-purpose` 的 `UploadPurpose`)。 */
+  purpose: string;
   accept: readonly string[];
   maxSize: number;
   /** i18n 的 `<ns>.form.<hintKey>` */

@@ -1,8 +1,9 @@
 import { useState } from "react";
 
-import { UploadPurpose, useCreateUploadUrlMutation } from "@repo/graphql";
+import { useCreateUploadUrlMutation } from "@repo/graphql";
 
 import { useSession } from "@/hooks/base/useSession";
+import { UploadPurpose } from "@/lib/base/upload-purpose";
 
 /**
  * 商標上傳(ADR-0010 的三步,編輯組織與開通租戶共用):

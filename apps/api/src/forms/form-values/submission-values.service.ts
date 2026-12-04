@@ -30,9 +30,9 @@ import {
   FieldOptionsService,
 } from "../../fields/field-options.service";
 import {
-  UPLOAD_RULES,
   UploadPurpose,
   isOwnedUploadPath,
+  uploadRuleOf,
 } from "../../storage/upload-rules";
 import { type FieldGate, fieldGateOf } from "../field-permission-gate";
 import type { FormOperatorFacts } from "../form-access.service";
@@ -404,7 +404,7 @@ export class SubmissionValuesService {
     final: StoredValues,
     issues: ValueIssue[],
   ): Promise<void> {
-    const rule = UPLOAD_RULES[UploadPurpose.FORM_ATTACHMENT];
+    const rule = uploadRuleOf(UploadPurpose.FORM_ATTACHMENT);
     const compareWith =
       input.mode === "complete" ? (input.previous ?? {}) : input.base;
     for (const field of input.fields) {

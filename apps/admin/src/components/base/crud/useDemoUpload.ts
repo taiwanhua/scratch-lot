@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { type UploadPurpose, useCreateUploadUrlMutation } from "@repo/graphql";
+import { useCreateUploadUrlMutation } from "@repo/graphql";
 
 import { useSession } from "@/hooks/base/useSession";
 
@@ -23,7 +23,7 @@ export const useDemoUpload = () => {
 
   const upload = async (
     file: File | null,
-    purpose: UploadPurpose,
+    purpose: string,
   ): Promise<DemoUploadedFile | null> => {
     if (file === null) {
       return null;

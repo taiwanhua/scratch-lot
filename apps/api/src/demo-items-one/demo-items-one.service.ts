@@ -15,9 +15,9 @@ import {
 } from "../permission/permission-resolver";
 import { StorageService } from "../storage/storage.service";
 import {
-  UPLOAD_RULES,
   UploadPurpose,
   isOwnedUploadPath,
+  uploadRuleOf,
 } from "../storage/upload-rules";
 import { DemoCategoryService } from "./demo-category.service";
 import {
@@ -513,7 +513,7 @@ function attachmentFieldsOf(
       ["attachment"],
     );
   }
-  const rule = UPLOAD_RULES[UploadPurpose.DEMO_ATTACHMENT];
+  const rule = uploadRuleOf(UploadPurpose.DEMO_ATTACHMENT);
   if (
     !Number.isInteger(input.size) ||
     input.size < 0 ||

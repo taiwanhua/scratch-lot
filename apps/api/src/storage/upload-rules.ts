@@ -1,67 +1,36 @@
 /**
- * 上傳規則(ADR-0010):可上傳的檔型、大小上限、物件路徑的長相、用途 → bucket 可見性。
- * 純常數與純函式,不依賴 Nest / GCS — resolver 的 input model 與 StorageService 共用同一份,
+ * 上傳規則(ADR-0010):可上傳的檔型、大小上限、物件路徑的長相、用途 → bucket 可見性、效期與誰能上傳。
+ * **STRUCT-12 api 的固定入口之一**:合成底座登記(`upload-purpose-registry.ts`)與專案登記
+ * (`project/upload-purposes.ts`);底座其他地方只 import 這一支,不直接讀專案來源。
+ * 純常數與純函式,不依賴 Nest / GCS —— resolver 的 input model 與 StorageService 共用同一份,
  * 也讓 orgs 票驗 `logoPath` 時 import 得到 `isOwnedUploadPath`。
  */
-
-/** 上傳用途:決定路徑前綴、bucket 可見性與所需權限。 */
-export enum UploadPurpose {
-  ORG_LOGO = "ORG_LOGO",
-  /** 示範模組1 的封面圖:**公開** bucket,回穩定公開 URL。 */
-  DEMO_COVER = "DEMO_COVER",
-  /** 示範模組1 的附件:**私有** bucket,看時現簽。 */
-  DEMO_ATTACHMENT = "DEMO_ATTACHMENT",
-  /** 表單提交的上傳欄(`type: "upload"`):**私有** bucket,讀取走簽名網址與欄位權限。 */
-  FORM_ATTACHMENT = "FORM_ATTACHMENT",
-}
+import { PROJECT_UPLOAD_PURPOSES } from "../project/upload-purposes";
+import {
+  BASE_UPLOAD_PURPOSES,
+  type ResolvedUploadPurpose,
+  composeUploadPurposes,
+} from "./upload-purpose-registry";
 
 /**
- * 檔案放哪一顆 bucket(ADR-0010「visibility 是用途的衍生屬性,不另給參數」):
- * `private` = `GCS_BUCKET_PRIVATE`(預設,讀取現簽短效網址);
- * `public` = `GCS_BUCKET_PUBLIC`(公開讀,回穩定 URL,供 CDN / og:image)。
+ * `UploadPurpose`:底座的上傳用途 key(GraphQL 的 `purpose` 是字串,專案可登記自己的用途);
+ * 底座的呼叫端寫 `UploadPurpose.ORG_LOGO`,不寫字串。
  */
-export type UploadVisibility = "private" | "public";
+export {
+  BaseUploadPurpose as UploadPurpose,
+  DOCUMENT_EXTENSIONS,
+  IMAGE_EXTENSIONS,
+  MAX_ATTACHMENT_UPLOAD_BYTES,
+  MAX_IMAGE_UPLOAD_BYTES,
+  UPLOAD_URL_TTL_MS,
+  type ResolvedUploadPurpose,
+  type UploadPurposeDefinition,
+  type UploadVisibility,
+} from "./upload-purpose-registry";
 
-export const UPLOAD_VISIBILITIES: Readonly<
-  Record<UploadPurpose, UploadVisibility>
-> = {
-  [UploadPurpose.ORG_LOGO]: "private",
-  [UploadPurpose.DEMO_COVER]: "public",
-  [UploadPurpose.DEMO_ATTACHMENT]: "private",
-  [UploadPurpose.FORM_ATTACHMENT]: "private",
-};
-
-/** 圖片類用途(商標、封面)的大小上限 2MB(ADR-0010)。 */
-export const MAX_IMAGE_UPLOAD_BYTES = 2 * 1024 * 1024;
-
-/** 附件類用途的大小上限 20MB(文件與壓縮檔本來就比圖片大)。 */
-export const MAX_ATTACHMENT_UPLOAD_BYTES = 20 * 1024 * 1024;
-
-/** 上傳網址效期 10 分鐘(ADR-0010);讀取網址效期另由 `GCS_SIGNED_URL_TTL` 決定。 */
-export const UPLOAD_URL_TTL_MS = 10 * 60 * 1000;
-
-/** 圖片檔型 → 副檔名(ADR-0010 的 PNG / JPG,加上 webp)。 */
-const IMAGE_EXTENSIONS: Readonly<Record<string, string>> = {
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/webp": "webp",
-};
-
-/**
- * 附件的文件檔型 → 副檔名(pdf / doc / docx / xls / xlsx / zip)。
- * `application/x-zip-compressed` 是 Windows 上的瀏覽器對 `.zip` 申報的 content type,
- * 與 `application/zip` 同一種檔,一起收(副檔名相同)。
- */
-const DOCUMENT_EXTENSIONS: Readonly<Record<string, string>> = {
-  "application/pdf": "pdf",
-  "application/msword": "doc",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
-    "docx",
-  "application/vnd.ms-excel": "xls",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
-  "application/zip": "zip",
-  "application/x-zip-compressed": "zip",
-};
+/** 底座 + 專案合成後的全部用途(key 重複、格式不對 → 載入即拋錯,api 起不來)。 */
+export const UPLOAD_PURPOSES: ReadonlyMap<string, ResolvedUploadPurpose> =
+  composeUploadPurposes(BASE_UPLOAD_PURPOSES, PROJECT_UPLOAD_PURPOSES);
 
 /** 一個用途的上傳規則:允許的檔型與大小上限(兩者都是**依用途**,不是全站一套)。 */
 export interface UploadRule {
@@ -71,42 +40,30 @@ export interface UploadRule {
   maxBytes: number;
 }
 
-/**
- * 用途 → 上傳規則(依用途分開;在那之前全站共用一份圖片白名單 + 2MB)。
- * 圖片類(`ORG_LOGO` / `DEMO_COVER`)維持 png / jpg / webp 與 2MB;
- * `DEMO_ATTACHMENT` 是「附件」,除了圖片再收 pdf / doc / docx / xls / xlsx / zip,上限 20MB。
- */
-export const UPLOAD_RULES: Readonly<Record<UploadPurpose, UploadRule>> = {
-  [UploadPurpose.ORG_LOGO]: {
-    extensions: IMAGE_EXTENSIONS,
-    maxBytes: MAX_IMAGE_UPLOAD_BYTES,
-  },
-  [UploadPurpose.DEMO_COVER]: {
-    extensions: IMAGE_EXTENSIONS,
-    maxBytes: MAX_IMAGE_UPLOAD_BYTES,
-  },
-  [UploadPurpose.DEMO_ATTACHMENT]: {
-    extensions: { ...IMAGE_EXTENSIONS, ...DOCUMENT_EXTENSIONS },
-    maxBytes: MAX_ATTACHMENT_UPLOAD_BYTES,
-  },
-  // 表單的上傳欄與示範模組的附件同一套檔型與上限
-  [UploadPurpose.FORM_ATTACHMENT]: {
-    extensions: { ...IMAGE_EXTENSIONS, ...DOCUMENT_EXTENSIONS },
-    maxBytes: MAX_ATTACHMENT_UPLOAD_BYTES,
-  },
-};
+/** 查一個用途;沒登記回 undefined(`createUploadUrl` 回 `UPLOAD_REJECTED`)。 */
+export function uploadPurposeOf(
+  purpose: string,
+): ResolvedUploadPurpose | undefined {
+  return UPLOAD_PURPOSES.get(purpose);
+}
 
-/**
- * 用途 → 物件路徑前綴(bucket 由 `UPLOAD_VISIBILITIES` 決定,路徑不含 bucket)。
- * 示範模組的封面與附件共用 `demo` 前綴:兩者落在不同的 bucket,
- * 把別種用途的路徑塞進另一個欄位只會指到不存在的物件(不會外洩)。
- */
-export const UPLOAD_PATH_PREFIXES: Readonly<Record<UploadPurpose, string>> = {
-  [UploadPurpose.ORG_LOGO]: "org-logos",
-  [UploadPurpose.DEMO_COVER]: "demo",
-  [UploadPurpose.DEMO_ATTACHMENT]: "demo",
-  [UploadPurpose.FORM_ATTACHMENT]: "form",
-};
+/** 已登記用途的上傳規則(底座程式查自己的用途用;沒登記即拋錯 —— 那是程式寫錯,不是使用者輸入)。 */
+export function uploadRuleOf(purpose: string): UploadRule {
+  const resolved = UPLOAD_PURPOSES.get(purpose);
+  if (resolved === undefined) {
+    throw new Error(`上傳用途沒有登記:${purpose}`);
+  }
+  return { extensions: resolved.extensions, maxBytes: resolved.maxBytes };
+}
+
+/** 用途 → 上傳規則(檔型與大小上限)。 */
+export const UPLOAD_RULES: Readonly<Record<string, UploadRule>> =
+  Object.fromEntries(
+    [...UPLOAD_PURPOSES.values()].map((purpose) => [
+      purpose.key,
+      { extensions: purpose.extensions, maxBytes: purpose.maxBytes },
+    ]),
+  );
 
 const UUID_PATTERN =
   "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -117,13 +74,12 @@ const UUID_PATTERN =
  */
 function extensionsByPrefix(): Map<string, Set<string>> {
   const byPrefix = new Map<string, Set<string>>();
-  for (const purpose of Object.values(UploadPurpose)) {
-    const prefix = UPLOAD_PATH_PREFIXES[purpose];
-    const extensions = byPrefix.get(prefix) ?? new Set<string>();
-    for (const extension of Object.values(UPLOAD_RULES[purpose].extensions)) {
+  for (const purpose of UPLOAD_PURPOSES.values()) {
+    const extensions = byPrefix.get(purpose.pathPrefix) ?? new Set<string>();
+    for (const extension of Object.values(purpose.extensions)) {
       extensions.add(extension);
     }
-    byPrefix.set(prefix, extensions);
+    byPrefix.set(purpose.pathPrefix, extensions);
   }
   return byPrefix;
 }
@@ -145,4 +101,33 @@ const OWNED_UPLOAD_PATH = new RegExp(
  */
 export function isOwnedUploadPath(path: string): boolean {
   return OWNED_UPLOAD_PATH.test(path);
+}
+
+/**
+ * 這個路徑是不是某個用途簽出來的(前綴 + uuid + **該用途**允許的副檔名)。
+ * 比 `isOwnedUploadPath` 嚴:專案欄位只收自己用途的檔時用(如某個欄位只收 `SITE_PHOTO` 的路徑)。
+ */
+export function isUploadPathOf(purpose: string, path: string): boolean {
+  const resolved = UPLOAD_PURPOSES.get(purpose);
+  if (resolved === undefined) {
+    return false;
+  }
+  const extensions = [...new Set(Object.values(resolved.extensions))];
+  return new RegExp(
+    String.raw`^${resolved.pathPrefix}/${UUID_PATTERN}\.(${extensions.join("|")})$`,
+  ).test(path);
+}
+
+/** 路徑前綴 → 讀取網址效期(ms;沒設的用途不列,用 `GCS_SIGNED_URL_TTL`)。合成時已驗共用前綴一致。 */
+const READ_TTL_BY_PREFIX: ReadonlyMap<string, number> = new Map(
+  [...UPLOAD_PURPOSES.values()].flatMap((purpose) =>
+    purpose.readUrlTtlMs === undefined
+      ? []
+      : [[purpose.pathPrefix, purpose.readUrlTtlMs] as const],
+  ),
+);
+
+/** 這個路徑的讀取網址效期(用途有登記才回;沒有 = 用 `GCS_SIGNED_URL_TTL`)。 */
+export function readUrlTtlOf(path: string): number | undefined {
+  return READ_TTL_BY_PREFIX.get(path.slice(0, path.indexOf("/")));
 }
