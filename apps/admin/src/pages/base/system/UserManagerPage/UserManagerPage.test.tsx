@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@jest/globals";
+import { beforeAll, describe, expect, it } from "@jest/globals";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { heightChainOf } from "@/test/height-chain";
@@ -9,16 +9,21 @@ import {
 } from "./user-manager-permissions";
 import {
   ALL_PERMISSIONS,
+  findListedUser,
   orgCheckboxOf,
   renderPage,
   rowOf,
+  warmUpUserManagerPage,
 } from "./user-manager-test-support";
+
+// 殼與頁面第一次渲染的暖機不算進第一個測試(TEST-08)
+beforeAll(warmUpUserManagerPage);
 
 describe("使用者管理頁(/system/user-manager)", () => {
   it("左樹選組織後清單收斂到該組織子樹,分頁換頁重查", async () => {
     const { user: actor, fake } = renderPage();
 
-    expect(await screen.findByText("何家華")).toBeInTheDocument();
+    expect(await findListedUser("何家華")).toBeInTheDocument();
     expect(screen.getByText("共 12 筆,每頁 10 筆")).toBeInTheDocument();
 
     await actor.click(screen.getByRole("button", { name: "前往第 2 頁" }));
@@ -41,7 +46,7 @@ describe("使用者管理頁(/system/user-manager)", () => {
   it("初始狀態:預設選中樹根,送出的 orgId 一律不是 null", async () => {
     const { fake } = renderPage();
 
-    await screen.findByText("何家華");
+    await findListedUser("何家華");
     // 第一次查詢就帶樹根,而且從頭到尾沒有一次 orgId 是 null
     expect(fake.inputs.users[0]?.orgId).toBe("org-tenant");
     expect(fake.inputs.users.every((input) => input.orgId !== null)).toBe(true);
@@ -54,7 +59,7 @@ describe("使用者管理頁(/system/user-manager)", () => {
       ),
     });
 
-    await screen.findByText("何家華");
+    await findListedUser("何家華");
     expect(fake.inputs.users[0]?.orgId).toBeUndefined();
   });
 
@@ -69,7 +74,7 @@ describe("使用者管理頁(/system/user-manager)", () => {
   it("擁有者的停用動作 disabled 並提示,其他人正常", async () => {
     const { user: actor } = renderPage();
 
-    await screen.findByText("何家華");
+    await findListedUser("何家華");
     // 擁有者由 `org(樹根)` 的 ownerUserId 決定,那是第二個查詢,可能比清單晚回來
     await waitFor(() => {
       expect(
@@ -101,7 +106,7 @@ describe("使用者管理頁(/system/user-manager)", () => {
   it("擁有者的所屬組織照常可開:租戶頂層鎖住不可取消,加入其他組織送得出去", async () => {
     const { user: actor, fake } = renderPage();
 
-    await screen.findByText("何家華");
+    await findListedUser("何家華");
     // 擁有者由 `org(樹根)` 的 ownerUserId 決定,那是第二個查詢,可能比清單晚回來
     await waitFor(() => {
       expect(
@@ -153,7 +158,7 @@ describe("使用者管理頁(/system/user-manager)", () => {
     const meOrgs = [{ id: "org-tenant", name: "租戶 A" }];
     const { user: actor, fake } = renderPage({ meOrgs });
 
-    await screen.findByText("何家華");
+    await findListedUser("何家華");
     // 操作者是清單上的「小華」(`me.id` 同為 user-1)
     await actor.click(
       within(rowOf("小華")).getByRole("button", { name: "所屬組織" }),
@@ -178,7 +183,7 @@ describe("使用者管理頁(/system/user-manager)", () => {
   it("非擁有者的所屬組織彈窗沒有鎖住的節點", async () => {
     const { user: actor } = renderPage();
 
-    await screen.findByText("王小明");
+    await findListedUser("王小明");
     await actor.click(
       within(rowOf("王小明")).getByRole("button", { name: "所屬組織" }),
     );
@@ -194,7 +199,7 @@ describe("使用者管理頁(/system/user-manager)", () => {
   it("新增使用者:選「直接設定初始密碼」才出現密碼欄,送出帶啟用方式與所屬組織", async () => {
     const { user: actor, fake } = renderPage();
 
-    await screen.findByText("何家華");
+    await findListedUser("何家華");
     await actor.click(screen.getByText("內容組"));
     await actor.click(screen.getByRole("button", { name: "新增使用者" }));
 
@@ -225,7 +230,7 @@ describe("使用者管理頁(/system/user-manager)", () => {
   it("身分證欄依欄位級權限出現:有 show-national-id 才在編輯彈窗看得到", async () => {
     const { user: actor } = renderPage();
 
-    await screen.findByText("王小明");
+    await findListedUser("王小明");
     await actor.click(
       within(rowOf("王小明")).getByRole("button", { name: "編輯" }),
     );
@@ -242,7 +247,7 @@ describe("使用者管理頁(/system/user-manager)", () => {
   it("性別欄比照其他欄位有看得見的標籤,選項選得動", async () => {
     const { user: actor } = renderPage();
 
-    await screen.findByText("王小明");
+    await findListedUser("王小明");
     await actor.click(
       within(rowOf("王小明")).getByRole("button", { name: "編輯" }),
     );
@@ -267,7 +272,7 @@ describe("使用者管理頁(/system/user-manager)", () => {
       ),
     });
 
-    await screen.findByText("王小明");
+    await findListedUser("王小明");
     await actor.click(
       within(rowOf("王小明")).getByRole("button", { name: "編輯" }),
     );
@@ -339,7 +344,7 @@ describe("使用者管理頁(/system/user-manager)", () => {
       world: { failures: { SetUserEnabled: "OWNER_PROTECTED" } },
     });
 
-    await screen.findByText("王小明");
+    await findListedUser("王小明");
     await actor.click(
       within(rowOf("王小明")).getByRole("button", { name: "停用" }),
     );
@@ -366,7 +371,7 @@ describe("使用者管理頁(/system/user-manager)", () => {
       ),
     });
 
-    await screen.findByText("何家華");
+    await findListedUser("何家華");
     expect(
       screen.queryByRole("button", { name: "新增使用者" }),
     ).not.toBeInTheDocument();
@@ -379,7 +384,7 @@ describe("使用者管理頁(/system/user-manager)", () => {
    */
   it("左樹與右清單各自一層捲動,中間每一層都 min-height: 0", async () => {
     renderPage();
-    await screen.findByText("何家華");
+    await findListedUser("何家華");
 
     const treeChain = heightChainOf(screen.getByRole("tree", { name: "組織" }));
     const tableChain = heightChainOf(

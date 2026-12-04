@@ -1,14 +1,21 @@
-import { describe, expect, it } from "@jest/globals";
+import { beforeAll, describe, expect, it } from "@jest/globals";
 import { screen, waitFor } from "@testing-library/react";
 
 import { currentSearch, urlJson } from "@/test/url-reload";
 
-import { renderPage } from "./user-manager-test-support";
+import {
+  findListedUser,
+  renderPage,
+  warmUpUserManagerPage,
+} from "./user-manager-test-support";
+
+// 殼與頁面第一次渲染的暖機不算進第一個測試(TEST-08)
+beforeAll(warmUpUserManagerPage);
 
 describe("使用者管理:清單條件存在網址(REACT-14)", () => {
   it("組織、搜尋、頁碼寫進 `?list=`;重新整理後條件還在", async () => {
     const first = renderPage();
-    expect(await screen.findByText("何家華")).toBeInTheDocument();
+    expect(await findListedUser("何家華")).toBeInTheDocument();
 
     await first.user.click(screen.getByRole("button", { name: "前往第 2 頁" }));
     await waitFor(() => {

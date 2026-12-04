@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "@jest/globals";
+import { beforeAll, beforeEach, describe, expect, it } from "@jest/globals";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { routeTabsStorageKey } from "@/lib/base/route-tabs";
@@ -9,8 +9,10 @@ import { urlParam } from "@/test/url-reload";
 import { USER_MANAGER_PERMISSIONS } from "./user-manager-permissions";
 import {
   ALL_PERMISSIONS,
+  findListedUser,
   renderPage,
   rowOf,
+  warmUpUserManagerPage,
 } from "./user-manager-test-support";
 
 /**
@@ -23,6 +25,9 @@ const USER_MANAGER = "/system/user-manager";
 beforeEach(() => {
   sessionStorage.clear();
 });
+
+// 殼與頁面第一次渲染的暖機不算進第一個測試(TEST-08)
+beforeAll(warmUpUserManagerPage);
 
 describe("使用者管理:編輯彈窗存在網址 `?edit=<id>`", () => {
   it("帶 `?edit=<id>` 進入 → 以 id 讀那一筆最新資料,打開編輯彈窗", async () => {
@@ -66,7 +71,7 @@ describe("使用者管理:編輯彈窗存在網址 `?edit=<id>`", () => {
 
   it("從列表按「編輯」→ 網址寫入 `?edit=<id>`;取消或存完關閉 → 清掉", async () => {
     const { user: actor, fake } = renderPage();
-    await screen.findByText("王小明");
+    await findListedUser("王小明");
 
     await actor.click(
       within(rowOf("王小明")).getByRole("button", { name: "編輯" }),
