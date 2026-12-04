@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import { Schema, Types } from "mongoose";
 
+import { BASE_TENANT_PURGE_REGISTRATIONS } from "./base/tenant-purge";
 import { TENANT_PURGE } from "./database.module";
 import {
   type TenantPurgeModel,
@@ -142,7 +143,7 @@ describe("清空租戶的刪除登記:規則", () => {
     ).toEqual([expect.stringContaining("dedicated 只給")]);
   });
 
-  it("files:欄位要存在、只能宣告在會刪的表;正式登記只在會存上傳路徑的表宣告", () => {
+  it("files:欄位要存在、只能宣告在會刪的表;底座的正式登記只在會存上傳路徑的表宣告", () => {
     expect(
       problemsOf(
         [OWNED_TABLE, model("logs", { note: String })],
@@ -168,10 +169,19 @@ describe("清空租戶的刪除登記:規則", () => {
         expect.stringContaining("logs:files 只能宣告在會刪的表"),
       ]),
     );
+    // 只核對底座的登記:專案表能宣告 files(專案登記也走同一個欄位),由專案自己的測試核對
+    const baseCollections = new Set(
+      BASE_TENANT_PURGE_REGISTRATIONS.map(
+        (registration) => registration.collection,
+      ),
+    );
     const plan = resolveTenantPurgePlan(TENANT_PURGE);
     expect(
       plan.steps
-        .filter((step) => step.files.length > 0)
+        .filter(
+          (step) =>
+            baseCollections.has(step.collection) && step.files.length > 0,
+        )
         .map((step) => step.collection)
         .toSorted((left, right) => left.localeCompare(right, "zh-Hant")),
     ).toEqual(["demo_items_one", "form_submissions"]);
