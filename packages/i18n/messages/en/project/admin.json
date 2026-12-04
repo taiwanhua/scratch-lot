@@ -3116,13 +3116,13 @@
       "fields": {
         "org": "Branch",
         "occurredAt": "Date",
-        "photo": "Photo",
+        "photo": "Winning ticket photo (required)",
         "prizeAmount": "Prize",
-        "incomeTax": "Income tax",
-        "stampTax": "Stamp tax",
+        "incomeTax": "Income tax (20%)",
+        "stampTax": "Stamp tax (0.4%)",
         "payoutAmount": "Paid to customer",
-        "ticketCode": "Ticket code",
-        "debitAccount": "Debit account",
+        "ticketCode": "Ticket code (scan or type)",
+        "debitAccount": "Debit bank account (optional)",
         "note": "Note",
         "claimedAt": "Claim date",
         "claimAmount": "Amount received",
@@ -3138,14 +3138,14 @@
       "taxHint": "Taxed only above {threshold}: income tax 20%, stamp tax 0.4%, each rounded to the dollar. Editable.",
       "ticketCodeHint": "Optional. Scan the back code. A ticket can be redeemed only once",
       "noDebit": "No debit",
-      "debitHint": "Records an expense on this account (amount = paid to customer)",
+      "debitHint": "No debit account = cash brought separately, not recorded. Choosing one records an unclaimed bank prize expense (reversed together). Closed months cannot be chosen.",
       "recordTitle": "Register unclaimed bank prize",
       "record": "Register",
       "cancel": "Cancel",
-      "claimTitle": "Claimed",
-      "claimSubmit": "Mark claimed",
+      "claimTitle": "Claimed · {ticket}",
+      "claimSubmit": "Claimed",
       "claimSuccess": "Marked as claimed",
-      "claimHint": "Records redemption income on the account. Reverse that transaction to undo.",
+      "claimHint": "Records redemption income and marks this prize claimed; reversing that income returns it to unclaimed.",
       "reverseTitle": "Reverse unclaimed bank prize",
       "reverseSubmit": "Reverse",
       "reverseTarget": "{ticket}, paid {amount}",
@@ -3166,7 +3166,8 @@
         "createdBy": "Registered",
         "createdByValue": "{name} on {date}",
         "unclaimHint": "To undo the claim, reverse its redemption income on the bank account."
-      }
+      },
+      "noDebitCell": "— (cash brought separately)"
     }
   },
   "lotteryPurchasing": {

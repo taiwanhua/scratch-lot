@@ -130,7 +130,9 @@ export const ClaimUnredeemedPrizeDialog = ({
       fullWidth
       maxWidth="xs"
       fullScreen={isMobile}
-      title={t("unredeemedPrizes.claimTitle")}
+      title={t("unredeemedPrizes.claimTitle", {
+        ticket: prize.ticketLabel ?? "—",
+      })}
       actions={
         <>
           <Button variant="text" onClick={onClose}>

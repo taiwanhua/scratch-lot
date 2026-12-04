@@ -3116,13 +3116,13 @@
       "fields": {
         "org": "分店",
         "occurredAt": "日期",
-        "photo": "照片",
+        "photo": "中獎刮刮樂照片(必填)",
         "prizeAmount": "中獎金額",
-        "incomeTax": "所得稅",
-        "stampTax": "印花稅",
+        "incomeTax": "所得稅(20%)",
+        "stampTax": "印花稅(0.4%)",
         "payoutAmount": "給客戶金額",
-        "ticketCode": "刮刮樂編號",
-        "debitAccount": "扣款帳戶",
+        "ticketCode": "刮刮樂編號(刷條碼或手輸)",
+        "debitAccount": "從銀行帳戶扣款(選填)",
         "note": "備註",
         "claimedAt": "領獎日期",
         "claimAmount": "入帳金額",
@@ -3138,14 +3138,14 @@
       "taxHint": "超過 {threshold} 才扣稅:所得稅 20%、印花稅 0.4%,各自四捨五入到元;改了中獎金額會重算,也可以手動改。",
       "ticketCodeHint": "選填;刷背面編號。同一張只能兌一次(店面兌獎與銀未兌共用)",
       "noDebit": "不扣款",
-      "debitHint": "選了就從這個帳戶記一筆「銀未兌」支出(金額 = 給客戶金額)",
+      "debitHint": "沒選扣款帳戶 = 現金另外運來,不記帳。選了會同時記一筆銀行支出「銀未兌」(金額 = 給客戶金額;沖正時兩邊一起反向)。日期不能選已關帳的月份。",
       "recordTitle": "登記銀未兌",
       "record": "登記",
       "cancel": "取消",
-      "claimTitle": "已領獎",
-      "claimSubmit": "確認已領獎",
+      "claimTitle": "已領獎 · {ticket}",
+      "claimSubmit": "已領獎",
       "claimSuccess": "已記為已領獎",
-      "claimHint": "會在入帳帳戶記一筆「兌獎入帳」。要改回未領獎,到那個帳戶沖正那一筆。",
+      "claimHint": "會記一筆銀行「兌獎入帳」,這筆銀未兌改成「已領獎」;沖正那筆入帳時狀態回到「未領獎」。",
       "reverseTitle": "沖正銀未兌",
       "reverseSubmit": "沖正",
       "reverseTarget": "{ticket},給客戶 {amount}",
@@ -3166,7 +3166,8 @@
         "createdBy": "登記",
         "createdByValue": "{name} 於 {date}",
         "unclaimHint": "要改回未領獎,到入帳的銀行帳戶沖正那一筆「兌獎入帳」。"
-      }
+      },
+      "noDebitCell": "—(另外運現金來)"
     }
   },
   "lotteryPurchasing": {

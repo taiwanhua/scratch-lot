@@ -318,34 +318,6 @@ export const RecordUnredeemedPrizeDialog = ({
             }}
           />
         </Stack>
-        <Stack spacing={0.5}>
-          <UploadField
-            label={t("unredeemedPrizes.fields.photo")}
-            hint={t("unredeemedPrizes.photo.hint")}
-            accept={["image/*"]}
-            value={file}
-            isDisabled={isUploading}
-            onChange={(picked) => {
-              void pickPhoto(picked);
-            }}
-          />
-          {fieldErrors.photoPath === undefined ? null : (
-            <Typography variant="caption" color="error">
-              {fieldErrors.photoPath}
-            </Typography>
-          )}
-        </Stack>
-        {amountField("prizeAmount")}
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-          {amountField("incomeTax")}
-          {amountField("stampTax")}
-          {amountField("payoutAmount")}
-        </Stack>
-        <Typography variant="caption" color="textSecondary">
-          {t("unredeemedPrizes.taxHint", {
-            threshold: moneyText(UNREDEEMED_PRIZE_TAX_THRESHOLD),
-          })}
-        </Typography>
         <TextField
           label={t("unredeemedPrizes.fields.ticketCode")}
           value={ticketCode}
@@ -363,6 +335,34 @@ export const RecordUnredeemedPrizeDialog = ({
             clearError("ticketCode");
           }}
         />
+        <Stack spacing={0.5}>
+          <UploadField
+            label={t("unredeemedPrizes.fields.photo")}
+            hint={t("unredeemedPrizes.photo.hint")}
+            accept={["image/*"]}
+            value={file}
+            isDisabled={isUploading}
+            onChange={(picked) => {
+              void pickPhoto(picked);
+            }}
+          />
+          {fieldErrors.photoPath === undefined ? null : (
+            <Typography variant="caption" color="error">
+              {fieldErrors.photoPath}
+            </Typography>
+          )}
+        </Stack>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+          {amountField("prizeAmount")}
+          {amountField("incomeTax")}
+          {amountField("stampTax")}
+        </Stack>
+        {amountField("payoutAmount")}
+        <Typography variant="caption" color="textSecondary">
+          {t("unredeemedPrizes.taxHint", {
+            threshold: moneyText(UNREDEEMED_PRIZE_TAX_THRESHOLD),
+          })}
+        </Typography>
         <SelectField
           label={t("unredeemedPrizes.fields.debitAccount")}
           value={debitAccountId}
@@ -375,9 +375,7 @@ export const RecordUnredeemedPrizeDialog = ({
             })),
           ]}
           error={fieldErrors.debitAccountId !== undefined}
-          helperText={
-            fieldErrors.debitAccountId ?? t("unredeemedPrizes.debitHint")
-          }
+          helperText={fieldErrors.debitAccountId}
           onChange={(value) => {
             setDebitAccountId(value);
             clearError("debitAccountId");
@@ -394,6 +392,9 @@ export const RecordUnredeemedPrizeDialog = ({
             clearError("note");
           }}
         />
+        <Typography variant="caption" color="textSecondary">
+          {t("unredeemedPrizes.debitHint")}
+        </Typography>
       </Stack>
     </Dialog>
   );

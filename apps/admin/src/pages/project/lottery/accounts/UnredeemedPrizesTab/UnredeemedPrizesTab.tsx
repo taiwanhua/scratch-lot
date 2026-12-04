@@ -81,7 +81,7 @@ export const UnredeemedPrizesTab = ({
       key: "date",
       header: t("unredeemedPrizes.columns.date"),
       render: (row) =>
-        formatTemporal(row.occurredAt, { type: "date", timezone }),
+        formatTemporal(row.occurredAt, { type: "monthDay", timezone }),
     },
     {
       key: "org",
@@ -115,7 +115,8 @@ export const UnredeemedPrizesTab = ({
     {
       key: "account",
       header: t("unredeemedPrizes.columns.account"),
-      render: (row) => row.debitAccount?.label ?? "—",
+      render: (row) =>
+        row.debitAccount?.label ?? t("unredeemedPrizes.noDebitCell"),
     },
     {
       key: "status",

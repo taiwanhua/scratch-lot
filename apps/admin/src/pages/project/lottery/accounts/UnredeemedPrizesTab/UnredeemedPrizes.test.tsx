@@ -175,7 +175,9 @@ describe("帳戶管理:銀未兌", () => {
     await user.click(
       await within(dialog).findByRole("button", { name: "已領獎" }),
     );
-    const claim = await screen.findByRole("dialog", { name: "已領獎" });
+    const claim = await screen.findByRole("dialog", {
+      name: "已領獎 · 5164-0565270-012",
+    });
     expect(
       within(claim).getByRole("textbox", { name: /入帳金額/ }),
     ).toHaveValue("7960");
@@ -183,7 +185,7 @@ describe("帳戶管理:銀未兌", () => {
     await user.click(
       await screen.findByRole("option", { name: "台灣銀行 末 34521" }),
     );
-    await user.click(within(claim).getByRole("button", { name: "確認已領獎" }));
+    await user.click(within(claim).getByRole("button", { name: "已領獎" }));
     await waitFor(() => {
       expect(prizes.inputs.claim).toHaveLength(1);
     });
