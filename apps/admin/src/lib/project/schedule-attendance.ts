@@ -375,3 +375,35 @@ export const unmatchedOfPersonDay = <
       (left, right) =>
         new Date(left.at).getTime() - new Date(right.at).getTime(),
     );
+
+/** 出勤列的一張打卡(找照片用的欄位)。 */
+export interface PhotoPunchLike {
+  type: string;
+  at: string;
+  duplicate: boolean;
+  hasPhoto: boolean;
+}
+
+/**
+ * 出勤列的上班 / 下班時間是哪一張卡:同類型、時間等於那個時間、沒標重複的那一張(上班取最早、下班取最晚,
+ * api 算好的 `clockIn` / `clockOut` 就是它的時間);那張卡有照片才回,沒有 → null(客戶回饋 2026-12 第 7 節)。
+ */
+export const photoPunchOf = <T extends PhotoPunchLike>(
+  punches: readonly T[],
+  type: "in" | "out",
+  at: string | null | undefined,
+): T | null => {
+  if (at === null || at === undefined) {
+    return null;
+  }
+  const time = Date.parse(at);
+  return (
+    punches.find(
+      (punch) =>
+        punch.type === type &&
+        !punch.duplicate &&
+        punch.hasPhoto &&
+        Date.parse(punch.at) === time,
+    ) ?? null
+  );
+};

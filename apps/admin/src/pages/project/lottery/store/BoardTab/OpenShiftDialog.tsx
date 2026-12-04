@@ -21,6 +21,7 @@ import { Typography } from "@repo/ui/typography";
 import { useMutationFeedback } from "@/hooks/base/useMutationFeedback";
 import { usePermissions } from "@/hooks/base/usePermissions";
 import { useSession } from "@/hooks/base/useSession";
+import { usePunchPhoto } from "@/hooks/project/schedule/usePunchPhoto/usePunchPhoto";
 import {
   type FieldErrorTexts,
   withoutFieldError,
@@ -150,7 +151,7 @@ const MismatchAlert = ({
   );
 };
 
-/** 還沒打上班卡的提示卡 [打卡](打這一班的上班卡)。 */
+/** 還沒打上班卡的提示卡 [打卡](打這一班的上班卡;店的規則「打卡需上傳照片」開著時先選照片)。 */
 const PunchCard = ({
   isPending,
   onPunch,
@@ -275,6 +276,9 @@ export const OpenShiftDialog = ({
     }),
   );
 
+  // 這家店的排班規則「打卡需上傳照片」開著:[打卡] 先選照片再打(客戶回饋 2026-12 W3)
+  const photo = usePunchPhoto();
+
   const selected = form?.entries.find((option) => option.id === entry) ?? null;
   const isMismatch = selected !== null && selected.snapshot == null;
   const floatValue = float.trim() === "" ? 0 : Number(float.trim());
@@ -343,13 +347,19 @@ export const OpenShiftDialog = ({
             }}
           />
         )}
+        {photo.input}
         {selected !== null &&
         !selected.hasStartPunch &&
         hasPermission(MY_PUNCH) ? (
           <PunchCard
-            isPending={punch.isPending}
+            isPending={punch.isPending || photo.isUploading}
             onPunch={() => {
-              punch.mutate({ entryId: selected.id });
+              photo.request(form?.punchPhotoRequired === true, (picked) => {
+                punch.mutate({
+                  entryId: selected.id,
+                  ...(picked === null ? {} : { photoPath: picked.path }),
+                });
+              });
             }}
           />
         ) : null}

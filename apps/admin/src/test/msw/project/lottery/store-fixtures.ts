@@ -271,6 +271,7 @@ export const sampleOpenShiftForm = (
     snapshot:
       option.tasks.find((item) => item.positionKey === positionKey) ?? null,
   })),
+  punchPhotoRequired: false,
 });
 
 /** 班次資訊(ST-42a):店內櫃台那一班。 */

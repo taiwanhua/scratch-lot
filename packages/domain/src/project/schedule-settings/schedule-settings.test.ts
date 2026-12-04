@@ -41,6 +41,7 @@ describe("排班規則定義(規格 14.2)", () => {
         "rule:graceMinutes:遲到 / 早退寬限",
         "rule:defaultBreaks:預設休息",
         "rule:defaultTasks:負責人 / 協同預設任務",
+        "rule:punchPhotoRequired:打卡需上傳照片",
         "autoRun:continuePreviousEntry:延續同一人的排班",
         "autoRun:leaderCountFirst:負責人次數多者優先",
         "autoRun:monthlyShiftBalance:本月班數平均",
@@ -58,6 +59,12 @@ describe("排班規則定義(規格 14.2)", () => {
     );
     expect(definition("dayOffWindow").defaults.level).toBeNull();
     expect(definition("multiPositionOverlap").defaults.enabled).toBe(false);
+    // 打卡需上傳照片:分店範圍、預設關、沒有等級
+    expect(definition("punchPhotoRequired").defaults).toMatchObject({
+      enabled: false,
+      level: null,
+    });
+    expect(definition("punchPhotoRequired").scope).toBe("store");
     expect(definition("entryMatchToleranceMinutes").defaults.value).toEqual({
       amount: 60,
     });
@@ -114,7 +121,7 @@ describe("排班規則定義(規格 14.2)", () => {
 });
 
 describe("哪些規則可以關掉", () => {
-  it("只有人力不足、同一時段兼多個崗位與自動排班條件", () => {
+  it("只有人力不足、同一時段兼多個崗位、打卡需上傳照片與自動排班條件", () => {
     expect(
       SCHEDULE_RULE_DEFINITIONS.filter((rule) =>
         isScheduleRuleToggleable(rule),
@@ -122,6 +129,7 @@ describe("哪些規則可以關掉", () => {
     ).toEqual([
       "understaffed",
       "multiPositionOverlap",
+      "punchPhotoRequired",
       "continuePreviousEntry",
       "leaderCountFirst",
       "monthlyShiftBalance",

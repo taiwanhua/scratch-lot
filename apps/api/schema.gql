@@ -4298,6 +4298,7 @@ type LotteryStoreOpenShiftForm {
   positionKey: String!
   previousClosedAt: DateTime
   previousOpenedBy: LotteryAccountsRef
+  punchPhotoRequired: Boolean!
   suggestedEntryId: ID
 }
 
@@ -5061,7 +5062,7 @@ type Mutation {
   publishFormVersion(input: PublishFormVersionInput!): FormVersionPayload!
   publishSchedule(input: PublishScheduleInput!): PublishSchedulePayload!
   publishWorkflowVersion(input: PublishWorkflowVersionInput!): WorkflowVersionPayload!
-  punchLotteryShiftStart(entryId: ID!): LotteryStorePunchPayload!
+  punchLotteryShiftStart(entryId: ID!, photoPath: String): LotteryStorePunchPayload!
   punchMySchedule(input: PunchMyScheduleInput!): MySchedulePunch!
   purgeDemoTenant(input: PurgeDemoTenantInput!): PurgeDemoTenantPayload!
   reassignLotteryShiftEntry(input: ReassignLotteryShiftEntryInput!): LotteryShiftInfoPayload!
@@ -5329,6 +5330,7 @@ type MySchedulePayload {
   month: String!
   openUnmatchedClockIn: MySchedulePunch
   punchCards: [MySchedulePunchCard!]!
+  punchPhotoOrgIds: [ID!]!
   today: DateTime!
 }
 
@@ -5336,6 +5338,7 @@ type MySchedulePunch {
   at: DateTime!
   duplicate: Boolean!
   entryId: ID
+  hasPhoto: Boolean!
   id: ID!
   orgId: ID!
   type: String!
@@ -5795,6 +5798,7 @@ input PublishWorkflowVersionInput {
 
 input PunchMyScheduleInput {
   entryId: ID
+  photoPath: String
   type: String!
 }
 
@@ -5957,6 +5961,7 @@ type Query {
   lotteryWholesales(input: LotteryWholesalesInput!): LotteryWholesalesPayload!
   makeupPunchEntryExists(submissionId: ID!): Boolean!
   makeupPunchEntryOptions(input: MakeupPunchEntryOptionsInput!): [ScheduleAttendanceEntryOption!]!
+  makeupPunchPhotoRequired(orgId: ID!): Boolean!
   me: Me!
   moduleForms(moduleKey: ID!): [FormSummary!]!
   moduleListColumns(moduleKey: String!): ModuleListColumnsPayload!
@@ -5999,6 +6004,7 @@ type Query {
   scheduleAttendanceByStore(input: ScheduleAttendanceByStoreInput!): ScheduleAttendanceByStorePayload!
   scheduleAttendanceExport(input: ScheduleAttendanceExportInput!): ScheduleAttendanceExportPayload!
   scheduleAttendancePunchEntryOptions(punchId: ID!): [ScheduleAttendanceEntryOption!]!
+  scheduleAttendancePunchPhotoUrl(punchId: ID!): String
   scheduleAutoRunPreview(input: ScheduleAutoRunRangeInput!): ScheduleAutoRunPreviewPayload!
   scheduleAutoRunStatus(input: ScheduleRosterInput!): ScheduleAutoRunStatusPayload!
   scheduleCalendar(input: ScheduleCalendarInput!): ScheduleCalendarPayload!
@@ -6675,6 +6681,7 @@ type ScheduleAttendancePunch {
   at: DateTime!
   duplicate: Boolean!
   entryId: ID
+  hasPhoto: Boolean!
   id: ID!
   orgId: ID!
   orgName: String!

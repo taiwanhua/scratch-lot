@@ -9,6 +9,7 @@ import {
   ATTENDANCE_EXPORT_MAX_ORGS,
   type AttendanceGrace,
   DEFAULT_ATTENDANCE_GRACE,
+  PUNCH_PHOTO_UPLOAD_PURPOSE,
   attendanceOf,
   isAttendanceExportRangeAllowed,
 } from "@repo/domain/project/schedule-settings";
@@ -22,6 +23,7 @@ import {
 import { tenantBoundaryContext } from "../../../database/tenant-boundary-context";
 import { tenantTimezoneOf } from "../../../database/tenant-timezone";
 import { TransactionService } from "../../../database/transaction";
+import { isUploadPathOf } from "../../../storage/upload-rules";
 import {
   ScheduleAttendancePunchesRepository,
   ScheduleEntriesRepository,
@@ -379,6 +381,61 @@ export class ScheduleAttendanceService {
     return { orgs: [...groupsOf(rows, false), ...groupsOf(supportRows, true)] };
   }
 
+  /**
+   * 打卡照片(出勤紀錄上、下班時間旁的圖示):找得到這張卡的人才拿得到讀取網址,範圍同出勤紀錄——
+   * 自己的卡(以租戶為邊界,支援別家店的也算)、有 `view-all` 時可見範圍內別人的卡;其他 → `NOT_FOUND`。
+   * 照片兩種來源各自驗:按鈕打卡 = 上傳用途 `PUNCH_PHOTO` 的路徑;補打卡 = 申請單附件(`form/`),
+   * 另要讀得到那筆申請(`MakeupPunchService.canReadRequest`,由呼叫端傳入)。沒有照片 → null。
+   */
+  async punchPhotoPathOf(
+    operator: OperatorContext,
+    punchId: string,
+    canReadRequest: (submissionId: Types.ObjectId) => Promise<boolean>,
+  ): Promise<string | null> {
+    const id = parseObjectId(punchId, "punchId");
+    const notFound = notFoundError(`punch not found: ${punchId}`);
+    const self = this.selfOf(operator);
+    let punch = await this.punches.findById(operator, id);
+    if (punch === null) {
+      // 支援別家店打的卡不在自己的可見範圍:以當前組織的租戶為邊界找,只認自己的
+      const org = await resolveScheduleOrg(operator, this.orgs, null);
+      const reader = await tenantBoundaryContext(
+        this.orgs,
+        operator,
+        org.tenantId,
+      );
+      const own = await this.punches.findOne(reader, {
+        _id: id,
+        tenantId: org.tenantId,
+        userId: self,
+      });
+      punch = own ?? null;
+    }
+    if (punch === null) {
+      throw notFound;
+    }
+    if (!punch.userId.equals(self)) {
+      const abilities = await this.abilitiesOf(operator);
+      if (!abilities.canViewAll) {
+        throw notFound;
+      }
+    }
+    const path = punch.photoPath ?? null;
+    if (path === null || path === "") {
+      return null;
+    }
+    const fromMakeup = punch.source === "makeup";
+    const allowed = fromMakeup
+      ? isUploadPathOf("FORM_ATTACHMENT", path) &&
+        punch.makeupRequestId !== null &&
+        (await canReadRequest(punch.makeupRequestId))
+      : isUploadPathOf(PUNCH_PHOTO_UPLOAD_PURPOSE, path);
+    if (!allowed) {
+      throw notFound;
+    }
+    return path;
+  }
+
   /** [改對應排班] 可以選的排班:這個人打卡那天前後各一天、看得到的已發布排班。 */
   async entryOptionsOfPunch(
     operator: OperatorContext,
@@ -635,6 +692,7 @@ export class ScheduleAttendanceService {
       entryId: record.entryId === null ? null : String(record.entryId),
       source: record.source,
       duplicate: record.duplicate,
+      hasPhoto: typeof record.photoPath === "string" && record.photoPath !== "",
     }));
   }
 

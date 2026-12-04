@@ -21,6 +21,7 @@ export const SCHEDULE_ATTENDANCE_PUNCHES_COLLECTION =
  * - `duplicate`:同一班多打的卡(上班取最早、下班取最晚,其餘標「重複打卡」);
  *   每次寫入同一班同類型的卡時重算(`my/punch-rules.ts` 的 `duplicatePunchIdsOf`)
  * - `orgId`:打卡的分店 = 對應排班的分店;未對應排班 = 打卡當下的當前組織。屬於那家店、不共用
+ * - `photoPath`:打卡照片(那家店的規則「打卡需上傳照片」開著時必填);舊資料沒有這欄 = 沒有照片
  */
 @Schema({
   collection: SCHEDULE_ATTENDANCE_PUNCHES_COLLECTION,
@@ -62,6 +63,14 @@ export class ScheduleAttendancePunch {
   /** 補打卡申請(表單提交 id);按鈕打的卡為 null。有值時唯一(部分唯一索引)。 */
   @Prop({ type: MongooseSchema.Types.ObjectId, default: null })
   makeupRequestId!: Types.ObjectId | null;
+
+  /**
+   * 打卡照片的物件路徑(規格 14.6「打卡照片」;私有 bucket,永久保存)。按鈕打的卡 = 上傳用途
+   * `PUNCH_PHOTO` 的路徑(`punch-photos/…`);補打卡 = 申請單照片欄的路徑(`form/…`,同一個檔、不複製,
+   * 讀取時另驗那張申請讀不讀得到)。沒附照片 = null。
+   */
+  @Prop({ type: String, default: null })
+  photoPath!: string | null;
 
   /** 重複打卡(同一班同類型不是生效的那一張)。 */
   @Prop({ type: Boolean, default: false })

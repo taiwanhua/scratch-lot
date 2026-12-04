@@ -1515,7 +1515,9 @@
         "OPTION_DISABLED": "The chosen option is disabled; choose again",
         "RULE_NOT_TOGGLEABLE": "This rule can't be turned off",
         "PUNCH_NOT_ALLOWED": "This entry can't take this punch now",
-        "CONCURRENT_EDIT": "Someone else changed this at the same time; refresh and try again"
+        "CONCURRENT_EDIT": "Someone else changed this at the same time; refresh and try again",
+        "PUNCH_PHOTO_REQUIRED": "This store requires a photo to punch. Take or choose a photo first",
+        "PUNCH_PHOTO_INVALID": "The photo was not uploaded. Choose the photo again"
       },
       "demandReasons": {
         "STORE_CLOSED": "The store is closed during this time; staffing needs cannot be added"
@@ -2456,6 +2458,11 @@
         "none": "No shift on this day",
         "dayOff": "Full day off",
         "breakMinutes": "{minutes}-minute break"
+      },
+      "punchPhoto": {
+        "decodeFailed": "This file cannot be read as an image. Choose another photo",
+        "tooLarge": "The photo is still over 2MB after compression. Choose another photo",
+        "uploadFailed": "Photo upload failed. Try again"
       }
     },
     "attendance": {
@@ -2584,7 +2591,26 @@
         "submit": "Submit",
         "submitted": "Request submitted",
         "returnedHint": "This request was returned. Check the shift and submit again",
-        "entryDeleted": "The chosen shift was deleted, so it cannot be approved. Return it so the applicant can choose again"
+        "entryDeleted": "The chosen shift was deleted, so it cannot be approved. Return it so the applicant can choose again",
+        "photo": "Photo",
+        "photoPick": "Choose photo",
+        "photoReplace": "Replace",
+        "photoRemove": "Remove",
+        "photoUploading": "Uploading photo…",
+        "photoHint": "Optional; required when this store requires a photo to punch",
+        "photoRequiredHint": "This store requires a photo to punch",
+        "photoRequired": "Upload a photo",
+        "photoNone": "No photo",
+        "photoView": "View photo",
+        "photoOpenFailed": "The photo could not be opened. Try again"
+      },
+      "photo": {
+        "labelIn": "Clock-in photo at {time}",
+        "labelOut": "Clock-out photo at {time}",
+        "loading": "Loading photo…",
+        "loadFailed": "The photo could not be loaded, or you cannot view it",
+        "none": "This punch has no photo",
+        "close": "Close"
       }
     }
   },
@@ -3956,7 +3982,8 @@
     "CHECKOUT_REDEMPTION_TOTAL_REQUIRED": "Enter the redemptions total from the Taiwan Lottery terminal",
     "CHECKOUT_REDEMPTION_TOTAL_BELOW_REGISTERED": "The redemptions total cannot be less than the redemptions registered by barcode",
     "CHECKOUT_DECLARED_INVALID": "The amounts entered at handover are invalid (computer lottery: 0 or positive whole numbers; sports lottery: a whole number; each customer advance needs an account and a positive amount)",
-    "CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE": "A customer advance uses an account from another store or one that is inactive"
+    "CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE": "A customer advance uses an account from another store or one that is inactive",
+    "MAKEUP_PUNCH_PHOTO_REQUIRED": "This store requires a photo to punch. Upload a photo"
   },
   "lotteryStore": {
     "fieldErrors": {

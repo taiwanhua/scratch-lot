@@ -135,6 +135,7 @@ query LotteryStoreOpenShiftForm($cashPointId: ID!) {
       entries {
         ...LotteryStoreEntryOptionFields
       }
+      punchPhotoRequired
     }
   }
 }
@@ -149,8 +150,8 @@ mutation OpenLotteryShift($input: OpenLotteryShiftInput!) {
   }
 }
 
-mutation PunchLotteryShiftStart($entryId: ID!) {
-  punchLotteryShiftStart(entryId: $entryId) {
+mutation PunchLotteryShiftStart($entryId: ID!, $photoPath: String) {
+  punchLotteryShiftStart(entryId: $entryId, photoPath: $photoPath) {
     entryId
     at
   }

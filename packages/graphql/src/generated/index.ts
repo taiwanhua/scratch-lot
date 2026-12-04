@@ -4683,6 +4683,7 @@ export type LotteryStoreOpenShiftForm = {
   positionKey: Scalars['String']['output'];
   previousClosedAt?: Maybe<Scalars['DateTime']['output']>;
   previousOpenedBy?: Maybe<LotteryAccountsRef>;
+  punchPhotoRequired: Scalars['Boolean']['output'];
   suggestedEntryId?: Maybe<Scalars['ID']['output']>;
 };
 
@@ -6125,6 +6126,7 @@ export type MutationPublishWorkflowVersionArgs = {
 
 export type MutationPunchLotteryShiftStartArgs = {
   entryId: Scalars['ID']['input'];
+  photoPath?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -6846,6 +6848,7 @@ export type MySchedulePayload = {
   month: Scalars['String']['output'];
   openUnmatchedClockIn?: Maybe<MySchedulePunch>;
   punchCards: Array<MySchedulePunchCard>;
+  punchPhotoOrgIds: Array<Scalars['ID']['output']>;
   today: Scalars['DateTime']['output'];
 };
 
@@ -6854,6 +6857,7 @@ export type MySchedulePunch = {
   at: Scalars['DateTime']['output'];
   duplicate: Scalars['Boolean']['output'];
   entryId?: Maybe<Scalars['ID']['output']>;
+  hasPhoto: Scalars['Boolean']['output'];
   id: Scalars['ID']['output'];
   orgId: Scalars['ID']['output'];
   type: Scalars['String']['output'];
@@ -7338,6 +7342,7 @@ export type PublishWorkflowVersionInput = {
 
 export type PunchMyScheduleInput = {
   entryId?: InputMaybe<Scalars['ID']['input']>;
+  photoPath?: InputMaybe<Scalars['String']['input']>;
   type: Scalars['String']['input'];
 };
 
@@ -7503,6 +7508,7 @@ export type Query = {
   lotteryWholesales: LotteryWholesalesPayload;
   makeupPunchEntryExists: Scalars['Boolean']['output'];
   makeupPunchEntryOptions: Array<ScheduleAttendanceEntryOption>;
+  makeupPunchPhotoRequired: Scalars['Boolean']['output'];
   me: Me;
   moduleForms: Array<FormSummary>;
   moduleListColumns: ModuleListColumnsPayload;
@@ -7545,6 +7551,7 @@ export type Query = {
   scheduleAttendanceByStore: ScheduleAttendanceByStorePayload;
   scheduleAttendanceExport: ScheduleAttendanceExportPayload;
   scheduleAttendancePunchEntryOptions: Array<ScheduleAttendanceEntryOption>;
+  scheduleAttendancePunchPhotoUrl?: Maybe<Scalars['String']['output']>;
   scheduleAutoRunPreview: ScheduleAutoRunPreviewPayload;
   scheduleAutoRunStatus: ScheduleAutoRunStatusPayload;
   scheduleCalendar: ScheduleCalendarPayload;
@@ -8218,6 +8225,11 @@ export type QueryMakeupPunchEntryOptionsArgs = {
 };
 
 
+export type QueryMakeupPunchPhotoRequiredArgs = {
+  orgId: Scalars['ID']['input'];
+};
+
+
 export type QueryModuleFormsArgs = {
   moduleKey: Scalars['ID']['input'];
 };
@@ -8374,6 +8386,11 @@ export type QueryScheduleAttendanceExportArgs = {
 
 
 export type QueryScheduleAttendancePunchEntryOptionsArgs = {
+  punchId: Scalars['ID']['input'];
+};
+
+
+export type QueryScheduleAttendancePunchPhotoUrlArgs = {
   punchId: Scalars['ID']['input'];
 };
 
@@ -9161,6 +9178,7 @@ export type ScheduleAttendancePunch = {
   at: Scalars['DateTime']['output'];
   duplicate: Scalars['Boolean']['output'];
   entryId?: Maybe<Scalars['ID']['output']>;
+  hasPhoto: Scalars['Boolean']['output'];
   id: Scalars['ID']['output'];
   orgId: Scalars['ID']['output'];
   orgName: Scalars['String']['output'];
@@ -13469,7 +13487,7 @@ export type LotteryStoreOpenShiftFormQueryVariables = Exact<{
 }>;
 
 
-export type LotteryStoreOpenShiftFormQuery = { __typename?: 'Query', lotteryStoreOpenShiftForm: { __typename?: 'LotteryStoreOpenShiftFormPayload', item: { __typename?: 'LotteryStoreOpenShiftForm', positionKey: string, plan: string, handoverAmount: number, previousClosedAt?: string | null, canTakeFloat: boolean, defaultFloat: number, suggestedEntryId?: string | null, cashPoint: { __typename?: 'LotteryAccountsRef', id: string, name: string }, previousOpenedBy?: { __typename?: 'LotteryAccountsRef', id: string, name: string } | null, entries: Array<{ __typename?: 'LotteryStoreEntryOption', id: string, startAt: string, endAt: string, shortName?: string | null, hasStartPunch: boolean, tasks: Array<{ __typename?: 'LotteryStoreEntryTask', role: string, taskKey: string, positionKey: string }>, snapshot?: { __typename?: 'LotteryStoreEntryTask', role: string, taskKey: string, positionKey: string } | null }> } } };
+export type LotteryStoreOpenShiftFormQuery = { __typename?: 'Query', lotteryStoreOpenShiftForm: { __typename?: 'LotteryStoreOpenShiftFormPayload', item: { __typename?: 'LotteryStoreOpenShiftForm', positionKey: string, plan: string, handoverAmount: number, previousClosedAt?: string | null, canTakeFloat: boolean, defaultFloat: number, suggestedEntryId?: string | null, punchPhotoRequired: boolean, cashPoint: { __typename?: 'LotteryAccountsRef', id: string, name: string }, previousOpenedBy?: { __typename?: 'LotteryAccountsRef', id: string, name: string } | null, entries: Array<{ __typename?: 'LotteryStoreEntryOption', id: string, startAt: string, endAt: string, shortName?: string | null, hasStartPunch: boolean, tasks: Array<{ __typename?: 'LotteryStoreEntryTask', role: string, taskKey: string, positionKey: string }>, snapshot?: { __typename?: 'LotteryStoreEntryTask', role: string, taskKey: string, positionKey: string } | null }> } } };
 
 export type OpenLotteryShiftMutationVariables = Exact<{
   input: OpenLotteryShiftInput;
@@ -13480,6 +13498,7 @@ export type OpenLotteryShiftMutation = { __typename?: 'Mutation', openLotteryShi
 
 export type PunchLotteryShiftStartMutationVariables = Exact<{
   entryId: Scalars['ID']['input'];
+  photoPath?: InputMaybe<Scalars['String']['input']>;
 }>;
 
 
@@ -13627,25 +13646,25 @@ export type LotteryWholesaleDetailQuery = { __typename?: 'Query', lotteryWholesa
 
 export type MyScheduleEntryFieldsFragment = { __typename?: 'MyScheduleEntry', id: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, isLead: boolean, positionKey?: string | null, clockIn?: string | null, clockOut?: string | null, missing: Array<string>, tasks: Array<{ __typename?: 'MyScheduleTask', role: string, taskKey: string, positionKey: string }> };
 
-export type MySchedulePunchFieldsFragment = { __typename?: 'MySchedulePunch', id: string, type: string, at: string, entryId?: string | null, orgId: string, duplicate: boolean };
+export type MySchedulePunchFieldsFragment = { __typename?: 'MySchedulePunch', id: string, type: string, at: string, entryId?: string | null, orgId: string, duplicate: boolean, hasPhoto: boolean };
 
 export type MyScheduleQueryVariables = Exact<{
   input?: InputMaybe<MyScheduleInput>;
 }>;
 
 
-export type MyScheduleQuery = { __typename?: 'Query', mySchedule: { __typename?: 'MySchedulePayload', month: string, today: string, canPunch: boolean, hasEntryToday: boolean, dayOffDates: Array<string>, currentOrg: { __typename?: 'MyScheduleOrg', id: string, name: string }, entries: Array<{ __typename?: 'MyScheduleEntry', id: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, isLead: boolean, positionKey?: string | null, clockIn?: string | null, clockOut?: string | null, missing: Array<string>, tasks: Array<{ __typename?: 'MyScheduleTask', role: string, taskKey: string, positionKey: string }> }>, punchCards: Array<{ __typename?: 'MySchedulePunchCard', day: string, entry: { __typename?: 'MyScheduleEntry', id: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, isLead: boolean, positionKey?: string | null, clockIn?: string | null, clockOut?: string | null, missing: Array<string>, tasks: Array<{ __typename?: 'MyScheduleTask', role: string, taskKey: string, positionKey: string }> } }>, openUnmatchedClockIn?: { __typename?: 'MySchedulePunch', id: string, type: string, at: string, entryId?: string | null, orgId: string, duplicate: boolean } | null, incomplete: Array<{ __typename?: 'MyScheduleEntry', id: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, isLead: boolean, positionKey?: string | null, clockIn?: string | null, clockOut?: string | null, missing: Array<string>, tasks: Array<{ __typename?: 'MyScheduleTask', role: string, taskKey: string, positionKey: string }> }>, changes: Array<{ __typename?: 'MyScheduleChange', id: string, date: string, action: string, orgName: string, beforeStartAt?: string | null, beforeEndAt?: string | null, afterStartAt?: string | null, afterEndAt?: string | null, reason: string, reasonNote?: string | null, createdAt: string }>, calendarDays: Array<{ __typename?: 'ScheduleRosterCalendarDay', date: string, type: string, name?: string | null, paletteKey?: string | null }> } };
+export type MyScheduleQuery = { __typename?: 'Query', mySchedule: { __typename?: 'MySchedulePayload', month: string, today: string, canPunch: boolean, punchPhotoOrgIds: Array<string>, hasEntryToday: boolean, dayOffDates: Array<string>, currentOrg: { __typename?: 'MyScheduleOrg', id: string, name: string }, entries: Array<{ __typename?: 'MyScheduleEntry', id: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, isLead: boolean, positionKey?: string | null, clockIn?: string | null, clockOut?: string | null, missing: Array<string>, tasks: Array<{ __typename?: 'MyScheduleTask', role: string, taskKey: string, positionKey: string }> }>, punchCards: Array<{ __typename?: 'MySchedulePunchCard', day: string, entry: { __typename?: 'MyScheduleEntry', id: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, isLead: boolean, positionKey?: string | null, clockIn?: string | null, clockOut?: string | null, missing: Array<string>, tasks: Array<{ __typename?: 'MyScheduleTask', role: string, taskKey: string, positionKey: string }> } }>, openUnmatchedClockIn?: { __typename?: 'MySchedulePunch', id: string, type: string, at: string, entryId?: string | null, orgId: string, duplicate: boolean, hasPhoto: boolean } | null, incomplete: Array<{ __typename?: 'MyScheduleEntry', id: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, isLead: boolean, positionKey?: string | null, clockIn?: string | null, clockOut?: string | null, missing: Array<string>, tasks: Array<{ __typename?: 'MyScheduleTask', role: string, taskKey: string, positionKey: string }> }>, changes: Array<{ __typename?: 'MyScheduleChange', id: string, date: string, action: string, orgName: string, beforeStartAt?: string | null, beforeEndAt?: string | null, afterStartAt?: string | null, afterEndAt?: string | null, reason: string, reasonNote?: string | null, createdAt: string }>, calendarDays: Array<{ __typename?: 'ScheduleRosterCalendarDay', date: string, type: string, name?: string | null, paletteKey?: string | null }> } };
 
 export type PunchMyScheduleMutationVariables = Exact<{
   input: PunchMyScheduleInput;
 }>;
 
 
-export type PunchMyScheduleMutation = { __typename?: 'Mutation', punchMySchedule: { __typename?: 'MySchedulePunch', id: string, type: string, at: string, entryId?: string | null, orgId: string, duplicate: boolean } };
+export type PunchMyScheduleMutation = { __typename?: 'Mutation', punchMySchedule: { __typename?: 'MySchedulePunch', id: string, type: string, at: string, entryId?: string | null, orgId: string, duplicate: boolean, hasPhoto: boolean } };
 
-export type ScheduleAttendancePunchFieldsFragment = { __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean };
+export type ScheduleAttendancePunchFieldsFragment = { __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean };
 
-export type ScheduleAttendanceRowFieldsFragment = { __typename?: 'ScheduleAttendanceRow', entryId: string, userId: string, userName: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, clockIn?: string | null, clockOut?: string | null, status: string, lateMinutes: number, earlyLeaveMinutes: number, workedMinutes?: number | null, scheduledMinutes: number, missing: Array<string>, specialDayName?: string | null, specialDayCategory?: string | null, hasMakeup: boolean, punches: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean }> };
+export type ScheduleAttendanceRowFieldsFragment = { __typename?: 'ScheduleAttendanceRow', entryId: string, userId: string, userName: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, clockIn?: string | null, clockOut?: string | null, status: string, lateMinutes: number, earlyLeaveMinutes: number, workedMinutes?: number | null, scheduledMinutes: number, missing: Array<string>, specialDayName?: string | null, specialDayCategory?: string | null, hasMakeup: boolean, punches: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean }> };
 
 export type ScheduleAttendanceAbilitiesFieldsFragment = { __typename?: 'ScheduleAttendanceAbilities', canViewAll: boolean, canReassign: boolean, canExport: boolean, canCreate: boolean };
 
@@ -13656,21 +13675,21 @@ export type ScheduleAttendanceByPersonQueryVariables = Exact<{
 }>;
 
 
-export type ScheduleAttendanceByPersonQuery = { __typename?: 'Query', scheduleAttendanceByPerson: { __typename?: 'ScheduleAttendanceByPersonPayload', month: string, orgId: string, userId: string, people: Array<{ __typename?: 'ScheduleAttendancePerson', userId: string, name: string }>, rows: Array<{ __typename?: 'ScheduleAttendanceRow', entryId: string, userId: string, userName: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, clockIn?: string | null, clockOut?: string | null, status: string, lateMinutes: number, earlyLeaveMinutes: number, workedMinutes?: number | null, scheduledMinutes: number, missing: Array<string>, specialDayName?: string | null, specialDayCategory?: string | null, hasMakeup: boolean, punches: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean }> }>, unmatched: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean }>, abilities: { __typename?: 'ScheduleAttendanceAbilities', canViewAll: boolean, canReassign: boolean, canExport: boolean, canCreate: boolean } } };
+export type ScheduleAttendanceByPersonQuery = { __typename?: 'Query', scheduleAttendanceByPerson: { __typename?: 'ScheduleAttendanceByPersonPayload', month: string, orgId: string, userId: string, people: Array<{ __typename?: 'ScheduleAttendancePerson', userId: string, name: string }>, rows: Array<{ __typename?: 'ScheduleAttendanceRow', entryId: string, userId: string, userName: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, clockIn?: string | null, clockOut?: string | null, status: string, lateMinutes: number, earlyLeaveMinutes: number, workedMinutes?: number | null, scheduledMinutes: number, missing: Array<string>, specialDayName?: string | null, specialDayCategory?: string | null, hasMakeup: boolean, punches: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean }> }>, unmatched: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean }>, abilities: { __typename?: 'ScheduleAttendanceAbilities', canViewAll: boolean, canReassign: boolean, canExport: boolean, canCreate: boolean } } };
 
 export type ScheduleAttendanceByStoreQueryVariables = Exact<{
   input: ScheduleAttendanceByStoreInput;
 }>;
 
 
-export type ScheduleAttendanceByStoreQuery = { __typename?: 'Query', scheduleAttendanceByStore: { __typename?: 'ScheduleAttendanceByStorePayload', orgId: string, orgName: string, date: string, scheduledCount: number, arrivedCount: number, absentCount: number, rows: Array<{ __typename?: 'ScheduleAttendanceRow', entryId: string, userId: string, userName: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, clockIn?: string | null, clockOut?: string | null, status: string, lateMinutes: number, earlyLeaveMinutes: number, workedMinutes?: number | null, scheduledMinutes: number, missing: Array<string>, specialDayName?: string | null, specialDayCategory?: string | null, hasMakeup: boolean, punches: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean }> }>, unmatched: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean }>, abilities: { __typename?: 'ScheduleAttendanceAbilities', canViewAll: boolean, canReassign: boolean, canExport: boolean, canCreate: boolean } } };
+export type ScheduleAttendanceByStoreQuery = { __typename?: 'Query', scheduleAttendanceByStore: { __typename?: 'ScheduleAttendanceByStorePayload', orgId: string, orgName: string, date: string, scheduledCount: number, arrivedCount: number, absentCount: number, rows: Array<{ __typename?: 'ScheduleAttendanceRow', entryId: string, userId: string, userName: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, clockIn?: string | null, clockOut?: string | null, status: string, lateMinutes: number, earlyLeaveMinutes: number, workedMinutes?: number | null, scheduledMinutes: number, missing: Array<string>, specialDayName?: string | null, specialDayCategory?: string | null, hasMakeup: boolean, punches: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean }> }>, unmatched: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean }>, abilities: { __typename?: 'ScheduleAttendanceAbilities', canViewAll: boolean, canReassign: boolean, canExport: boolean, canCreate: boolean } } };
 
 export type ScheduleAttendanceExportQueryVariables = Exact<{
   input: ScheduleAttendanceExportInput;
 }>;
 
 
-export type ScheduleAttendanceExportQuery = { __typename?: 'Query', scheduleAttendanceExport: { __typename?: 'ScheduleAttendanceExportPayload', orgs: Array<{ __typename?: 'ScheduleAttendanceExportOrg', orgId: string, orgName: string, isSupport: boolean, rows: Array<{ __typename?: 'ScheduleAttendanceRow', entryId: string, userId: string, userName: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, clockIn?: string | null, clockOut?: string | null, status: string, lateMinutes: number, earlyLeaveMinutes: number, workedMinutes?: number | null, scheduledMinutes: number, missing: Array<string>, specialDayName?: string | null, specialDayCategory?: string | null, hasMakeup: boolean, punches: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean }> }> }> } };
+export type ScheduleAttendanceExportQuery = { __typename?: 'Query', scheduleAttendanceExport: { __typename?: 'ScheduleAttendanceExportPayload', orgs: Array<{ __typename?: 'ScheduleAttendanceExportOrg', orgId: string, orgName: string, isSupport: boolean, rows: Array<{ __typename?: 'ScheduleAttendanceRow', entryId: string, userId: string, userName: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, breakMinutes: number, shortName?: string | null, clockIn?: string | null, clockOut?: string | null, status: string, lateMinutes: number, earlyLeaveMinutes: number, workedMinutes?: number | null, scheduledMinutes: number, missing: Array<string>, specialDayName?: string | null, specialDayCategory?: string | null, hasMakeup: boolean, punches: Array<{ __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean }> }> }> } };
 
 export type ScheduleAttendancePunchEntryOptionsQueryVariables = Exact<{
   punchId: Scalars['ID']['input'];
@@ -13679,12 +13698,19 @@ export type ScheduleAttendancePunchEntryOptionsQueryVariables = Exact<{
 
 export type ScheduleAttendancePunchEntryOptionsQuery = { __typename?: 'Query', scheduleAttendancePunchEntryOptions: Array<{ __typename?: 'ScheduleAttendanceEntryOption', id: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, shortName?: string | null }> };
 
+export type ScheduleAttendancePunchPhotoUrlQueryVariables = Exact<{
+  punchId: Scalars['ID']['input'];
+}>;
+
+
+export type ScheduleAttendancePunchPhotoUrlQuery = { __typename?: 'Query', scheduleAttendancePunchPhotoUrl?: string | null };
+
 export type ReassignSchedulePunchMutationVariables = Exact<{
   input: ReassignSchedulePunchInput;
 }>;
 
 
-export type ReassignSchedulePunchMutation = { __typename?: 'Mutation', reassignSchedulePunch: { __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean } };
+export type ReassignSchedulePunchMutation = { __typename?: 'Mutation', reassignSchedulePunch: { __typename?: 'ScheduleAttendancePunch', id: string, userId: string, userName: string, orgId: string, orgName: string, type: string, at: string, entryId?: string | null, source: string, duplicate: boolean, hasPhoto: boolean } };
 
 export type MakeupPunchEntryOptionsQueryVariables = Exact<{
   input: MakeupPunchEntryOptionsInput;
@@ -13692,6 +13718,13 @@ export type MakeupPunchEntryOptionsQueryVariables = Exact<{
 
 
 export type MakeupPunchEntryOptionsQuery = { __typename?: 'Query', makeupPunchEntryOptions: Array<{ __typename?: 'ScheduleAttendanceEntryOption', id: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, shortName?: string | null }> };
+
+export type MakeupPunchPhotoRequiredQueryVariables = Exact<{
+  orgId: Scalars['ID']['input'];
+}>;
+
+
+export type MakeupPunchPhotoRequiredQuery = { __typename?: 'Query', makeupPunchPhotoRequired: boolean };
 
 export type MyPendingMakeupPunchEntryIdsQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -16148,6 +16181,7 @@ export const MySchedulePunchFieldsFragmentDoc = `
   entryId
   orgId
   duplicate
+  hasPhoto
 }
     `;
 export const ScheduleAttendancePunchFieldsFragmentDoc = `
@@ -16162,6 +16196,7 @@ export const ScheduleAttendancePunchFieldsFragmentDoc = `
   entryId
   source
   duplicate
+  hasPhoto
 }
     `;
 export const ScheduleAttendanceRowFieldsFragmentDoc = `
@@ -29253,6 +29288,7 @@ export const LotteryStoreOpenShiftFormDocument = `
       entries {
         ...LotteryStoreEntryOptionFields
       }
+      punchPhotoRequired
     }
   }
 }
@@ -29316,8 +29352,8 @@ export const useOpenLotteryShiftMutation = <
 useOpenLotteryShiftMutation.fetcher = (client: GraphQLClient, variables: OpenLotteryShiftMutationVariables, headers?: RequestInit['headers']) => fetcher<OpenLotteryShiftMutation, OpenLotteryShiftMutationVariables>(client, OpenLotteryShiftDocument, variables, headers);
 
 export const PunchLotteryShiftStartDocument = `
-    mutation PunchLotteryShiftStart($entryId: ID!) {
-  punchLotteryShiftStart(entryId: $entryId) {
+    mutation PunchLotteryShiftStart($entryId: ID!, $photoPath: String) {
+  punchLotteryShiftStart(entryId: $entryId, photoPath: $photoPath) {
     entryId
     at
   }
@@ -30078,6 +30114,7 @@ export const MyScheduleDocument = `
         ...MyScheduleEntryFields
       }
     }
+    punchPhotoOrgIds
     hasEntryToday
     openUnmatchedClockIn {
       ...MySchedulePunchFields
@@ -30326,6 +30363,35 @@ useScheduleAttendancePunchEntryOptionsQuery.getKey = (variables: ScheduleAttenda
 
 useScheduleAttendancePunchEntryOptionsQuery.fetcher = (client: GraphQLClient, variables: ScheduleAttendancePunchEntryOptionsQueryVariables, headers?: RequestInit['headers']) => fetcher<ScheduleAttendancePunchEntryOptionsQuery, ScheduleAttendancePunchEntryOptionsQueryVariables>(client, ScheduleAttendancePunchEntryOptionsDocument, variables, headers);
 
+export const ScheduleAttendancePunchPhotoUrlDocument = `
+    query ScheduleAttendancePunchPhotoUrl($punchId: ID!) {
+  scheduleAttendancePunchPhotoUrl(punchId: $punchId)
+}
+    `;
+
+export const useScheduleAttendancePunchPhotoUrlQuery = <
+      TData = ScheduleAttendancePunchPhotoUrlQuery,
+      TError = unknown
+    >(
+      client: GraphQLClient,
+      variables: ScheduleAttendancePunchPhotoUrlQueryVariables,
+      options?: Omit<UseQueryOptions<ScheduleAttendancePunchPhotoUrlQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<ScheduleAttendancePunchPhotoUrlQuery, TError, TData>['queryKey'] },
+      headers?: RequestInit['headers']
+    ) => {
+    
+    return useQuery<ScheduleAttendancePunchPhotoUrlQuery, TError, TData>(
+      {
+    queryKey: ['ScheduleAttendancePunchPhotoUrl', variables],
+    queryFn: fetcher<ScheduleAttendancePunchPhotoUrlQuery, ScheduleAttendancePunchPhotoUrlQueryVariables>(client, ScheduleAttendancePunchPhotoUrlDocument, variables, headers),
+    ...options
+  }
+    )};
+
+useScheduleAttendancePunchPhotoUrlQuery.getKey = (variables: ScheduleAttendancePunchPhotoUrlQueryVariables) => ['ScheduleAttendancePunchPhotoUrl', variables];
+
+
+useScheduleAttendancePunchPhotoUrlQuery.fetcher = (client: GraphQLClient, variables: ScheduleAttendancePunchPhotoUrlQueryVariables, headers?: RequestInit['headers']) => fetcher<ScheduleAttendancePunchPhotoUrlQuery, ScheduleAttendancePunchPhotoUrlQueryVariables>(client, ScheduleAttendancePunchPhotoUrlDocument, variables, headers);
+
 export const ReassignSchedulePunchDocument = `
     mutation ReassignSchedulePunch($input: ReassignSchedulePunchInput!) {
   reassignSchedulePunch(input: $input) {
@@ -30384,6 +30450,35 @@ useMakeupPunchEntryOptionsQuery.getKey = (variables: MakeupPunchEntryOptionsQuer
 
 
 useMakeupPunchEntryOptionsQuery.fetcher = (client: GraphQLClient, variables: MakeupPunchEntryOptionsQueryVariables, headers?: RequestInit['headers']) => fetcher<MakeupPunchEntryOptionsQuery, MakeupPunchEntryOptionsQueryVariables>(client, MakeupPunchEntryOptionsDocument, variables, headers);
+
+export const MakeupPunchPhotoRequiredDocument = `
+    query MakeupPunchPhotoRequired($orgId: ID!) {
+  makeupPunchPhotoRequired(orgId: $orgId)
+}
+    `;
+
+export const useMakeupPunchPhotoRequiredQuery = <
+      TData = MakeupPunchPhotoRequiredQuery,
+      TError = unknown
+    >(
+      client: GraphQLClient,
+      variables: MakeupPunchPhotoRequiredQueryVariables,
+      options?: Omit<UseQueryOptions<MakeupPunchPhotoRequiredQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<MakeupPunchPhotoRequiredQuery, TError, TData>['queryKey'] },
+      headers?: RequestInit['headers']
+    ) => {
+    
+    return useQuery<MakeupPunchPhotoRequiredQuery, TError, TData>(
+      {
+    queryKey: ['MakeupPunchPhotoRequired', variables],
+    queryFn: fetcher<MakeupPunchPhotoRequiredQuery, MakeupPunchPhotoRequiredQueryVariables>(client, MakeupPunchPhotoRequiredDocument, variables, headers),
+    ...options
+  }
+    )};
+
+useMakeupPunchPhotoRequiredQuery.getKey = (variables: MakeupPunchPhotoRequiredQueryVariables) => ['MakeupPunchPhotoRequired', variables];
+
+
+useMakeupPunchPhotoRequiredQuery.fetcher = (client: GraphQLClient, variables: MakeupPunchPhotoRequiredQueryVariables, headers?: RequestInit['headers']) => fetcher<MakeupPunchPhotoRequiredQuery, MakeupPunchPhotoRequiredQueryVariables>(client, MakeupPunchPhotoRequiredDocument, variables, headers);
 
 export const MyPendingMakeupPunchEntryIdsDocument = `
     query MyPendingMakeupPunchEntryIds {

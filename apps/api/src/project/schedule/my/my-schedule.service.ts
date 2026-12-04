@@ -4,6 +4,8 @@ import { Types } from "mongoose";
 import { startOfLocalDayOf } from "@repo/domain/form";
 import { SCHEDULE_FIELD_CATEGORY_KEYS } from "@repo/domain/project/schedule-fields";
 import {
+  PUNCH_PHOTO_RULE_KEY,
+  PUNCH_PHOTO_UPLOAD_PURPOSE,
   SCHEDULE_PUNCH_TYPES,
   type SchedulePunchType,
 } from "@repo/domain/project/schedule-settings";
@@ -13,6 +15,7 @@ import type { OperatorContext } from "../../../database/operator-context";
 import { tenantBoundaryContext } from "../../../database/tenant-boundary-context";
 import { tenantTimezoneOf } from "../../../database/tenant-timezone";
 import { TransactionService } from "../../../database/transaction";
+import { isUploadPathOf } from "../../../storage/upload-rules";
 import {
   ScheduleAttendancePunchesRepository,
   ScheduleChangesRepository,
@@ -27,6 +30,7 @@ import { ScheduleCalendarService } from "../calendar/schedule-calendar.service";
 import { ScheduleDayOffsService } from "../day-offs/schedule-day-offs.service";
 import { ScheduleFieldOptionsService } from "../field-options/schedule-field-options.service";
 import type { EntryRecord } from "../roster/roster-people";
+import { ScheduleRulesService } from "../rules/schedule-rules.service";
 import { ScheduleClock } from "../shared/schedule-clock";
 import {
   dateKeyOf,
@@ -81,11 +85,19 @@ export function punchModelOf(record: PunchRecord): MySchedulePunchModel {
     entryId: record.entryId === null ? null : String(record.entryId),
     orgId: String(record.orgId),
     duplicate: record.duplicate,
+    hasPhoto: Boolean(record.photoPath),
   };
 }
 
 const dateOrNull = (value: unknown): Date | null =>
   value instanceof Date ? value : null;
+
+/** 打卡的輸入:類型、對應排班(不給 = 沒有排班)、照片(先上傳拿到的物件路徑)。 */
+export interface PunchInput {
+  type: string;
+  entryId?: string | null;
+  photoPath?: string | null;
+}
 
 /** 打卡的請求資訊(`ip`、`userAgent`)。 */
 export interface PunchRequestMeta {
@@ -125,6 +137,7 @@ export class MyScheduleService {
     private readonly transactions: TransactionService,
     private readonly clock: ScheduleClock,
     private readonly ledger: SchedulePunchLedger,
+    private readonly rules: ScheduleRulesService,
   ) {}
 
   async mySchedule(
@@ -212,6 +225,14 @@ export class MyScheduleService {
     );
 
     const holds = await this.permissions.holderOf(operator);
+    const punchCards = punchableEntriesOf(likes, punchLikes, {
+      today,
+      yesterday,
+    });
+    const photoOrgIds = await this.punchPhotoOrgIdsOf(reader, [
+      self.org.id,
+      ...punchCards.map((item) => item.entry.record.orgId),
+    ]);
     const [changes, calendarDays, dayOffs] = await Promise.all([
       this.recentChanges(operator, reader, self, instantOfKey(today, timezone)),
       this.calendar.effectiveDays(operator, self.org.id, own),
@@ -226,10 +247,11 @@ export class MyScheduleService {
       entries: entries
         .filter((entry) => inMonth(entry.date))
         .map((entry) => modelOf(entry)),
-      punchCards: punchableEntriesOf(likes, punchLikes, {
-        today,
-        yesterday,
-      }).map((item) => ({ day: item.day, entry: modelOf(item.entry.record) })),
+      punchCards: punchCards.map((item) => ({
+        day: item.day,
+        entry: modelOf(item.entry.record),
+      })),
+      punchPhotoOrgIds: photoOrgIds,
       hasEntryToday: entries.some((entry) => keyOf(entry.date) === today),
       openUnmatchedClockIn:
         openUnmatched === null ? null : punchModelOf(openUnmatched.record),
@@ -254,7 +276,7 @@ export class MyScheduleService {
    */
   async punch(
     operator: OperatorContext,
-    input: { type: string; entryId?: string | null },
+    input: PunchInput,
     meta: PunchRequestMeta,
   ): Promise<MySchedulePunchModel> {
     const self = await this.self(operator);
@@ -266,8 +288,35 @@ export class MyScheduleService {
     operator: OperatorContext,
     entryId: string,
     meta: PunchRequestMeta,
+    photoPath?: string | null,
   ): Promise<MySchedulePunchModel> {
-    return this.punch(operator, { type: "in", entryId }, meta);
+    return this.punch(operator, { type: "in", entryId, photoPath }, meta);
+  }
+
+  /**
+   * 這家店的規則「打卡需上傳照片」開著嗎(沿組織樹往上找、最後用程式預設 = 關)。
+   * 讀取身分要看得到這家店:去支援的店不在本人可見範圍,呼叫端以租戶為邊界讀(`tenantBoundaryContext`)。
+   */
+  async isPunchPhotoRequired(
+    reader: OperatorContext,
+    orgId: Types.ObjectId,
+  ): Promise<boolean> {
+    const settings = await this.rules.effectiveSettingsForOrg(reader, orgId);
+    return settings.get(PUNCH_PHOTO_RULE_KEY)?.enabled === true;
+  }
+
+  /** 這些分店裡規則「打卡需上傳照片」開著的(去重;我的班表的打卡區用)。 */
+  private async punchPhotoOrgIdsOf(
+    reader: OperatorContext,
+    orgIds: readonly Types.ObjectId[],
+  ): Promise<string[]> {
+    const unique = [...new Set(orgIds.map(String))];
+    const required = await Promise.all(
+      unique.map((id) =>
+        this.isPunchPhotoRequired(reader, new Types.ObjectId(id)),
+      ),
+    );
+    return unique.filter((_id, index) => required[index]);
   }
 
   // ---- 內部 ----
@@ -275,7 +324,7 @@ export class MyScheduleService {
   private async punchFor(
     operator: OperatorContext,
     self: Self,
-    input: { type: string; entryId?: string | null },
+    input: PunchInput,
     meta: PunchRequestMeta,
   ): Promise<MySchedulePunchModel> {
     if (!SCHEDULE_PUNCH_TYPES.includes(input.type as SchedulePunchType)) {
@@ -328,6 +377,7 @@ export class MyScheduleService {
       orgId = entry.orgId;
       entryId = entry._id;
     }
+    const photoPath = await this.checkedPhotoPath(writer, orgId, input);
 
     await this.personLocks.ensure(operator, self.tenantId, self.userId);
     const created = await this.transactions.withTransaction(async () => {
@@ -343,6 +393,7 @@ export class MyScheduleService {
         source: "button",
         makeupRequestId: null,
         duplicate: false,
+        photoPath,
       });
       if (entryId === null) {
         return record;
@@ -351,6 +402,36 @@ export class MyScheduleService {
       return marked.get(String(record._id)) ?? record;
     });
     return punchModelOf(created);
+  }
+
+  /**
+   * 打卡照片:有附就要是上傳用途 `PUNCH_PHOTO` 簽出的路徑(否則 `PUNCH_PHOTO_INVALID`);
+   * 打卡那家店的規則「打卡需上傳照片」開著卻沒附 → `PUNCH_PHOTO_REQUIRED`(欄位 `photoPath`)。
+   */
+  private async checkedPhotoPath(
+    writer: OperatorContext,
+    orgId: Types.ObjectId,
+    input: PunchInput,
+  ): Promise<string | null> {
+    const photoPath = input.photoPath?.trim() ?? "";
+    if (photoPath !== "") {
+      if (!isUploadPathOf(PUNCH_PHOTO_UPLOAD_PURPOSE, photoPath)) {
+        throw validationError(
+          `photoPath is not a punch photo upload: ${photoPath}`,
+          ["photoPath"],
+          SCHEDULE_REASONS.punchPhotoInvalid,
+        );
+      }
+      return photoPath;
+    }
+    if (await this.isPunchPhotoRequired(writer, orgId)) {
+      throw validationError(
+        "this store requires a photo to punch",
+        ["photoPath"],
+        SCHEDULE_REASONS.punchPhotoRequired,
+      );
+    }
+    return null;
   }
 
   /** 重算一班的「重複打卡」標記(`SchedulePunchLedger.markDuplicates`;在交易內呼叫)。 */

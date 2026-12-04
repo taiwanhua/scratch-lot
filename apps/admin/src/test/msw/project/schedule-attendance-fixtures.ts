@@ -34,6 +34,7 @@ export const attendancePunch = (
   entryId: null,
   source: "button",
   duplicate: false,
+  hasPhoto: false,
   ...overrides,
 });
 
@@ -54,6 +55,8 @@ interface RowInput {
   missing?: string[];
   specialDayName?: string;
   hasMakeup?: boolean;
+  /** 有附照片的卡(打卡照片;客戶回饋 2026-12 第 7 節) */
+  photoOn?: readonly ("in" | "out")[];
 }
 
 export const attendanceRow = (
@@ -103,6 +106,7 @@ export const attendanceRow = (
               at: clockIn,
               type: "in",
               entryId: input.entryId,
+              hasPhoto: input.photoOn?.includes("in") ?? false,
             }),
           ]),
       ...(clockOut === null
@@ -115,6 +119,7 @@ export const attendanceRow = (
               at: clockOut,
               type: "out",
               entryId: input.entryId,
+              hasPhoto: input.photoOn?.includes("out") ?? false,
             }),
           ]),
     ],
@@ -135,6 +140,8 @@ export const storeDayRows = (
     end: "22:00",
     clockIn: "14:22",
     status: "arrived",
+    // 上班卡附了打卡照片
+    photoOn: ["in"],
   }),
   attendanceRow({
     entryId: `e-li-${date}`,

@@ -17,7 +17,7 @@ import { purchasingWholesaleModule } from "./purchasing.wholesale";
 import { reportsModule } from "./reports";
 import { seed as cashCorrectionForm } from "./revisions/cash_correction.r3.seed";
 import { seed as checkoutConfirmForm } from "./revisions/checkout_confirm.r2.seed";
-import { seed as makeupPunchForm } from "./revisions/makeup_punch.r4.seed";
+import { seed as makeupPunchForm } from "./revisions/makeup_punch.r5.seed";
 import { seed as purchaseForm } from "./revisions/purchase.r6.seed";
 import { seed as requisitionForm } from "./revisions/requisition.r4.seed";
 import { seed as saleReversalForm } from "./revisions/sale_reversal.r4.seed";
