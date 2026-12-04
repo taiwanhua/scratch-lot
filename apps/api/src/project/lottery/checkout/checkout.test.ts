@@ -229,6 +229,45 @@ const DETAIL = /* GraphQL */ `
   }
 `;
 
+/** 檢視頁的第 ③ 步申報(結帳確認申請檢視頁 ST-28a;E2E 劇本 2 在這裡讀不到結帳單)。 */
+const DECLARED_DETAIL = /* GraphQL */ `
+  query DeclaredDetail($submissionId: ID!) {
+    lotteryCheckout(submissionId: $submissionId) {
+      expected
+      declared {
+        computerSales
+        computerRedemptions
+        sportsBalance
+        customerAdvances {
+          accountId
+          accountName
+          direction
+          amount
+          note
+        }
+      }
+    }
+  }
+`;
+
+interface DeclaredDetailData {
+  lotteryCheckout: {
+    expected: number;
+    declared: {
+      computerSales: number;
+      computerRedemptions: number;
+      sportsBalance: number;
+      customerAdvances: {
+        accountId: string;
+        accountName: string;
+        direction: string;
+        amount: number;
+        note: string | null;
+      }[];
+    } | null;
+  };
+}
+
 interface WizardData {
   lotteryCheckoutWizard: {
     shift: {
@@ -1766,5 +1805,92 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
     expect(JSON.parse(detail.lotteryCheckout.draft)).toMatchObject({
       declared: declaredOf(rows),
     });
+    // 檢視頁的申報區塊(帶送出當下的帳戶名)
+    const view = await ok<DeclaredDetailData>(manager, DECLARED_DETAIL, {
+      submissionId: submitted.id,
+    });
+    expect(view.lotteryCheckout.declared).toEqual({
+      computerSales: 8000,
+      computerRedemptions: 1500,
+      sportsBalance: 10_000,
+      customerAdvances: [
+        {
+          accountId: String(chen),
+          accountName: "陳先生",
+          direction: "advance",
+          amount: 3000,
+          note: "代買運彩",
+        },
+        {
+          accountId: String(wang),
+          accountName: "王小姐",
+          direction: "payable",
+          amount: 500,
+          note: null,
+        },
+      ],
+    });
+  });
+
+  it("交班第 ③ 步全部留白(= 0;E2E 劇本 2)經表單送出 → 檢視頁讀得到申報(全 0);舊結帳單沒有申報(null / 缺席)→ 檢視頁 declared = null", async () => {
+    now("19:00");
+    await connection
+      .collection(LOTTERY_SHIFTS_COLLECTION)
+      .updateMany({ closedAt: null }, { $set: { closedAt: taipei("18:59") } });
+    const zero = {
+      computerSales: 0,
+      computerRedemptions: 0,
+      sportsBalance: 0,
+      customerAdvances: [],
+    };
+    const zeroShift = await openShift(counter, clerkA.userId, 600);
+    const zeroSubmitted = await submitOk(
+      clerkA,
+      draftOf(zeroShift, counter, 600, { declared: zero }),
+    );
+    expect(await checkoutOf(zeroSubmitted.id)).toMatchObject({
+      declared: zero,
+      attempts: [
+        expect.objectContaining({
+          declared: {
+            computerSales: 0,
+            computerRedemptions: 0,
+            sportsBalance: 0,
+            advanceCount: 0,
+            advanceAmount: 0,
+            payableCount: 0,
+            payableAmount: 0,
+          },
+        }),
+      ],
+    });
+    const zeroView = await ok<DeclaredDetailData>(clerkA, DECLARED_DETAIL, {
+      submissionId: zeroSubmitted.id,
+    });
+    expect(zeroView.lotteryCheckout).toEqual({ expected: 600, declared: zero });
+
+    // 舊結帳單:申報是 null,或整個欄位缺席(這輪以前建立的)
+    const legacyShift = await openShift(stall, clerkA.userId, 300);
+    const legacySubmitted = await submitOk(
+      clerkA,
+      draftOf(legacyShift, stall, 300),
+    );
+    expect(await checkoutOf(legacySubmitted.id)).toMatchObject({
+      declared: null,
+    });
+    const legacyView = async () => {
+      const data = await ok<DeclaredDetailData>(clerkA, DECLARED_DETAIL, {
+        submissionId: legacySubmitted.id,
+      });
+      return data.lotteryCheckout.declared;
+    };
+    expect(await legacyView()).toBeNull();
+    await connection
+      .collection(LOTTERY_CHECKOUTS_COLLECTION)
+      .updateOne(
+        { submissionId: new Types.ObjectId(legacySubmitted.id) },
+        { $unset: { declared: "", "attempts.$[].declared": "" } },
+      );
+    expect(await legacyView()).toBeNull();
   });
 });
