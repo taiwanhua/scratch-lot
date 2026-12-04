@@ -565,14 +565,20 @@ export class CheckoutQueryService {
       expectedItems: record.expectedItems.map((item) => itemModelOf(item)),
       expected: record.expected,
       declaredRedemptionTotal: record.redemptionTotal ?? null,
+      // 逐欄取值:`record` 是 hydrated document,`declared` 與代墊款列是子文件,展開(`...`)拿不到欄位
       declared:
         record.declared == null
           ? null
           : {
-              ...record.declared,
+              computerSales: record.declared.computerSales,
+              computerRedemptions: record.declared.computerRedemptions,
+              sportsBalance: record.declared.sportsBalance,
               customerAdvances: record.declared.customerAdvances.map((row) => ({
-                ...row,
                 accountId: String(row.accountId),
+                accountName: row.accountName,
+                direction: row.direction,
+                amount: row.amount,
+                note: row.note,
               })),
             },
       denominations: record.denominations.map((row) => ({

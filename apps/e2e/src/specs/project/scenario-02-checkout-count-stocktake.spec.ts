@@ -56,8 +56,12 @@ test("scratch-lot 劇本 2:交班張數盤點,少的張算售出、應有現金�
     "003",
   ]);
 
-  // 4. ② 兌獎略過;③ 抽屜:應有現金 = 刷條碼 1 張 + 算售出 2 張,全部 600
+  // 4. ② 兌獎:張數店要填台彩投注機的兌獎合計(這班沒兌獎,填 0;客戶回饋 2026-12、Figma CS-30a);
+  //    ③ 抽屜:應有現金 = 刷條碼 1 張 + 算售出 2 張,全部 600
   await main.getByRole("button", { name: "下一步" }).click();
+  await main
+    .getByLabel("兌獎合計(台彩投注機的立即型遊戲兌獎金額總計)")
+    .fill("0");
   await main.getByRole("button", { name: "下一步" }).click();
   await expect(main.getByText("銷售(3 張)")).toBeVisible();
   await main.getByLabel("張 / 枚 500").fill("1");
