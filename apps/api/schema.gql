@@ -407,6 +407,8 @@ input CreateLotteryOpeningBookInput {
   lastTicketNo: Int!
   orgId: ID!
   placements: [LotteryOpeningPlacementInput!]!
+  purchaseDealerId: ID
+  purchasedAt: DateTime
   rate: Int!
   skippedTicketNos: [String!]!
   soldTicketNos: [String!]!
@@ -2174,8 +2176,10 @@ type LotteryGame {
   claimDeadline: DateTime
   color: String
   createdAt: DateTime!
+  daysToDiscontinued: Int
   defaultRate: Int!
   discontinuedAt: DateTime
+  discontinuedState: String!
   gameCode: String!
   id: ID!
   inUse: Boolean!
@@ -2198,6 +2202,7 @@ type LotteryGamePayload {
 }
 
 input LotteryGamesInput {
+  discontinued: String
   keyword: String
   page: Int = 1
   pageSize: Int = 20
@@ -2220,6 +2225,9 @@ type LotteryInventoryActionPayload {
 type LotteryInventoryBook {
   bookKey: String!
   bookNo: String!
+  daysToDiscontinued: Int
+  discontinuedAt: DateTime
+  discontinuedState: String!
   firstTicketNo: String!
   gameCode: String!
   gameId: ID!
@@ -2274,12 +2282,14 @@ type LotteryInventoryBookPayload {
 
 input LotteryInventoryBooksInput {
   bookNo: String
+  discontinued: String
   gameId: ID
   orgId: ID
   page: Int = 1
   pageSize: Int = 50
   purchasedFrom: DateTime
   purchasedTo: DateTime
+  saleEligibility: String
   source: String
   state: String
 }
@@ -2323,9 +2333,37 @@ type LotteryInventoryGame {
   name: String!
 }
 
+input LotteryInventoryGameStatsInput {
+  orgId: ID
+}
+
+type LotteryInventoryGameStatsPayload {
+  cost: Int
+  faceAmount: Int!
+  items: [LotteryInventoryGameStatsRow!]!
+  orgName: String
+  remaining: Int!
+  total: Int!
+}
+
+type LotteryInventoryGameStatsRow {
+  bookCount: Int!
+  cost: Int
+  faceAmount: Int!
+  gameCode: String!
+  gameId: ID!
+  gameName: String!
+  remaining: Int!
+  total: Int!
+  unitPrice: Int!
+}
+
 type LotteryInventoryHolding {
   count: Int!
   org: LotteryInventoryRef!
+  saleEligibility: String!
+  stockedAt: DateTime
+  stockedDays: Int
 }
 
 type LotteryInventoryInvestigation {
@@ -3773,7 +3811,9 @@ type LotteryStoreBoardBook {
   gameId: ID!
   gameName: String!
   isLowStock: Boolean!
+  purchaseDealerName: String
   remaining: Int!
+  saleEligibility: String!
   soldToday: Int!
   total: Int!
   unitPrice: Int!
@@ -4812,6 +4852,7 @@ type Mutation {
   updateLotteryDealerContact(input: UpdateLotteryDealerContactInput!): LotteryDealerContactPayload!
   updateLotteryDealerSignin(input: UpdateLotteryDealerSigninInput!): LotteryDealerSigninPayload!
   updateLotteryGame(input: UpdateLotteryGameInput!): LotteryGamePayload!
+  updateLotteryOpeningBookPurchase(input: UpdateLotteryOpeningBookPurchaseInput!): LotteryOpeningBookPayload!
   updateLotteryWholesaleCustomer(input: UpdateLotteryWholesaleCustomerInput!): LotteryWholesaleCustomerPayload!
   updateMyPreferences(input: UpdateMyPreferencesInput!): UpdateMyPreferencesPayload!
   updateNotificationSetting(input: UpdateNotificationSettingInput!): NotificationSettingPayload!
@@ -5531,9 +5572,11 @@ type Query {
   lotteryGames(input: LotteryGamesInput!): LotteryGamesPayload!
   lotteryInventoryBook(id: ID!): LotteryInventoryBookPayload!
   lotteryInventoryBooks(input: LotteryInventoryBooksInput!): LotteryInventoryBooksPayload!
+  lotteryInventoryGameStats(input: LotteryInventoryGameStatsInput!): LotteryInventoryGameStatsPayload!
   lotteryInventoryStores: LotteryInventoryStoresPayload!
   lotteryInvestigations: LotteryInvestigationsPayload!
   lotteryOccupiedStores: LotteryOccupiedStoresPayload!
+  lotteryOpeningDealerOptions: [LotteryInventoryRef!]!
   lotteryOpeningScan(input: LotteryOpeningScanInput!): LotteryOpeningScanPayload!
   lotteryOperationsReport(input: LotteryOperationsReportInput!): LotteryOperationsReport!
   lotteryOperationsReportPeriods(input: LotteryOperationsReportInput!): LotteryReportPeriods!
@@ -7321,6 +7364,12 @@ input UpdateLotteryGameInput {
   status: String
   ticketsPerBook: Int
   unitPrice: Int
+}
+
+input UpdateLotteryOpeningBookPurchaseInput {
+  bookId: ID!
+  purchaseDealerId: ID
+  purchasedAt: DateTime
 }
 
 input UpdateLotteryWholesaleCustomerInput {

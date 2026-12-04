@@ -25,6 +25,9 @@
  * - `stocktake-session.ts`:盤點中登記(同位置一次一人、1 小時自動失效、接續、全店盤點中不能交班)
  * - `checkout.ts`:交班結帳的表單代號 / 欄位 key、結帳內容、面額表、應有 / 實點 / 差額與交接的檢查
  * - `daily-close.ts`:日結的結帳內容、精靈步驟、小金庫應有的各項、存入銀行的檢查、涵蓋計算期間沒有日結的日子
+ * - `expiry.ts`:到期狀態(證照到期、遊戲停售日共用:30 天內 = 即將到期、已過;租戶時區日曆天)與色調
+ * - `sale-eligibility.ts`:合格銷售(合格 / 不合格 / 不確定)與色調
+ * - `stocked-at.ts`:入庫時間(最早一次進貨點收、調貨點收、期初建檔進到這家店)
  * - `dealer-limits.ts`:經銷商與關係人文字欄位的長度上限(api 檢查與 admin 欄位下的格式要求共用)
  * - `wholesale-customer.ts`:批售客戶文字欄位的長度上限、下拉文字「店名 · 電話」
  * - `wholesale.ts`:批售單的表單代號 / 欄位 key、權限、收款方式、明細列、批售金額、核准前「已收 = 批售金額」的檢查
@@ -37,6 +40,7 @@ export * from "./count-report";
 export * from "./counter-moves";
 export * from "./daily-close";
 export * from "./dealer-limits";
+export * from "./expiry";
 export * from "./inventory";
 export * from "./opening";
 export * from "./portable-lookups";
@@ -44,6 +48,7 @@ export * from "./purchase";
 export * from "./receipt-links";
 export * from "./redemption";
 export * from "./requisition";
+export * from "./sale-eligibility";
 export * from "./sale-reversal-plan";
 export * from "./renumber";
 export * from "./rescan";
@@ -51,6 +56,7 @@ export * from "./store";
 export * from "./store-forms";
 export * from "./stocktake";
 export * from "./stocktake-session";
+export * from "./stocked-at";
 export * from "./store-sales";
 export * from "./ticket-code";
 export * from "./ticket-events";

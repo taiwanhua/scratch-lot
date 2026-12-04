@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslations } from "use-intl";
 
@@ -16,6 +16,7 @@ import { useTemporalText } from "@/hooks/base/useTemporalText";
 
 import { moneyText, placeText } from "../inventory-config";
 import { useInventoryAccess } from "../useInventoryAccess";
+import { EditPurchaseDialog } from "./EditPurchaseDialog";
 
 type Source = LotteryInventoryBookDetailFieldsFragment["sources"][number];
 
@@ -23,9 +24,12 @@ type Source = LotteryInventoryBookDetailFieldsFragment["sources"][number];
 const InfoCard = ({
   title,
   lines,
+  action = null,
 }: {
   title: string;
   lines: readonly { key: string; label: string; value: ReactNode }[];
+  /** 卡片底下的連結(例:[編輯批購資料]) */
+  action?: ReactNode;
 }) => (
   <Card sx={{ p: 2, flex: 1, minWidth: 0 }}>
     <Typography variant="subtitle2" color="textPrimary">
@@ -45,11 +49,57 @@ const InfoCard = ({
         </Stack>
       ))}
     </Stack>
+    {action}
   </Card>
 );
 
+interface InfoLine {
+  key: string;
+  label: string;
+  value: ReactNode;
+}
+
 /**
- * 本的詳情的三張小卡(Figma IN-03、IN-03-5):來源(進貨單 / 調貨單、批購甲類;期初建檔的本寫建檔人與時間)、所在(未售的張依分店與收銀點分組)、
+ * 來源卡的批購甲類、批購日:進貨的本有甲類才列;期初建檔的本兩行都列,沒填寫「導入前既有」
+ * (甲類沒有共用給讀者的分店時 api 回空名稱 →「(看不到)」)。
+ */
+const purchaseLinesOf = (
+  book: LotteryInventoryBookDetailFieldsFragment["book"],
+  text: {
+    dealer: string;
+    purchasedAt: string;
+    hidden: string;
+    preExisting: string;
+    date: (value: string) => string;
+  },
+): InfoLine[] => {
+  const isOpening = book.source === "opening";
+  const lines: InfoLine[] = [];
+  if (book.purchaseDealer || isOpening) {
+    lines.push({
+      key: "dealer",
+      label: text.dealer,
+      value: book.purchaseDealer
+        ? book.purchaseDealer.name || text.hidden
+        : text.preExisting,
+    });
+  }
+  if (isOpening) {
+    lines.push({
+      key: "purchasedAt",
+      label: text.purchasedAt,
+      value:
+        book.purchasedAt == null
+          ? text.preExisting
+          : text.date(book.purchasedAt),
+    });
+  }
+  return lines;
+};
+
+/**
+ * 本的詳情的三張小卡(Figma IN-03、IN-03-5、IN-04-6):來源(進貨單 / 調貨單、批購甲類;期初建檔的本寫建檔人與時間、
+ * 批購甲類與批購日(沒填 = 導入前既有),有 `inventory.opening` 時多 [編輯批購資料])、所在(未售的張依分店與收銀點分組)、
  * 成本(要 `inventory.show-cost`;沒有時 api 不回、卡片不顯示)。
  */
 export const BookInfoCards = ({
@@ -62,8 +112,12 @@ export const BookInfoCards = ({
   const navigate = useNavigate();
   const { wholesaleRoute } = useInventoryAccess();
   const { book } = detail;
-  // 期初建檔的本:來源寫「期初建檔 · 建檔人 · 時間」,沒有批購甲類(期初建檔規格 5.3)
+  const [isEditingPurchase, setEditingPurchase] = useState(false);
+  // 期初建檔的本:來源寫「期初建檔 · 建檔人 · 時間」,批購甲類 / 批購日選填(期初建檔規格 5.3)
   const isOpening = book.source === "opening";
+  // 改批購資料同期初更正的權限(`inventory.opening`、期初建檔的本);作廢的本不能改
+  const canEditPurchase =
+    detail.abilities.canFixOpening && book.status === "normal";
   const sourceText = (source: Source): string => {
     const serial = source.refSerialNo ?? t("stock.none");
     const date = source.at == null ? "" : temporal(source.at, "monthDay");
@@ -127,16 +181,13 @@ export const BookInfoCards = ({
       label: t(`sources.${source.type}`),
       value: sourceValue(source),
     })),
-    ...(book.purchaseDealer
-      ? [
-          {
-            key: "dealer",
-            label: t("book.dealer"),
-            // 甲類沒有共用給讀者的分店時 api 回空名稱
-            value: book.purchaseDealer.name || t("stock.hiddenName"),
-          },
-        ]
-      : []),
+    ...purchaseLinesOf(book, {
+      dealer: t("book.dealer"),
+      purchasedAt: t("book.purchasedAt"),
+      hidden: t("stock.hiddenName"),
+      preExisting: t("stock.preExisting"),
+      date: (value) => temporal(value, "date"),
+    }),
   ];
   const locationLines = detail.locations.map((location, index) => ({
     key: `location-${String(index)}`,
@@ -158,7 +209,24 @@ export const BookInfoCards = ({
   }
   return (
     <Stack direction={{ xs: "column", md: "row" }} sx={{ gap: 2 }}>
-      <InfoCard title={t("book.sources")} lines={sourceLines} />
+      <InfoCard
+        title={t("book.sources")}
+        lines={sourceLines}
+        action={
+          canEditPurchase ? (
+            <Button
+              variant="text"
+              size="small"
+              sx={{ mt: 1, px: 0 }}
+              onClick={() => {
+                setEditingPurchase(true);
+              }}
+            >
+              {t("editPurchase.open")}
+            </Button>
+          ) : null
+        }
+      />
       {locationLines.length === 0 ? null : (
         <InfoCard title={t("book.locations")} lines={locationLines} />
       )}
@@ -181,6 +249,14 @@ export const BookInfoCards = ({
           ]}
         />
       )}
+      {isEditingPurchase ? (
+        <EditPurchaseDialog
+          book={book}
+          onClose={() => {
+            setEditingPurchase(false);
+          }}
+        />
+      ) : null}
     </Stack>
   );
 };

@@ -26,6 +26,13 @@ export class LotteryGamesInput {
   /** 面額(單張金額)。 */
   @Field(() => Int, { nullable: true })
   unitPrice?: number | null;
+
+  /**
+   * 停售日:`expiring` = 30 天內停售(今天起 30 天內,含今天)、`expired` = 已過停售日;兩種都只列販售中的遊戲
+   * (租戶時區的日曆天)。其他值不篩。
+   */
+  @Field(() => String, { nullable: true })
+  discontinued?: string | null;
 }
 
 /**

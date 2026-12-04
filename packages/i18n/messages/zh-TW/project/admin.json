@@ -30,18 +30,22 @@
         "bookPrice": "整本金額",
         "defaultRate": "預設批購金額率",
         "status": "狀態",
-        "launchedAt": "上市日"
+        "launchedAt": "上市日",
+        "discontinuedAt": "停售日",
+        "claimDeadline": "兌獎截止日"
       },
       "filters": {
         "status": "狀態",
         "unitPrice": "面額",
         "keyword": "關鍵字",
-        "all": "全部"
+        "all": "全部",
+        "discontinued": "停售日"
       },
       "empty": "沒有符合條件的遊戲",
       "total": "共 {total} 筆",
       "rate": "{rate}%",
-      "listAria": "遊戲列表"
+      "listAria": "遊戲列表",
+      "cardClaimDeadline": "兌獎截止日 {date}"
     },
     "gameForm": {
       "createTitle": "新增遊戲",
@@ -147,6 +151,14 @@
       "NAME_DUPLICATE": "這家分店已有同名的收銀點",
       "CASH_POINT_IN_USE": "這個收銀點有開著的班或檯面上還有張數,不能停用",
       "UNEXPECTED": "發生錯誤,請稍後再試"
+    },
+    "discontinued": {
+      "expiring": "即將停售 · 剩 {days} 天",
+      "expired": "已過停售日",
+      "filterOptions": {
+        "expiring": "30 天內停售",
+        "expired": "已過停售日"
+      }
     }
   },
   "lotteryDealers": {
@@ -612,7 +624,10 @@
         "pendingSkip": "待標註",
         "purchasedAt": "批購日",
         "dealer": "批購甲類",
-        "remainingEstimated": "剩餘 / 總張數(約)"
+        "remainingEstimated": "剩餘 / 總張數(約)",
+        "discontinuedAt": "停售日",
+        "stockedDays": "已入庫天數",
+        "saleEligibility": "合格銷售"
       },
       "remaining": "{remaining} / {total}",
       "none": "—",
@@ -625,7 +640,9 @@
         "purchasedFrom": "批購日起",
         "purchasedTo": "批購日迄",
         "bookNo": "本號",
-        "source": "來源"
+        "source": "來源",
+        "saleEligibility": "合格銷售",
+        "discontinued": "停售日"
       },
       "listAria": "庫存(以本為單位)",
       "pickOrg": "請先選分店",
@@ -638,7 +655,8 @@
       },
       "preExisting": "導入前既有",
       "openingEntry": "期初建檔",
-      "wholesaledHolding": "{customer}(已批售)"
+      "wholesaledHolding": "{customer}(已批售)",
+      "stockedDays": "{days} 天"
     },
     "lookup": {
       "open": "查刮刮樂",
@@ -730,7 +748,8 @@
       "wholesaleShipped": "{serial}({date} 出貨)",
       "wholesaleShippedTo": "{serial}({date} 出貨 · {customer})",
       "wholesaledLocation": "{customer}(已批售)",
-      "remainingWholesaling": " · 剩 {remaining} 張(批售中,不能賣)"
+      "remainingWholesaling": " · 剩 {remaining} 張(批售中,不能賣)",
+      "purchasedAt": "批購日"
     },
     "timeline": {
       "columns": {
@@ -897,7 +916,8 @@
           "ticket_out_of_range": "張號不在這本的範圍,請重新檢查",
           "ticket_repeated": "同一張標了兩次,請重新檢查"
         },
-        "submit": "建檔"
+        "submit": "建檔",
+        "purchaseHint": "沒填的寫「導入前既有」,合格銷售顯示「不確定」。"
       },
       "confirm": {
         "title": "建檔 {key}?",
@@ -961,6 +981,45 @@
         "submit": "改成導入前已賣出",
         "success": "已改成導入前已賣出 {count} 張"
       }
+    },
+    "saleEligibility": {
+      "qualified": "合格",
+      "unqualified": "不合格",
+      "unknown": "不確定"
+    },
+    "gameStats": {
+      "open": "依遊戲統計",
+      "title": "依遊戲統計",
+      "titleWithOrg": "依遊戲統計 · {org}",
+      "summaryCount": "目前庫存總張數 {count} 張",
+      "summaryAmount": "總庫存金額(面額){amount} 元",
+      "summaryAmountWithCost": "總庫存金額(面額){amount} 元 · 總批購成本 {cost} 元",
+      "columns": {
+        "game": "遊戲",
+        "remaining": "剩餘 / 總張數",
+        "faceAmount": "庫存金額(面額)",
+        "cost": "批購成本"
+      },
+      "remaining": "{remaining} / {total}",
+      "totalRow": "合計",
+      "listAria": "依遊戲統計",
+      "empty": "沒有庫存",
+      "close": "關閉"
+    },
+    "purchaseInfo": {
+      "dealer": "批購甲類(選填)",
+      "purchasedAt": "批購日(選填)",
+      "none": "不填",
+      "hiddenName": "(看不到)"
+    },
+    "editPurchase": {
+      "open": "編輯批購資料",
+      "title": "編輯批購資料",
+      "save": "儲存",
+      "success": "已更新批購資料",
+      "hint": "只改這本記錄的批購甲類與批購日,不會更新甲類的「最近一次批購日」、也不列入甲類的批購紀錄。會留稽核紀錄。",
+      "dealerInvalid": "請選看得到的甲類",
+      "dateInvalid": "批購日不能晚於今天"
     }
   },
   "lotteryReports": {
@@ -3733,7 +3792,9 @@
       "remaining": "剩 {remaining} / {total}",
       "lowStock": "剩很少",
       "estimate": "約",
-      "gameSummary": "剩 {remaining} 張 · {books} 本"
+      "gameSummary": "剩 {remaining} 張 · {books} 本",
+      "dealerPreExisting": "導入前既有",
+      "dealerHidden": "(看不到)"
     },
     "localDialog": {
       "title": "設定本機收銀點",

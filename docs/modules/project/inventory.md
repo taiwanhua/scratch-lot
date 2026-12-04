@@ -45,7 +45,12 @@
 ### 庫存分頁(IN-01)
 
 - 分店選擇器 `OrgTreeSelect scope="visible"`,預設目前組織,記在網址 `?stock=`;列出那個組織與它底下的分店**持有任何一張**的本(`holderOrgIds`)。
-- 欄位:本編號(開頭 0 顯示 6 位)、遊戲、面額、所在分店(只算未售的張;拆開的本顯示「台北 70 / 新竹 30」;已批售的本寫買方「好運彩券行(已批售)」,看不到批售單寫原分店)、剩餘 / 總張數(讀本上的張數欄位)、待標註、批購日、批購甲類;篩選:遊戲、狀態(顯示狀態:未拆 / 檯面中 / 庫存中 / 在途 / 待查 / 遺失 / 已報廢 / 已批售 / 售完,加上批售中、有待標註;`INVENTORY_BOOK_FILTER_STATES`)、批購日起迄、本號。狀態以本上的張數欄位在資料庫篩選(`book-state-filter.ts`,和 `bookDisplayStateOf` 同一套判斷),批售中看張的鎖(自己範圍內有張被批售單鎖住的本,`InventoryViewService.stateConditionsOf`),資料庫分頁(每頁 50 本,`page` 記在網址);已撤銷的本不列。
+- 欄位:本編號(開頭 0 顯示 6 位)、遊戲、面額、所在分店(只算未售的張;拆開的本顯示「台北 70 / 新竹 30」;已批售的本寫買方「好運彩券行(已批售)」,看不到批售單寫原分店)、剩餘 / 總張數(讀本上的張數欄位)、待標註、停售日、已入庫天數、批購日、批購甲類、合格銷售(Figma IN-01-4 1067:22665);篩選:遊戲、狀態(顯示狀態:未拆 / 檯面中 / 庫存中 / 在途 / 待查 / 遺失 / 已報廢 / 已批售 / 售完,加上批售中、有待標註;`INVENTORY_BOOK_FILTER_STATES`)、來源、合格銷售、停售日、批購日起迄、本號。狀態以本上的張數欄位在資料庫篩選(`book-state-filter.ts`,和 `bookDisplayStateOf` 同一套判斷),批售中看張的鎖(自己範圍內有張被批售單鎖住的本,`InventoryViewService.stateConditionsOf`),資料庫分頁(每頁 50 本,`page` 記在網址);已撤銷的本不列。
+- 排序(2026-12 客戶回饋 M-6):遊戲依停售日排名次(同一停售日同一名次 = dense rank,沒有停售日排最後)→ 批購日新到舊(沒有批購日排後)→ 本編號。不加欄位、不做 migration:先讀範圍內遊戲的停售日算名次(`gameRanksOf`),aggregate 以 `$indexOfArray` 對應名次後 `$sort` + 分頁(`pageOfBooks`)。
+- 停售日(L1、L4):api 每本回 `discontinuedAt`、`discontinuedState`(`ok` / `expiring` / `expired`)、`daysToDiscontinued`,只有販售中的遊戲會標;30 天內(含當天)= 即將、過了 = 已過,以租戶時區日曆日算(`@repo/domain` `expiry.ts`,與經銷商證照到期共用 `EXPIRY_STATE_TONES`)。篩選 `discontinued: expiring | expired` 先找出符合的遊戲再以 `gameId $in` 篩本。
+- 已入庫天數(D1–D3、M-5):逐家持有分店(`holdings[].stockedAt / stockedDays`)= 這家店**最早一次**入庫事件到今天的租戶時區日數;只算 `purchase`、`transfer_in`、`opening`(`STOCK_ENTRY_EVENT_TYPES`),`transfer_in` 只算「事件分店 = 調貨單收貨店」(作廢退回出貨店也寫調入但不算;收貨店以租戶邊界讀調貨單單頭,`InventoryNames.transferReceivers`)。售完 / 已批售沒有持有分店 → 畫面「—」。
+- 合格銷售(E1–E4):逐家持有分店(`holdings[].saleEligibility`)= 分店對應乙類(`org_lottery_dealer`)的共同銷售人(`lottery_dealer_lottery_dealer` 的甲類)含這本的批購甲類 → `qualified`,不含 → `unqualified`;沒有批購甲類(期初建檔沒填)或分店沒有對應乙類 → `unknown`。關聯以租戶邊界**只讀 id**(`dealers/sale-eligibility.ts` `coSellersOfStores`,登記「反查」):甲類預設不共用、店長看不到甲類照樣判斷;不看經銷商狀態;依現在的關係算。篩選 `saleEligibility`:選單一分店依那家店、選上層組織時任一持有分店符合就列(E3),條件寫在 `holderOrgIds` + `purchaseDealerId` 上並要求本上有未售的張(`saleEligibilityConditionsOf`)。**近似**:一本拆在兩家店、其中一家只剩已售的張時,`holderOrgIds` 仍含那家店,篩選可能多列這本(列表上逐店標籤仍正確)。
+- 期初建檔的本:有填批購甲類 / 批購日就照常顯示,沒填寫「導入前既有」。
 - 張數店(張數店規格 13.2,Figma CS-22):本上有系統預設帶入的張(api `unmatchedCount`:已售·未對號、待查·未對號 + 遺失·未對號,遺失那格本上沒存、和未售的張同一次讀)→ 逐本剩餘是估算,寫「約 7 / 100」,欄名改「剩餘 / 總張數(約)」;遊戲合計(庫存概況)精確不標。
 
 ### 本的詳情(IN-03)
@@ -96,6 +101,11 @@
 
 - 選報廢的格子 [撤銷報廢] → `undoLotteryScrap({ tickets, reasonKey, reasonNote? })`(`inventory.scrap`):原因必填(欄位管理「撤銷報廢原因」`lottery-scrap-undo-reason`,預設「報錯張」);寫 `scrap_undo`(狀態回未售、位置不變、記成本快照與原因);回 `lossCost` = 扣回的報廢損失(要 `inventory.show-cost`)。報廢的票不會退回彩券公司,沒有時限。只能撤銷報廢的張(`TICKET_STATUS_NOT_ALLOWED`);別店的張 `CROSS_STORE_NOT_ALLOWED`。報表在撤銷的期間扣回損失(T9)。
 
+### 依遊戲統計(IN-07)
+
+- 按鈕只在庫存分頁、[查刮刮樂] 右邊(D5;`InventoryPage` 讀網址 `?tab=`);統計庫存分頁選的分店(`useStockOrgId`,含下層)。
+- `lotteryInventoryGameStats`:範圍內未售的張依本 × 分店 × 遊戲彙總,剩餘扣該分店的待標註(`pendingDeductionsOf`,同庫存概況),只算剩餘 > 0 的本;總張數算整本(`totalOfCounts`,D4);面額金額 = 剩餘 × 面額;批購成本 = 張的單張成本加總 × 剩餘比例(`show-cost`)。依遊戲代號排序,合計放上方摘要與表格最後一列;手機全螢幕。
+
 ### 預計要給本數(IN-06)
 
 - 列 = 操作者看得到的**分店**(看得到的店 `isVisibleStore`,加上有庫存或預計要給本數的組織);欄 = 販售中的遊戲 + 有資料的遊戲。每格「已給 / 預計」;已給 = 整本 N 本 + 零碎「+N 張」;已給超過預計用警告色(只警告)。
@@ -126,7 +136,9 @@
 - 期初更正:改回未售(放到選的收銀點檯面或庫存;結束後也可以)/ 改成期初已售(只在進行中);寫 `opening_fix`,原因類別「期初更正原因」`lottery-opening-correction-reason`。
 - 其他模組遇到期初已售:店面刷到 → `OPENING_SOLD`(「導入前已賣出,請用期初更正」);撤銷售出申請 → `OPENING_SALE_NOT_REVERSIBLE`;盤點差異多一個動作 `opening_fix`;重刷結果 `opening_sold_here`。對號、依張數賣、依張數移櫃只挑未售或已售·未對號,不會挑到期初已售(OP12 測過)。
 - 預計要給本數:`opening` 算進給的事件,期初建檔的本算 1 本;作廢的本是已撤銷,不算。
-- 稽核:`inventory.opening`、`inventory.opening-void`、`inventory.opening-fix`、`inventory.opening-close`、`inventory.opening-reopen`。
+- 批購甲類 / 批購日(2026-12 客戶回饋;期初建檔規格 5.3):第 ③ 步選填,建檔時一起寫在本上(`purchaseDealerId`、`purchasedAt`)。甲類要是操作者看得到的甲類(`lotteryOpeningDealerOptions`:操作者範圍內的甲類,全部狀態,依證號排序;顯示「姓名 #證號」),批購日不能晚於今天。期初的批購日也進庫存分頁的批購日篩選(E5);沒填 = 合格銷售不確定。不更新甲類的「最近一次批購日」、不列入甲類的批購紀錄。
+- [編輯批購資料](IN-04-6;`updateLotteryOpeningBookPurchase`,`inventory.opening`,只限期初建檔、未作廢的本、所在分店看得到):改 / 清空兩個欄位;甲類沿用原本的值時不檢查看不看得到(看不到的甲類照樣存),改成別位要看得到。畫面入口在本的詳情來源卡,條件沿用 `abilities.canFixOpening` + 本 `status = normal`。
+- 稽核:`inventory.opening`(含批購甲類 / 批購日)、`inventory.opening-void`、`inventory.opening-fix`、`inventory.opening-close`、`inventory.opening-reopen`、`inventory.opening-purchase-edit`(改前 / 改後)。
 
 正本:`apps/api/src/project/lottery/inventory/opening/`、`packages/domain/src/project/lottery/opening.ts`
 
@@ -134,27 +146,30 @@
 
 ### GraphQL
 
-| 端點                                                                   | 權限                         | 說明                                                                                                                                              |
-| ---------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lotteryInventoryBooks(input)`                                         | 綁了 `inventory`             | 庫存分頁;`orgId`(子樹)、`gameId`、`state`、`purchasedFrom` / `purchasedTo`、`bookNo`、`source`(`purchase` / `opening`;舊資料沒有來源 = 進貨)      |
-| `lotteryInventoryBook(id)`                                             | 綁了 `inventory`             | 本的詳情:本、全部的張(含版本、`operable`)、所在、事件時間軸、來源、成本(`show-cost`)、狀態列、`abilities`                                         |
-| `lotteryTicketLookup(input)`                                           | 綁了 `inventory`             | 查刮刮樂:`{ gameCode?, bookNo, ticketNo }`;沒有遊戲代號時列出本號對到的每一款                                                                     |
-| `lotteryInvestigations`                                                | 綁了 `inventory`             | 待查·遺失分頁;`canRecover`                                                                                                                        |
-| `lotteryAllocations(input)`                                            | 綁了 `inventory`             | 預計要給本數:`{ orgId?, gameId? }` → 分店、遊戲、格子、`canEdit`                                                                                  |
-| `lotteryStockOverview(input)`                                          | 綁了 `inventory`             | 庫存概況 / 在店庫存:`{ orgId?, gameId? }`                                                                                                         |
-| `lotteryInventoryStores`                                               | 登入即可                     | 看得到的店(尋回「回到哪家店」的選項)                                                                                                              |
-| `lotteryFieldOptions(categoryKey)`                                     | 登入即可                     | 刮刮樂的原因類別下拉(只收 `LOTTERY_FIELD_CATEGORY_KEYS`)                                                                                          |
-| `setLotteryAllocation(input)`                                          | `inventory.edit-allocations` | 修改一格(0 以上的整數、備註 200 字內)                                                                                                             |
-| `swapLotterySkippedTicket(input)`                                      | `inventory.mark-skipped`     | `{ bookId, skipped: { ticketId, version }, unsold: { ticketId, version }, scanned?, reasonKey, reasonNote? }`(張數店要 `scanned: true`)           |
-| `undoLotteryScrap(input)`                                              | `inventory.scrap`            | `{ tickets: [{ ticketId, version }], reasonKey, reasonNote? }` → `{ count, lossCost }`                                                            |
-| `recoverLotteryTickets(input)`                                         | `inventory.recover`          | `{ tickets: [{ ticketId, version }], orgId?, reasonKey, reasonNote? }`;不給 `orgId` = 從清單選、不換店                                            |
-| `scrapLotteryTickets(input)`                                           | `inventory.scrap`            | `{ tickets: [{ ticketId, version }], reasonKey, reasonNote? }` → `lossCost`(`show-cost`)                                                          |
-| `lotteryStoreOpening(orgId)`                                           | 綁了 `inventory`             | 一家店的期初建檔狀態:進行中 / 已結束、結束人與時間、歷程、已建檔的本(期初已售 / 在手上張數、位置、建檔人、能不能作廢)、`canOpen` / `canClose`     |
-| `lotteryOpeningScan(input)`                                            | `inventory.opening`          | 期初建檔刷條碼 / 手輸:解析本號與張號,回遊戲、迄號預設、這本是否已在系統或在進貨單上                                                               |
-| `createLotteryOpeningBook(input)`                                      | `inventory.opening`          | `{ orgId, gameId, bookNo, lastTicketNo, rate, soldTicketNos, skippedTicketNos, placements: [{ cashPointId?, ticketNos }] }` → `{ bookId, count }` |
-| `voidLotteryOpeningBook(bookId)`                                       | `inventory.opening`          | 作廢一本:只限這本還沒有其他動作(全部的張 `version` 1、都在原店)                                                                                   |
-| `fixLotteryOpeningTickets(input)`                                      | `inventory.opening`          | 期初更正 `{ tickets: [{ ticketId, version }], to: unsold \| opening_sold, cashPointId?, reasonKey, reasonNote? }`                                 |
-| `closeLotteryStoreOpening(orgId)` / `reopenLotteryStoreOpening(input)` | `lottery-settings.edit-org`  | 結束 / 重新開放(重新開放原因必填)                                                                                                                 |
+| 端點                                                                   | 權限                         | 說明                                                                                                                                                                               |
+| ---------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lotteryInventoryBooks(input)`                                         | 綁了 `inventory`             | 庫存分頁;`orgId`(子樹)、`gameId`、`state`、`purchasedFrom` / `purchasedTo`、`bookNo`、`source`(`purchase` / `opening`;舊資料沒有來源 = 進貨)、`saleEligibility`、`discontinued`    |
+| `lotteryInventoryGameStats(input)`                                     | 綁了 `inventory`             | 依遊戲統計(IN-07):`{ orgId? }`(子樹)→ 分店名稱、每款遊戲本數 / 剩餘(扣待標註)/ 總張數(整本,D4)/ 面額金額 / 批購成本(`show-cost`,沒有 = null)與合計                                 |
+| `lotteryInventoryBook(id)`                                             | 綁了 `inventory`             | 本的詳情:本、全部的張(含版本、`operable`)、所在、事件時間軸、來源、成本(`show-cost`)、狀態列、`abilities`                                                                          |
+| `lotteryTicketLookup(input)`                                           | 綁了 `inventory`             | 查刮刮樂:`{ gameCode?, bookNo, ticketNo }`;沒有遊戲代號時列出本號對到的每一款                                                                                                      |
+| `lotteryInvestigations`                                                | 綁了 `inventory`             | 待查·遺失分頁;`canRecover`                                                                                                                                                         |
+| `lotteryAllocations(input)`                                            | 綁了 `inventory`             | 預計要給本數:`{ orgId?, gameId? }` → 分店、遊戲、格子、`canEdit`                                                                                                                   |
+| `lotteryStockOverview(input)`                                          | 綁了 `inventory`             | 庫存概況 / 在店庫存:`{ orgId?, gameId? }`                                                                                                                                          |
+| `lotteryInventoryStores`                                               | 登入即可                     | 看得到的店(尋回「回到哪家店」的選項)                                                                                                                                               |
+| `lotteryFieldOptions(categoryKey)`                                     | 登入即可                     | 刮刮樂的原因類別下拉(只收 `LOTTERY_FIELD_CATEGORY_KEYS`)                                                                                                                           |
+| `setLotteryAllocation(input)`                                          | `inventory.edit-allocations` | 修改一格(0 以上的整數、備註 200 字內)                                                                                                                                              |
+| `swapLotterySkippedTicket(input)`                                      | `inventory.mark-skipped`     | `{ bookId, skipped: { ticketId, version }, unsold: { ticketId, version }, scanned?, reasonKey, reasonNote? }`(張數店要 `scanned: true`)                                            |
+| `undoLotteryScrap(input)`                                              | `inventory.scrap`            | `{ tickets: [{ ticketId, version }], reasonKey, reasonNote? }` → `{ count, lossCost }`                                                                                             |
+| `recoverLotteryTickets(input)`                                         | `inventory.recover`          | `{ tickets: [{ ticketId, version }], orgId?, reasonKey, reasonNote? }`;不給 `orgId` = 從清單選、不換店                                                                             |
+| `scrapLotteryTickets(input)`                                           | `inventory.scrap`            | `{ tickets: [{ ticketId, version }], reasonKey, reasonNote? }` → `lossCost`(`show-cost`)                                                                                           |
+| `lotteryStoreOpening(orgId)`                                           | 綁了 `inventory`             | 一家店的期初建檔狀態:進行中 / 已結束、結束人與時間、歷程、已建檔的本(期初已售 / 在手上張數、位置、建檔人、能不能作廢)、`canOpen` / `canClose`                                      |
+| `lotteryOpeningScan(input)`                                            | `inventory.opening`          | 期初建檔刷條碼 / 手輸:解析本號與張號,回遊戲、迄號預設、這本是否已在系統或在進貨單上                                                                                                |
+| `createLotteryOpeningBook(input)`                                      | `inventory.opening`          | `{ orgId, gameId, bookNo, lastTicketNo, rate, soldTicketNos, skippedTicketNos, placements: [{ cashPointId?, ticketNos }], purchaseDealerId?, purchasedAt? }` → `{ bookId, count }` |
+| `lotteryOpeningDealerOptions`                                          | `inventory.opening`          | 期初建檔 / 編輯批購資料的甲類選項(操作者看得到的甲類)                                                                                                                              |
+| `updateLotteryOpeningBookPurchase(input)`                              | `inventory.opening`          | `{ bookId, purchaseDealerId?, purchasedAt? }`(null = 清空);只限期初建檔的本,留稽核                                                                                                 |
+| `voidLotteryOpeningBook(bookId)`                                       | `inventory.opening`          | 作廢一本:只限這本還沒有其他動作(全部的張 `version` 1、都在原店)                                                                                                                    |
+| `fixLotteryOpeningTickets(input)`                                      | `inventory.opening`          | 期初更正 `{ tickets: [{ ticketId, version }], to: unsold \| opening_sold, cashPointId?, reasonKey, reasonNote? }`                                                                  |
+| `closeLotteryStoreOpening(orgId)` / `reopenLotteryStoreOpening(input)` | `lottery-settings.edit-org`  | 結束 / 重新開放(重新開放原因必填)                                                                                                                                                  |
 
 - 讀取範圍:**本**照操作者自己的範圍(所在分店或持有任何一張的分店,資料共用 `holderOrgIds`);讀得到本,就以租戶邊界上下文讀它全部的張與事件(反查,`inventory-view.service.ts`)。每張的 `operable` = 張的所在分店在操作者的可見範圍內(`isOrgVisible`);報廢、撤銷報廢、尋回(從清單選)、更正跳號的未售那張用同一個判斷擋下別店的張(跳號那張記在哪家店都可以)。
 - 組織、使用者、收銀點名稱以租戶邊界讀(`inventory-names.ts`);經銷商、單號照操作者的範圍讀;看不到的經銷商(甲類沒有共用給讀者的分店)在庫存列表與本的詳情顯示「(看不到)」,看不到的單號不顯示。
@@ -192,7 +207,7 @@
 | `ticketCounts`                                            | 各狀態張數 `{ stock, counter, inTransit, sold, scrapped, investigating, lost, wholesaled, unmatchedSold, unmatchedInvestigating }`(跳號不算;後兩格是張數店的已售·未對號、待查·未對號,已算在 `sold` / `investigating` 內) |
 | `firstOpenedAt`                                           | 第一次拆本時間;null = 從沒拆過                                                                                                                                                                                           |
 | `status`                                                  | `normal` / `revoked`(進貨單作廢、期初建檔作廢)                                                                                                                                                                           |
-| `source`、`openedBy`、`openingAt`                         | 來源 `purchase`(預設、舊資料)/ `opening` 期初建檔;期初建檔的建檔人與時間(進貨的本 = null)。期初建檔的本沒有批購日、批購甲類,畫面顯示「導入前既有」                                                                       |
+| `source`、`openedBy`、`openingAt`                         | 來源 `purchase`(預設、舊資料)/ `opening` 期初建檔;期初建檔的建檔人與時間(進貨的本 = null)。期初建檔的本批購日、批購甲類選填(沒填畫面顯示「導入前既有」),可用 [編輯批購資料] 改                                           |
 
 **張數由帳本服務維護,狀態由張數算出**(使用者 10/27 定案 B;規則在 `@repo/domain/project/lottery` 的 `book-stats.ts`,api `LotteryBooksService.statsOf`):`ticketCounts` 建本時 = 全部在庫存,之後只經帳本 `$inc`(見「帳本」);`firstOpenedAt` 在帳本寫第一筆「拆本」事件時填。顯示狀態 `bookDisplayStateOf`(已撤銷 / 未拆 / 檯面中 / 庫存中 / 在途 / 待查 / 遺失 / 已報廢 / 已批售 / 售完,依序判斷);「未拆」= 從沒拆過(`isBookSealed`;一家店的未拆 `isUnopenedInStore`),拆過一次就永遠不算未拆。讀取時算:待標註張數、剩餘張數(`remainingOfCounts`:未售 − 待標註;還沒標的跳號實體不存在)、總張數(`totalOfCounts`:紀錄張數 − 待標註;紀錄張數只加不重疊的格,已售·未對號、待查·未對號已含在已售、待查內,不再加一次)。待標註一本只扣一次,扣在還沒確認實體的那一組(`pendingPlacementOf`:有待查 / 遺失 → 那一組,剩餘不扣;沒有 → 未售,剩餘扣、所在分店只扣張數多的那家 `holdingsWithoutPendingSkips`;使用者 10/27 定案)、各分店的未售張數(`holdingsOf`,讀這本未售的張)。**待標註的跳號不算張數**(使用者 10/27 定案甲;`withoutPendingSkips`):帳本分不出是哪幾張,`ticketCounts` 存紀錄張數;總張數與持有張數在「整本一起(張數 = 標準張數 + 待標註)」時扣掉待標註,例:迄號 101、標準 100、未拆 → 總張數 / 持有 100;待查·遺失分頁的一列同樣扣(`ticketCount`、成本 = 單張成本合計 × 張數比例),張的清單照列 101 張紀錄。報表、調貨、盤點的口徑見各自文件。
 
@@ -286,11 +301,11 @@
 
 ### 例外出口的登記
 
-| 登記檔(`apps/api/src/project/database/`) | 檔案與用途                                                                                                                                                                                                                                       |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `org-reassign-callers.ts`                | `ticket-ledger.service.ts`:張換店、整本調貨                                                                                                                                                                                                      |
-| `tenant-boundary-callers.ts`(邊界出口)   | `books.service.ts`(本編號租戶內唯一)、`book-game-usage.ts`(遊戲是否有本)                                                                                                                                                                         |
-| `tenant-boundary-callers.ts`(邊界上下文) | `ticket-ledger.service.ts`(例外寫入、系統重算)、`books.service.ts` / `allocations.service.ts`(反查)、`book-game-usage.ts`(系統重算);庫存管理的 `inventory/inventory-view.service.ts`、`inventory-names.ts`、`inventory-actions.service.ts`(反查) |
+| 登記檔(`apps/api/src/project/database/`) | 檔案與用途                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `org-reassign-callers.ts`                | `ticket-ledger.service.ts`:張換店、整本調貨                                                                                                                                                                                                                                                                 |
+| `tenant-boundary-callers.ts`(邊界出口)   | `books.service.ts`(本編號租戶內唯一)、`book-game-usage.ts`(遊戲是否有本)                                                                                                                                                                                                                                    |
+| `tenant-boundary-callers.ts`(邊界上下文) | `ticket-ledger.service.ts`(例外寫入、系統重算)、`books.service.ts` / `allocations.service.ts`(反查)、`book-game-usage.ts`(系統重算);庫存管理的 `inventory/inventory-view.service.ts`、`inventory-names.ts`、`inventory-actions.service.ts`(反查);合格銷售的 `dealers/sale-eligibility.ts`(反查,只讀關聯 id) |
 
 ### 錯誤碼
 
@@ -324,7 +339,7 @@
 
 ### 測試
 
-`apps/api/src/project/lottery/tickets/tickets.test.ts`(帳本、本的建立、預計要給本數)、`apps/api/src/project/lottery/inventory/inventory.test.ts`(庫存管理的端點:張數店的本的未對號張數、時間軸對號的另一張、待查·遺失未對號依遊戲 × 責任分店 × 來源盤點一列、每列帶本的來源;更正跳號(同店 / 跨店接手分店、位置、單張成本)、尋回、報廢(只限拆過的本在庫存)、讀取放行、預計要給本數三處、庫存概況)、`apps/api/src/project/lottery/inventory/book-state.test.ts`(本的各種情況 C01–C16 的顯示狀態:列表 / 篩選 / 詳情頁首一致、本上張數 = 重數張;拆過的本再上檯面、整本調貨資格、盤點拆過在庫存的張;賣多本的指令數上限)、`apps/db-migrator/seeds/project/inventory.test.ts`(模組宣告與角色配方)、`packages/domain/src/project/lottery/*.test.ts`、`apps/api/src/project/lottery/store/store-count-moves.test.ts`(報廢只限庫存、撤銷報廢、張數店的更正跳號;張數店規格 16.6 SC1、SC2、SK1)、`BookPage.test.tsx`、`BookPageCorrections.test.tsx`(報廢停用的原因、撤銷報廢、[更正跳號] 先刷實體再點缺的那張)、`CountStoreInventory.test.tsx`(張數店:頁首剩 N 張(估算)、虛線格子不能選與圖例說明、時間軸對號 / 撤銷報廢、庫存列表「約」、待查·遺失的未對號一列與展開)、`InvestigationsTab.test.tsx`(待查·遺失手機卡片、期初建檔標籤)、`TicketGrid.test.tsx`、`useScanner.test.tsx`。
+`apps/api/src/project/lottery/tickets/tickets.test.ts`(帳本、本的建立、預計要給本數)、`apps/api/src/project/lottery/inventory/inventory.test.ts`(庫存管理的端點:張數店的本的未對號張數、時間軸對號的另一張、待查·遺失未對號依遊戲 × 責任分店 × 來源盤點一列、每列帶本的來源;更正跳號(同店 / 跨店接手分店、位置、單張成本)、尋回、報廢(只限拆過的本在庫存)、讀取放行、預計要給本數三處、庫存概況)、`apps/api/src/project/lottery/inventory/book-state.test.ts`(本的各種情況 C01–C16 的顯示狀態:列表 / 篩選 / 詳情頁首一致、本上張數 = 重數張;拆過的本再上檯面、整本調貨資格、盤點拆過在庫存的張;賣多本的指令數上限)、`apps/db-migrator/seeds/project/inventory.test.ts`(模組宣告與角色配方)、`packages/domain/src/project/lottery/*.test.ts`、`apps/api/src/project/lottery/store/store-count-moves.test.ts`(報廢只限庫存、撤銷報廢、張數店的更正跳號;張數店規格 16.6 SC1、SC2、SK1)、`BookPage.test.tsx`、`BookPageCorrections.test.tsx`(報廢停用的原因、撤銷報廢、[更正跳號] 先刷實體再點缺的那張)、`CountStoreInventory.test.tsx`(張數店:頁首剩 N 張(估算)、虛線格子不能選與圖例說明、時間軸對號 / 撤銷報廢、庫存列表「約」、待查·遺失的未對號一列與展開)、`InvestigationsTab.test.tsx`(待查·遺失手機卡片、期初建檔標籤)、`apps/api/src/project/lottery/inventory/inventory-stock-list.test.ts`(2026-12 客戶回饋:排序、停售日標示與篩選、合格銷售逐店與篩選、已入庫天數取最早與調入只算收貨店、期初批購資料與 [編輯批購資料]、依遊戲統計、看板卡片的甲類與合格銷售)、`StockTab.test.tsx`、`GameStatsDialog.test.tsx`、`OpeningPurchaseInfo.test.tsx`、`EditPurchaseDialog.test.tsx`、`TicketGrid.test.tsx`、`useScanner.test.tsx`。
 
 ## 使用者說明(help.md)
 

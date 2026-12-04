@@ -1,4 +1,4 @@
-import { Field, ID, InputType, Int } from "@nestjs/graphql";
+import { Field, GraphQLISODateTime, ID, InputType, Int } from "@nestjs/graphql";
 
 import { LotteryTicketVersionInput } from "../dto/lottery-inventory.input";
 
@@ -45,6 +45,30 @@ export class CreateLotteryOpeningBookInput {
   /** ③ 手上的張放在哪。 */
   @Field(() => [LotteryOpeningPlacementInput])
   placements!: LotteryOpeningPlacementInput[];
+
+  /** ③ 批購甲類(選填;操作者看得到的甲類)。只記在本上,不更新甲類的最近一次批購日、不列入批購紀錄。 */
+  @Field(() => ID, { nullable: true })
+  purchaseDealerId?: string | null;
+
+  /** ③ 批購日(選填;不能晚於今天)。進庫存列表的「批購日」篩選與排序。 */
+  @Field(() => GraphQLISODateTime, { nullable: true })
+  purchasedAt?: Date | null;
+}
+
+/**
+ * 編輯期初建檔的本的批購資料(本的詳情 [編輯批購資料];`inventory.opening`)。只限期初建檔的本;
+ * 兩欄照送的值存(缺席 / null = 清空),只改本上的記錄、留稽核。
+ */
+@InputType()
+export class UpdateLotteryOpeningBookPurchaseInput {
+  @Field(() => ID)
+  bookId!: string;
+
+  @Field(() => ID, { nullable: true })
+  purchaseDealerId?: string | null;
+
+  @Field(() => GraphQLISODateTime, { nullable: true })
+  purchasedAt?: Date | null;
 }
 
 /** 期初建檔頁刷到一張(只讀;帶出這本是哪款遊戲、能不能建)。 */

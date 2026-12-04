@@ -7,6 +7,7 @@ import {
   localDateOf,
   startOfLocalDay,
 } from "@repo/domain/form";
+import { type ExpiryState, expiryStateOf } from "@repo/domain/project/lottery";
 
 import type { RentCycle } from "../../database/lottery-dealers/lottery-dealer.schema";
 import { LICENSE_EXPIRING_DAYS, PURCHASE_OVERDUE_DAYS } from "./dealer-keys";
@@ -79,19 +80,15 @@ export function nextRentDueDate(
   return null;
 }
 
-/** 證照狀態:正常 / 30 天內到期(含今天)/ 已過期。 */
-export type LicenseState = "ok" | "expiring" | "expired";
+/** 證照狀態:正常 / 30 天內到期(含今天)/ 已過期(`@repo/domain` 的到期狀態,遊戲停售日共用)。 */
+export type LicenseState = ExpiryState;
 
 export function licenseStateOf(
   expiresAt: Date,
   today: LocalDate,
   timezone: string,
 ): LicenseState {
-  const days = localDateDiff(today, localDayOf(expiresAt, timezone));
-  if (days < 0) {
-    return "expired";
-  }
-  return days <= LICENSE_EXPIRING_DAYS ? "expiring" : "ok";
+  return expiryStateOf(expiresAt, today, timezone);
 }
 
 /** 距某日幾天(今天 − 那天);沒有日期 → null(「無紀錄」)。 */

@@ -37,6 +37,8 @@ export const PROJECT_TENANT_BOUNDARY_CONTEXT_CALLERS: Readonly<
   "project/lottery/dealers/dealer-links.service.ts": ["反查", "例外寫入"],
   // 對應分店、所屬組織的名稱(可能不在讀者的可見範圍:分店、共用進來的)
   "project/lottery/dealers/dealer-view.service.ts": ["反查"],
+  // 合格銷售:分店對應的乙類與它的共同銷售人(只讀關聯 id;甲類預設不共用,店長也要判斷得出)
+  "project/lottery/dealers/sale-eligibility.ts": ["反查"],
   // 批售單:本、張、事件(單據可能是總部建的)、單據與審核任務;列表 / 檢視頁的本與遊戲
   "project/lottery/wholesale/wholesale-rules.service.ts": ["反查"],
   "project/lottery/wholesale/wholesale-query.service.ts": ["反查"],
