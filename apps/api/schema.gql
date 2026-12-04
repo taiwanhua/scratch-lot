@@ -6426,20 +6426,21 @@ type ScheduleAttendanceEntryOption {
 
 input ScheduleAttendanceExportInput {
   from: DateTime!
-  orgId: ID
+  includeSupport: Boolean
+  orgIds: [ID!]!
   to: DateTime!
   userId: ID
 }
 
-type ScheduleAttendanceExportPayload {
-  month: String!
-  sheets: [ScheduleAttendanceExportSheet!]!
-}
-
-type ScheduleAttendanceExportSheet {
+type ScheduleAttendanceExportOrg {
+  isSupport: Boolean!
   orgId: ID!
   orgName: String!
   rows: [ScheduleAttendanceRow!]!
+}
+
+type ScheduleAttendanceExportPayload {
+  orgs: [ScheduleAttendanceExportOrg!]!
 }
 
 type ScheduleAttendancePerson {

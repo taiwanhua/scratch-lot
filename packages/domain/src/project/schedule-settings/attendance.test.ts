@@ -4,6 +4,7 @@ import {
   MAKEUP_PUNCH_NO_ENTRY,
   attendanceOf,
   earlyLeaveMinutesOf,
+  isAttendanceExportRangeAllowed,
   lateMinutesOf,
   makeupPunchEntryIdOf,
   makeupPunchValuesOf,
@@ -132,5 +133,28 @@ describe("makeupPunchValuesOf:表單存值 → 補打卡申請的欄位", () => 
       punchType: null,
       reasonKey: null,
     });
+  });
+});
+
+const taipeiDay = (date: string) => Date.parse(`${date}T00:00:00+08:00`);
+
+describe("匯出期間最長 3 個月(規格 14.7)", () => {
+  // [起日 00:00, 迄日隔天 00:00)
+  it.each([
+    ["2026-11-01", "2027-02-01", true],
+    ["2026-11-01", "2027-02-02", false],
+    ["2027-01-31", "2027-04-30", true],
+    ["2027-01-31", "2027-05-01", false],
+    ["2026-11-04", "2026-11-05", true],
+    ["2026-11-04", "2026-11-04", false],
+    ["2026-11-05", "2026-11-04", false],
+  ])("%s 起、迄(不含)%s → %s", (from, to, allowed) => {
+    expect(
+      isAttendanceExportRangeAllowed(
+        taipeiDay(from),
+        taipeiDay(to),
+        "Asia/Taipei",
+      ),
+    ).toBe(allowed);
   });
 });
