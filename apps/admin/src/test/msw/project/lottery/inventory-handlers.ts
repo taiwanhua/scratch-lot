@@ -29,12 +29,17 @@ import {
   sampleInventoryBooks,
   sampleInvestigatingBookDetail,
 } from "./inventory-fixtures";
+import { gameStatsHandler } from "./inventory-game-stats-handler";
 import {
   sampleAllocationCells,
   sampleInvestigations,
   sampleReasonOptions,
   sampleStockOverview,
 } from "./inventory-stock-fixtures";
+import {
+  type SkipNotPurchasedInput,
+  skipNotPurchasedHandler,
+} from "./skip-not-purchased-handler";
 import { type UndoScrapInput, undoScrapHandler } from "./undo-scrap-handler";
 
 /**
@@ -60,6 +65,7 @@ export interface InventoryWorld {
     recover: RecoverLotteryTicketsMutationVariables["input"][];
     scrap: ScrapLotteryTicketsMutationVariables["input"][];
     undoScrap: UndoScrapInput[];
+    skipNotPurchased: SkipNotPurchasedInput[];
     allocation: SetLotteryAllocationMutationVariables["input"][];
   };
 }
@@ -117,6 +123,7 @@ export const inventoryWorld = ({
     recover: [],
     scrap: [],
     undoScrap: [],
+    skipNotPurchased: [],
     allocation: [],
   };
   const forbidden = (permission: string) =>
@@ -152,7 +159,14 @@ export const inventoryWorld = ({
               ? book.pendingSkipCount > 0
               : book.state === input.state)) &&
           (!input.bookNo || book.bookNo.includes(input.bookNo)) &&
-          (!input.source || book.source === input.source),
+          (!input.source || book.source === input.source) &&
+          // 合格銷售:有一家持有分店符合就列(同 api E3)
+          (!input.saleEligibility ||
+            book.holdings.some(
+              (holding) => holding.saleEligibility === input.saleEligibility,
+            )) &&
+          (!input.discontinued ||
+            book.discontinuedState === input.discontinued),
       );
       return HttpResponse.json({
         data: {
@@ -165,6 +179,7 @@ export const inventoryWorld = ({
         },
       });
     }),
+    gameStatsHandler(books, has(PERMISSIONS.showCost)),
     api.query("LotteryInventoryBook", ({ variables }) => {
       const { id } = variables as LotteryInventoryBookQueryVariables;
       const item = detailState.find((detail) => detail.book.id === id);
@@ -397,6 +412,7 @@ export const inventoryWorld = ({
       });
     }),
     undoScrapHandler({ inputs, forbidden, has, updateTickets }),
+    skipNotPurchasedHandler({ inputs, forbidden, updateTickets }),
   ];
   return { handlers, inputs };
 };

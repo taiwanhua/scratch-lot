@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router";
 import { useTranslations } from "use-intl";
 
+import { isExpiryFilterState } from "@repo/domain/project/lottery";
 import { STANDARD_UNIT_PRICES } from "@repo/domain/project/lottery-master-data";
 import { isTagPaletteKey } from "@repo/domain/tag-palette";
 import {
@@ -18,6 +19,8 @@ import { Typography } from "@repo/ui/typography";
 
 import { FilterDrawer } from "@/components/base/FilterDrawer/FilterDrawer";
 import { TagPaletteChip } from "@/components/base/TagPaletteChip/TagPaletteChip";
+import { DiscontinuedDate } from "@/components/project/lottery/DiscontinuedDate/DiscontinuedDate";
+import { useDiscontinuedFilterOptions } from "@/components/project/lottery/DiscontinuedDate/useDiscontinuedLabel";
 import { useSession } from "@/hooks/base/useSession";
 import { useTemporalText } from "@/hooks/base/useTemporalText";
 import { useUrlState } from "@/hooks/base/useUrlState";
@@ -41,17 +44,29 @@ export interface GamesTabProps {
 
 const ALL = "all";
 
-/** 抽屜的 [清除]:狀態與面額都是「全部」。 */
-const EMPTY_FILTERS: Pick<GamesListFilters, "status" | "unitPrice"> = {
+type DrawerFilters = Pick<
+  GamesListFilters,
+  "status" | "unitPrice" | "discontinued"
+>;
+
+/** 抽屜的 [清除]:狀態、面額、停售日都是「全部」。 */
+const EMPTY_FILTERS: DrawerFilters = {
   status: "",
   unitPrice: null,
+  discontinued: "",
 };
+
+const isDiscontinuedFilter = (
+  value: string,
+): value is DrawerFilters["discontinued"] =>
+  value === "" || isExpiryFilterState(value);
 
 /** 金額顯示千分位(與 Figma 一致)。 */
 const formatAmount = (value: number) => value.toLocaleString("en-US");
 
 /**
- * 遊戲分頁(Figma MD-01 97:17):篩選列(狀態、面額、關鍵字)+ 表格;手機改卡片(RW-01)。
+ * 遊戲分頁(Figma MD-01 97:17、MD-01-2 1067:21720):篩選列(狀態、面額、停售日、關鍵字)+ 表格;
+ * 手機改卡片(RW-01)。停售日 30 天內 / 已過的販售中遊戲掛標籤(2026-12 客戶回饋 L1;排序不變,仍依代號)。
  * 點一列進詳情頁。篩選放網址 `?games=`。
  */
 export const GamesTab = ({ viewRoute }: GamesTabProps) => {
@@ -69,6 +84,7 @@ export const GamesTab = ({ viewRoute }: GamesTabProps) => {
       pageSize: MASTER_DATA_PAGE_SIZE,
       status: filters.status === "" ? null : filters.status,
       unitPrice: filters.unitPrice,
+      discontinued: filters.discontinued === "" ? null : filters.discontinued,
       keyword: filters.keyword.trim() === "" ? null : filters.keyword.trim(),
     },
   });
@@ -141,15 +157,39 @@ export const GamesTab = ({ viewRoute }: GamesTabProps) => {
       header: t("columns.launchedAt"),
       render: (row) => (row.launchedAt ? temporal(row.launchedAt, "date") : ""),
     },
+    {
+      key: "discontinuedAt",
+      header: t("columns.discontinuedAt"),
+      render: (row) => (
+        <DiscontinuedDate
+          discontinuedAt={row.discontinuedAt}
+          state={row.discontinuedState}
+          days={row.daysToDiscontinued}
+        />
+      ),
+    },
+    {
+      key: "claimDeadline",
+      header: t("columns.claimDeadline"),
+      render: (row) =>
+        row.claimDeadline ? temporal(row.claimDeadline, "date") : "",
+    },
   ];
+  const discontinuedOptions = useDiscontinuedFilterOptions(t("filters.all"));
 
   return (
     <Stack spacing={2} sx={{ flex: 1, minHeight: 0 }}>
       <FilterDrawer
-        value={{ status: filters.status, unitPrice: filters.unitPrice }}
+        value={{
+          status: filters.status,
+          unitPrice: filters.unitPrice,
+          discontinued: filters.discontinued,
+        }}
         emptyValue={EMPTY_FILTERS}
         activeCount={
-          (filters.status === "" ? 0 : 1) + (filters.unitPrice === null ? 0 : 1)
+          (filters.status === "" ? 0 : 1) +
+          (filters.unitPrice === null ? 0 : 1) +
+          (filters.discontinued === "" ? 0 : 1)
         }
         onApply={(next) => {
           setFilters((current) => ({ ...current, ...next, page: 1 }));
@@ -188,6 +228,21 @@ export const GamesTab = ({ viewRoute }: GamesTabProps) => {
                 });
               }}
               sx={{ minWidth: 140 }}
+            />
+            <SelectField
+              label={t("filters.discontinued")}
+              size="small"
+              value={value.discontinued === "" ? ALL : value.discontinued}
+              options={discontinuedOptions.map((option) =>
+                option.value === "" ? { ...option, value: ALL } : option,
+              )}
+              onChange={(next) => {
+                const discontinued = next === ALL ? "" : next;
+                if (isDiscontinuedFilter(discontinued)) {
+                  change({ ...value, discontinued });
+                }
+              }}
+              sx={{ minWidth: 160 }}
             />
           </>
         )}

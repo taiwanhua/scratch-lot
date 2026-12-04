@@ -12,6 +12,8 @@ import { ContactViewPage } from "@/pages/project/lottery/dealers/ContactViewPage
 import { DealerFormPage } from "@/pages/project/lottery/dealers/DealerFormPage/DealerFormPage";
 import { DealerViewPage } from "@/pages/project/lottery/dealers/DealerViewPage/DealerViewPage";
 import { DealersPage } from "@/pages/project/lottery/dealers/DealersPage/DealersPage";
+import { FarmAssociationFormPage } from "@/pages/project/lottery/dealers/FarmAssociationFormPage/FarmAssociationFormPage";
+import { FarmAssociationViewPage } from "@/pages/project/lottery/dealers/FarmAssociationViewPage/FarmAssociationViewPage";
 import { WholesaleCustomerFormPage } from "@/pages/project/lottery/dealers/WholesaleCustomerFormPage/WholesaleCustomerFormPage";
 import { WholesaleCustomerViewPage } from "@/pages/project/lottery/dealers/WholesaleCustomerViewPage/WholesaleCustomerViewPage";
 import { DEALERS_MODULE_KEYS } from "@/pages/project/lottery/dealers/dealers-keys";
@@ -96,6 +98,18 @@ const sources: ModulePageSource = {
     {
       key: DEALERS_MODULE_KEYS.wholesaleCustomerEditPage,
       Page: WholesaleCustomerFormPage,
+    },
+    {
+      key: DEALERS_MODULE_KEYS.farmAssociationViewPage,
+      Page: FarmAssociationViewPage,
+    },
+    {
+      key: DEALERS_MODULE_KEYS.farmAssociationCreatePage,
+      Page: FarmAssociationFormPage,
+    },
+    {
+      key: DEALERS_MODULE_KEYS.farmAssociationEditPage,
+      Page: FarmAssociationFormPage,
     },
     // 輸出報表(規格第 11 章、18.4)
     // 班表管理(規格 3.1):我的班表、排班設定是固定頁(頁內分頁)

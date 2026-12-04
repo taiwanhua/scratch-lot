@@ -40,7 +40,10 @@ import {
   matchEventsOf,
   ticketCopyOf,
 } from "../store/store-matching";
-import { pendingSkipCountOfBook } from "../tickets/books.service";
+import {
+  LotteryBooksService,
+  pendingSkipCountOfBook,
+} from "../tickets/books.service";
 import {
   INVENTORY_REASONS,
   crossStoreForbiddenError,
@@ -56,6 +59,7 @@ import type {
   MarkLotterySkippedTicketsInput,
   RecoverLotteryTicketsInput,
   ScrapLotteryTicketsInput,
+  SkipLotteryNotPurchasedTicketsInput,
   SwapLotterySkippedTicketInput,
   UndoLotteryScrapInput,
 } from "./dto/lottery-inventory.input";
@@ -146,6 +150,7 @@ export class InventoryActionsService {
     private readonly transactions: TransactionService,
     private readonly matching: StoreMatching,
     private readonly countModes: StoreCountModeService,
+    private readonly bookService: LotteryBooksService,
   ) {}
 
   /**
@@ -384,6 +389,65 @@ export class InventoryActionsService {
           patch: { status: TICKET_STATUS.skipped },
           ...reason,
         })),
+      );
+    });
+    return { count: refs.length, lossCost: null };
+  }
+
+  /**
+   * 改成跳號(`inventory.mark-skipped`;2026-12 客戶回饋 M-4):零散本選的「未進貨」張(自己範圍內)改成跳號
+   * (「改成跳號」事件,張記 `skippedUnpurchased`:沒進貨過,預計要給本數扣跳號時不扣它),本的迄號往後加
+   * 同樣張數(補上的張是未進貨,`LotteryBooksService.extendBook`);待標註張數不變。原因必填,同標跳號。
+   */
+  async skipNotPurchased(
+    operator: OperatorContext,
+    input: SkipLotteryNotPurchasedTicketsInput,
+  ): Promise<LotteryInventoryActionPayload> {
+    const book = await this.view.mustBook(operator, input.bookId);
+    const refs = ticketRefsOf(input.tickets);
+    if (refs.length === 0) {
+      throw validationError("請選要改成跳號的張", ["tickets"]);
+    }
+    const reason = await this.fieldOptions.assertReason(
+      operator,
+      LOTTERY_FIELD_CATEGORY_KEYS.skipCorrectionReason,
+      input,
+      LOTTERY_FIELD_CATEGORIES,
+    );
+    const whole = await this.view.wholeBookReader(operator, book);
+    await this.transactions.withTransaction(async (session) => {
+      const found = await this.tickets.findMany(
+        whole,
+        { _id: { $in: refs.map((item) => item.id) }, bookId: book._id },
+        { session },
+      );
+      this.assertFound(refs, found);
+      this.assertOperable(operator, found);
+      this.assertStatuses(
+        found,
+        [TICKET_STATUS.notPurchased],
+        "只能把未進貨的張改成跳號",
+      );
+      const at = new Date();
+      await this.ledger.applyTicketEvents(
+        session,
+        { operator },
+        refs.map((item) => ({
+          ticketId: item.id,
+          expectedVersion: item.version,
+          expectedStatuses: [TICKET_STATUS.notPurchased],
+          type: TICKET_EVENT_TYPE.notPurchasedSkip,
+          at,
+          patch: { status: TICKET_STATUS.skipped, skippedUnpurchased: true },
+          ...reason,
+        })),
+      );
+      await this.bookService.extendBook(
+        session,
+        operator,
+        book,
+        Number(book.lastTicketNo) + refs.length,
+        book.orgId,
       );
     });
     return { count: refs.length, lossCost: null };

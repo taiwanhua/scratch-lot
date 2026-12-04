@@ -13,6 +13,8 @@ fragment LotteryGameFields on LotteryGame {
   status
   launchedAt
   discontinuedAt
+  discontinuedState
+  daysToDiscontinued
   claimDeadline
   note
   inUse
@@ -24,7 +26,7 @@ fragment LotteryGameFields on LotteryGame {
   }
 }
 
-# LotteryGamesInput: { page?, pageSize?, keyword?, status?, unitPrice? }
+# LotteryGamesInput: { page?, pageSize?, keyword?, status?, unitPrice?, discontinued?: expiring | expired }
 query LotteryGames($input: LotteryGamesInput!) {
   lotteryGames(input: $input) {
     items {

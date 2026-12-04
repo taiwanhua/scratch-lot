@@ -51,7 +51,8 @@ type TextKey = keyof typeof TEXT_LABELS;
 
 /**
  * 新增 / 編輯關係人(隱藏頁 `dealers.contacts.create-page` / `edit-page`;Figma DE-08):
- * ①基本資料(姓名、身分證字號、生日、身分至少一個、狀態)②聯絡資訊 ③備註。
+ * ①基本資料(姓名、身分至少一個、狀態)②聯絡資訊(身分證字號、生日、電話、手機、email、地址;
+ * 沒有 `dealers.contacts.show-contact-info` 整塊不顯示)③備註。
  */
 export const ContactFormPage = ({ module, routeParam }: ModulePageProps) => {
   const t = useTranslations("admin.lotteryDealers");
@@ -143,18 +144,6 @@ const ContactFormBody = ({
         >
           <FieldGrid>
             {text("name", { required: true })}
-            {text("nationalId", { required: true })}
-            <DatePicker
-              label={t("fields.birthday")}
-              value={values.birthday}
-              error={isInvalid("birthday")}
-              helperText={errorText("birthday")}
-              size="small"
-              fullWidth
-              onChange={(next) => {
-                change("birthday", next);
-              }}
-            />
             <Box sx={{ gridColumn: "1 / -1" }}>
               <FieldErrorGroup
                 label={t("fields.roles")}
@@ -211,36 +200,54 @@ const ContactFormBody = ({
           </FieldGrid>
         </Section>
 
-        <Section
-          pageId={pageId}
-          sectionKey="contact"
-          title={t("sections.contactInfo")}
-        >
-          <FieldGrid>
-            {text("phone")}
-            {text("mobile")}
-            {text("email")}
-            <Box sx={{ gridColumn: "1 / -1" }}>{text("mailingAddress")}</Box>
-            <Box sx={{ gridColumn: "1 / -1" }}>
-              <FormControlLabel
-                label={t("fields.residentialSameAsMailing")}
-                control={
-                  <Checkbox
-                    checked={values.residentialSameAsMailing}
-                    onChange={(event) => {
-                      change("residentialSameAsMailing", event.target.checked);
-                    }}
-                  />
-                }
+        {/* 聯絡資訊(個資,含身分證字號、生日;Figma DE-08-2):沒有 `show-contact-info` 整塊不顯示、不送 */}
+        {access.canSeeContactInfo && (
+          <Section
+            pageId={pageId}
+            sectionKey="contact"
+            title={t("sections.contactInfo")}
+          >
+            <FieldGrid>
+              {text("nationalId", { required: true })}
+              <DatePicker
+                label={t("fields.birthday")}
+                value={values.birthday}
+                error={isInvalid("birthday")}
+                helperText={errorText("birthday")}
+                size="small"
+                fullWidth
+                onChange={(next) => {
+                  change("birthday", next);
+                }}
               />
-            </Box>
-            {!values.residentialSameAsMailing && (
+              {text("phone")}
+              {text("mobile")}
+              {text("email")}
+              <Box sx={{ gridColumn: "1 / -1" }}>{text("mailingAddress")}</Box>
               <Box sx={{ gridColumn: "1 / -1" }}>
-                {text("residentialAddress")}
+                <FormControlLabel
+                  label={t("fields.residentialSameAsMailing")}
+                  control={
+                    <Checkbox
+                      checked={values.residentialSameAsMailing}
+                      onChange={(event) => {
+                        change(
+                          "residentialSameAsMailing",
+                          event.target.checked,
+                        );
+                      }}
+                    />
+                  }
+                />
               </Box>
-            )}
-          </FieldGrid>
-        </Section>
+              {!values.residentialSameAsMailing && (
+                <Box sx={{ gridColumn: "1 / -1" }}>
+                  {text("residentialAddress")}
+                </Box>
+              )}
+            </FieldGrid>
+          </Section>
+        )}
 
         <Section pageId={pageId} sectionKey="note" title={t("sections.note")}>
           {text("note")}

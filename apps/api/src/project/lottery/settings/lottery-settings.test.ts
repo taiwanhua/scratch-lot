@@ -108,6 +108,13 @@ const CHECK = /* GraphQL */ `
         stocktake
         rescan
         renumber
+        sessions {
+          type
+          wholeStore
+          cashPointName
+          byName
+          minutesLeft
+        }
       }
       canSave
     }
@@ -179,6 +186,13 @@ interface CheckPayload {
     stocktake: boolean;
     rescan: boolean;
     renumber: boolean;
+    sessions: {
+      type: string;
+      wholeStore: boolean;
+      cashPointName: string | null;
+      byName: string;
+      minutesLeft: number;
+    }[];
   }[];
   canSave: boolean;
 }
@@ -1042,10 +1056,31 @@ describe("刮刮樂設定(GraphQL 端點 + 真 MongoDB)", () => {
             stocktakeSessions: [
               {
                 sessionId: "s-1",
+                type: "shift",
                 cashPointIds: [],
                 by: manager.userId,
                 startedAt: new Date(),
                 lastActiveAt: new Date(),
+                draft: null,
+              },
+              {
+                sessionId: "s-2",
+                type: "adhoc",
+                cashPointIds: [null],
+                by: manager.userId,
+                startedAt: new Date(),
+                lastActiveAt: new Date(Date.now() - 20 * 60_000),
+                draft: null,
+              },
+              {
+                // 店長結束過的不算、不列
+                sessionId: "s-3",
+                type: "adhoc",
+                cashPointIds: [null],
+                by: manager.userId,
+                startedAt: new Date(),
+                lastActiveAt: new Date(),
+                endedAt: new Date(),
                 draft: null,
               },
             ],
@@ -1054,12 +1089,29 @@ describe("刮刮樂設定(GraphQL 端點 + 真 MongoDB)", () => {
       );
       const listed = await check(hq, zhongshan, "numbered");
       expect(listed.canSave).toBe(false);
+      // 列出每一筆有效的登記(誰、範圍、剩幾分鐘),給設定頁 [結束這個盤點]
       expect(listed.busyStores).toEqual([
         {
           orgName: "中山店",
           stocktake: true,
           rescan: false,
           renumber: false,
+          sessions: [
+            {
+              type: "shift",
+              wholeStore: false,
+              cashPointName: null,
+              byName: "中山店長",
+              minutesLeft: 60,
+            },
+            {
+              type: "adhoc",
+              wholeStore: true,
+              cashPointName: null,
+              byName: "中山店長",
+              minutesLeft: 40,
+            },
+          ],
         },
       ]);
       expect(
@@ -1072,6 +1124,9 @@ describe("刮刮樂設定(GraphQL 端點 + 真 MongoDB)", () => {
         {
           $set: {
             "stocktakeSessions.0.lastActiveAt": new Date(
+              Date.now() - 61 * 60_000,
+            ),
+            "stocktakeSessions.1.lastActiveAt": new Date(
               Date.now() - 61 * 60_000,
             ),
           },

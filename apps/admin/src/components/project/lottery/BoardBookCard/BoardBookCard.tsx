@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { Box } from "@repo/ui/box";
 import { Card } from "@repo/ui/card";
 import { Stack } from "@repo/ui/stack";
@@ -25,11 +27,19 @@ export interface BoardBookCardProps {
   onClick?: () => void;
   /** 展開中(主色框;規格 6.2) */
   expanded?: boolean;
+  /**
+   * 第三行左邊:批購甲類(例「陳志明 #12345678」「導入前既有」「(看不到)」);和 `dealerTag` 都不給 = 沒有這一行。
+   * 這一行固定高度、過長截斷,所有卡片一樣高(Figma ST-01-D 1068:82825)
+   */
+  dealerText?: string | null;
+  /** 第三行右邊的標籤(合格銷售) */
+  dealerTag?: ReactNode;
 }
 
 /**
  * 看板卡片 = 某本 × 某收銀點的檯面(專案規格 6.2;Figma `Draft/BoardBookCard` 64:558):左側色條用遊戲顏色、
- * 遊戲與面額、本號與今日售出、剩餘進度條與「剩 N / 總數」、剩很少的提示。文字一律由使用處傳入。
+ * 遊戲與面額、本號與今日售出、批購甲類與合格銷售(固定高度一行)、剩餘進度條與「剩 N / 總數」、剩很少的提示。
+ * 文字一律由使用處傳入。
  */
 export const BoardBookCard = ({
   title,
@@ -43,6 +53,8 @@ export const BoardBookCard = ({
   stripeColor,
   onClick,
   expanded = false,
+  dealerText = null,
+  dealerTag = null,
 }: BoardBookCardProps) => {
   const ratio = total > 0 ? Math.min(1, remaining / total) : 0;
   return (
@@ -58,6 +70,7 @@ export const BoardBookCard = ({
         pl: 2.5,
         textAlign: "left",
         width: "100%",
+        height: "100%",
         cursor: onClick === undefined ? "default" : "pointer",
         font: "inherit",
         "&::before": {
@@ -85,6 +98,29 @@ export const BoardBookCard = ({
       <Typography variant="body2" color="textSecondary" noWrap>
         {metaText}
       </Typography>
+      {dealerText === null && dealerTag === null ? null : (
+        <Stack
+          direction="row"
+          sx={{
+            mt: 0.5,
+            height: 24,
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 1,
+            minWidth: 0,
+          }}
+        >
+          <Typography
+            variant="body2"
+            color="textSecondary"
+            noWrap
+            sx={{ minWidth: 0 }}
+          >
+            {dealerText}
+          </Typography>
+          {dealerTag}
+        </Stack>
+      )}
       <Box
         role="presentation"
         sx={{

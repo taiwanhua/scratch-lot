@@ -25,6 +25,12 @@ export const abilitiesFor = (
         (ticket) =>
           ticket.operable && ticket.status === "unsold" && !ticket.locked,
       ),
+    // 零散本的未進貨張(自己範圍內)→ [改成跳號](M-4)
+    canSkipNotPurchased:
+      has(PERMISSIONS.markSkipped) &&
+      detail.tickets.some(
+        (ticket) => ticket.operable && ticket.status === "not_purchased",
+      ),
     canRecover: has(PERMISSIONS.recover),
     bookOpened: detail.book.state !== "unopened",
     canScrap: has(PERMISSIONS.scrap),

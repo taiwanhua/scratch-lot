@@ -1,6 +1,12 @@
 import { Injectable } from "@nestjs/common";
 import { Types } from "mongoose";
 
+import { type LocalDate, localDateOf } from "@repo/domain/form";
+import {
+  discontinuedFilterOf,
+  discontinuedStateOf,
+  isExpiryFilterState,
+} from "@repo/domain/project/lottery";
 import {
   GAME_STATUS,
   MASTER_DATA_MODULE_KEYS,
@@ -57,6 +63,12 @@ import type {
 } from "./models/lottery-game.model";
 
 type GameRecord = Persisted<LotteryGameDocument>;
+
+/** 租戶時區與今天(停售日的標示與篩選)。 */
+interface GameClock {
+  timezone: string;
+  today: LocalDate;
+}
 
 const AUDIT_TARGET_TYPE = "lottery_game";
 const AUDIT = {
@@ -122,9 +134,27 @@ export class LotteryGamesService {
       return { items: [], totalCount: 0, page, pageSize };
     }
     const keyword = input.keyword?.trim();
+    const clock = await this.todayOf(operator, tenant);
+    const discontinued = isExpiryFilterState(input.discontinued)
+      ? discontinuedFilterOf(
+          input.discontinued,
+          clock.today,
+          clock.timezone,
+          GAME_STATUS.onSale,
+        )
+      : {};
+    // 狀態與停售日篩選都給時取交集:停售日篩選限販售中,狀態選停售 → 沒有結果
+    const statusFilter =
+      isGameStatus(input.status) &&
+      "status" in discontinued &&
+      input.status !== discontinued.status
+        ? { _id: { $in: [] } }
+        : {};
     const filter = {
       tenantId: tenant.tenantId,
       ...(isGameStatus(input.status) ? { status: input.status } : {}),
+      ...discontinued,
+      ...statusFilter,
       ...(input.unitPrice === undefined || input.unitPrice === null
         ? {}
         : { unitPrice: input.unitPrice }),
@@ -144,7 +174,9 @@ export class LotteryGamesService {
       limit: pageSize,
     });
     const items = await Promise.all(
-      documents.map((document) => this.toModel(operator, document, grant)),
+      documents.map((document) =>
+        this.toModel(operator, document, grant, clock),
+      ),
     );
     return { items, totalCount, page, pageSize };
   }
@@ -351,6 +383,19 @@ export class LotteryGamesService {
     return gameDateValuesOf(claimDeadline, timezone);
   }
 
+  /** 租戶時區的今天(停售日的標示與篩選)。 */
+  private async todayOf(
+    operator: OperatorContext,
+    tenant: OperatorTenant,
+  ): Promise<GameClock> {
+    const timezone = await tenantTimezoneOf(
+      this.orgs,
+      operator,
+      tenant.tenantId,
+    );
+    return { timezone, today: localDateOf(Date.now(), timezone) };
+  }
+
   /** 操作者所在的租戶:沒有當前組織 → `NOT_FOUND`;站在根組織 → `FORBIDDEN` + `TENANT_ONLY`(根組織沒有遊戲)。 */
   private mustTenant(operator: OperatorContext): OperatorTenant {
     const tenant = tenantOfOperator(operator);
@@ -406,8 +451,20 @@ export class LotteryGamesService {
     operator: OperatorContext,
     game: GameRecord,
     grant: MasterDataGrant,
+    known?: GameClock,
   ): Promise<LotteryGameModel> {
     const inUse = await isGameInUse(game.tenantId, game._id);
+    const clock =
+      known ??
+      (await this.todayOf(operator, { tenantId: game.tenantId ?? null }));
+    const discontinued = discontinuedStateOf(
+      {
+        onSale: game.status === GAME_STATUS.onSale,
+        discontinuedAt: game.discontinuedAt,
+      },
+      clock.today,
+      clock.timezone,
+    );
     // 共用進來的(別的組織建的)只能看:修改 / 刪除照可見範圍(ADR-0014)
     const owned = isOrgVisible(operator, game.orgId);
     return {
@@ -422,6 +479,8 @@ export class LotteryGamesService {
       status: game.status,
       launchedAt: game.launchedAt ?? null,
       discontinuedAt: game.discontinuedAt ?? null,
+      discontinuedState: discontinued.state,
+      daysToDiscontinued: discontinued.days,
       claimDeadline: game.claimDeadline ?? null,
       note: game.note ?? null,
       inUse,

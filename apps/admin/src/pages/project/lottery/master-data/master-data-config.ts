@@ -13,8 +13,8 @@ export const MASTER_DATA_I18N = "admin.lotteryMasterData";
 /** 列表每頁筆數。 */
 export const MASTER_DATA_PAGE_SIZE = 20;
 
-/** 遊戲列表的最小寬度(STYLE-11:九欄不折行)。 */
-export const GAMES_TABLE_MIN_WIDTH = 960;
+/** 遊戲列表的最小寬度(STYLE-11:十一欄不折行)。 */
+export const GAMES_TABLE_MIN_WIDTH = 1180;
 
 /** 收銀點列表的最小寬度。 */
 export const CASH_POINTS_TABLE_MIN_WIDTH = 760;

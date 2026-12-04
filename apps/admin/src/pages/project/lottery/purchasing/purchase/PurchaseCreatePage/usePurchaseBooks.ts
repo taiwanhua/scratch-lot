@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { PURCHASE_MODE, type PurchaseMode } from "@repo/domain/project/lottery";
+
 import {
   type AddBookResult,
   type GroupRates,
@@ -11,6 +13,7 @@ import {
   setBookRate,
   setGroupRate,
 } from "./purchase-form";
+import { keepSingleTicket } from "./purchase-scattered";
 
 interface BooksState {
   books: ScannedBook[];
@@ -43,6 +46,7 @@ export const usePurchaseBooks = (
       raw: string,
       games: readonly PurchaseGame[],
       fallbackGameId: string | null,
+      mode: PurchaseMode = PURCHASE_MODE.whole,
     ): AddBookResult => {
       const result = addScannedBook(
         state.books,
@@ -51,11 +55,19 @@ export const usePurchaseBooks = (
         fallbackGameId,
         () => crypto.randomUUID(),
         state.groupRates,
+        mode,
       );
-      if (result.kind === "added") {
+      if (result.kind === "added" || result.kind === "waiting") {
         setState((current) => ({ ...current, books: result.books }));
       }
       return result;
+    },
+    /** [只要這一張]:等另一端的列只進刷到的那一張。 */
+    keepSingle: (rowId: string) => {
+      setState((current) => ({
+        ...current,
+        books: keepSingleTicket(current.books, rowId),
+      }));
     },
     setRate: (rowId: string, rate: number) => {
       if (locked.has(rowId)) {

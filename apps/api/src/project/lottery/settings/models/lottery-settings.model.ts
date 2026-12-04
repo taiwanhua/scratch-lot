@@ -149,6 +149,36 @@ export class LotteryCountModePendingSkipBookModel {
   pendingCount!: number;
 }
 
+/** 擋住改盤點制度的一筆盤點中登記(9.1)。 */
+@ObjectType("LotteryCountModeBusySession")
+export class LotteryCountModeBusySessionModel {
+  @Field(() => String)
+  sessionId!: string;
+
+  /** 交班 / 日結 / 臨時(`shift` / `daily` / `adhoc`) */
+  @Field(() => String)
+  type!: string;
+
+  /** 全店盤點(含庫存) */
+  @Field(() => Boolean)
+  wholeStore!: boolean;
+
+  /** 單一收銀點的名稱;全店 = null */
+  @Field(() => String, { nullable: true })
+  cashPointName!: string | null;
+
+  /** 登記的人 */
+  @Field(() => String)
+  byName!: string;
+
+  @Field(() => Date)
+  startedAt!: Date;
+
+  /** 剩幾分鐘自動結束 */
+  @Field(() => Int)
+  minutesLeft!: number;
+}
+
 /** 有進行中工作的一家分店。 */
 @ObjectType("LotteryCountModeBusyStore")
 export class LotteryCountModeBusyStoreModel {
@@ -169,6 +199,10 @@ export class LotteryCountModeBusyStoreModel {
   /** 有補點編號還沒結束 */
   @Field(() => Boolean)
   renumber!: boolean;
+
+  /** 有效的盤點中登記(誰、在哪裡、幾點開始、剩幾分鐘;`stocktake` 為 true 時才有) */
+  @Field(() => [LotteryCountModeBusySessionModel])
+  sessions!: LotteryCountModeBusySessionModel[];
 }
 
 /** 改盤點制度前的檢查:會跟著改的分店、擋下的明細、能不能存。 */

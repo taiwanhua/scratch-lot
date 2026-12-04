@@ -58,6 +58,17 @@ export class LotteryGameModel {
   @Field(() => GraphQLISODateTime, { nullable: true })
   discontinuedAt!: Date | null;
 
+  /**
+   * 停售日的狀態(租戶時區的今天):`expiring` 即將停售(30 天內,含今天)/ `expired` 已過停售日 / `ok` 其他。
+   * 只在狀態是販售中時標;停售的遊戲、沒有停售日 = `ok`。
+   */
+  @Field(() => String)
+  discontinuedState!: string;
+
+  /** 距停售日幾天(今天 = 0,已過為負數);沒有停售日 = null。 */
+  @Field(() => Int, { nullable: true })
+  daysToDiscontinued!: number | null;
+
   @Field(() => GraphQLISODateTime, { nullable: true })
   claimDeadline!: Date | null;
 

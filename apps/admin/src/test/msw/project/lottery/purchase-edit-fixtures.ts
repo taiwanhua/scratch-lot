@@ -78,6 +78,10 @@ export const returnedPurchaseReceiving =
     canReceive: false,
     receivedCount: 1,
     totalCount: 2,
+    wholeReceivedCount: 1,
+    wholeTotalCount: 2,
+    scatteredReceivedTickets: 0,
+    scatteredTotalTickets: 0,
     groups: [
       {
         __typename: "LotteryPurchaseReceivingGroup",

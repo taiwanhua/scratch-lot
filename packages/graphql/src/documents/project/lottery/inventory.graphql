@@ -24,16 +24,23 @@ fragment LotteryInventoryBookFields on LotteryInventoryBook {
       ...LotteryInventoryRefFields
     }
     count
+    saleEligibility
+    stockedAt
+    stockedDays
   }
   remainingCount
   unmatchedCount
   totalCount
   pendingSkipCount
+  notPurchasedCount
   requiredSkipCount
   skippedTicketNos
   state
   wholesaleCustomerName
   status
+  discontinuedAt
+  discontinuedState
+  daysToDiscontinued
   purchasedAt
   purchaseDealer {
     ...LotteryInventoryRefFields
@@ -132,6 +139,13 @@ fragment LotteryInventoryBookDetailFields on LotteryInventoryBookDetail {
     rate
     cost
     unitCost
+    batches {
+      refId
+      refSerialNo
+      ticketNos
+      rate
+      cost
+    }
   }
   investigation {
     status
@@ -145,6 +159,7 @@ fragment LotteryInventoryBookDetailFields on LotteryInventoryBookDetail {
   abilities {
     canCorrectSkips
     canMarkSkips
+    canSkipNotPurchased
     canRecover
     canScrap
     bookOpened
@@ -210,7 +225,8 @@ fragment LotteryTicketLookupItemFields on LotteryTicketLookupItem {
   }
 }
 
-# LotteryInventoryBooksInput: { orgId?, gameId?, state?, purchasedFrom?, purchasedTo?, bookNo? }
+# LotteryInventoryBooksInput: { orgId?, gameId?, state?, purchasedFrom?, purchasedTo?, bookNo?, source?, saleEligibility?, discontinued? }
+# 排序:遊戲依停售日的名次(同一停售日同一名次、沒有停售日排最後),再依批購日新到舊
 query LotteryInventoryBooks($input: LotteryInventoryBooksInput!) {
   lotteryInventoryBooks(input: $input) {
     items {
@@ -266,6 +282,28 @@ query LotteryAllocations($input: LotteryAllocationsInput!) {
   }
 }
 
+# LotteryInventoryGameStatsInput: { orgId? }(含下層分店;沒有 inventory.show-cost 時 cost 為 null)
+query LotteryInventoryGameStats($input: LotteryInventoryGameStatsInput!) {
+  lotteryInventoryGameStats(input: $input) {
+    orgName
+    items {
+      gameId
+      gameCode
+      gameName
+      unitPrice
+      bookCount
+      remaining
+      total
+      faceAmount
+      cost
+    }
+    remaining
+    total
+    faceAmount
+    cost
+  }
+}
+
 # LotteryStockOverviewInput: { orgId?, gameId? }
 query LotteryStockOverview($input: LotteryStockOverviewInput!) {
   lotteryStockOverview(input: $input) {
@@ -306,6 +344,15 @@ mutation SetLotteryAllocation($input: SetLotteryAllocationInput!) {
 }
 
 # MarkLotterySkippedTicketsInput: { bookId, ticketNos, reasonKey, reasonNote? }
+# 改成跳號(零散本的未進貨張;M-4):{ bookId, tickets: [{ ticketId, version }], reasonKey, reasonNote? }
+mutation SkipLotteryNotPurchasedTickets(
+  $input: SkipLotteryNotPurchasedTicketsInput!
+) {
+  skipLotteryNotPurchasedTickets(input: $input) {
+    count
+  }
+}
+
 mutation MarkLotterySkippedTickets($input: MarkLotterySkippedTicketsInput!) {
   markLotterySkippedTickets(input: $input) {
     count

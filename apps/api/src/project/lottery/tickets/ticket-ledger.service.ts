@@ -9,6 +9,7 @@ import {
   TICKET_STATUS,
   type TicketStatus,
   bookCountKeyOf,
+  isAbsentTicketStatus,
   ticketEventIdOf,
   unmatchedCountKeyOf,
 } from "@repo/domain/project/lottery";
@@ -144,6 +145,9 @@ function setOf(
   }
   if (patch.saleEventId !== undefined) {
     set.saleEventId = patch.saleEventId;
+  }
+  if (patch.skippedUnpurchased !== undefined) {
+    set.skippedUnpurchased = patch.skippedUnpurchased;
   }
   if (patch.unmatched !== undefined) {
     set.unmatched = patch.unmatched;
@@ -360,15 +364,14 @@ function planStage(
   return writes;
 }
 
-/** 持有分店只在換分店、或跳號進出時會變(一般售出不必重算)。 */
+/** 持有分店只在換分店、或跳號 / 未進貨進出時會變(一般售出不必重算)。 */
 function changesHolders(before: TicketRecord, after: TicketRecord): boolean {
   if (!sameId(before.orgId, after.orgId)) {
     return true;
   }
   return (
     before.status !== after.status &&
-    (before.status === TICKET_STATUS.skipped ||
-      after.status === TICKET_STATUS.skipped)
+    (isAbsentTicketStatus(before.status) || isAbsentTicketStatus(after.status))
   );
 }
 
@@ -969,6 +972,10 @@ export class TicketLedgerService {
       }
       if (ticket.status === TICKET_STATUS.skipped) {
         book.skippedTicketNos.push(ticket.ticketNo);
+        continue;
+      }
+      // 未進貨的張實體不在本租戶,不算持有
+      if (ticket.status === TICKET_STATUS.notPurchased) {
         continue;
       }
       book.holders.set(String(ticket.orgId), ticket.orgId);

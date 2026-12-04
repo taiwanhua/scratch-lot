@@ -29,6 +29,7 @@ import { useSession } from "@/hooks/base/useSession";
 import { useTenantToday } from "@/hooks/base/useTenantToday";
 import { useUrlState } from "@/hooks/base/useUrlState";
 import { LIST_PAGE_ASIDE_SX } from "@/lib/base/list-page-layout";
+import { monthDaysOf } from "@/lib/project/schedule-attendance";
 import { monthRangeOf } from "@/lib/project/schedule-day-offs";
 import { shiftMonthOf } from "@/lib/project/schedule-roster";
 
@@ -239,7 +240,14 @@ export const ByPersonTab = () => {
       {data !== undefined && (
         <AttendanceActions
           canExport={data.abilities.canExport}
-          exportInput={{ ...range, orgId: data.orgId, userId: data.userId }}
+          exportDefaults={{
+            ...(monthDaysOf(month) ?? { fromDate: today, toDate: today }),
+            orgId: data.orgId,
+            userId: data.userId,
+            userName:
+              data.people.find((item) => item.userId === data.userId)?.name ??
+              "",
+          }}
         />
       )}
     </Stack>

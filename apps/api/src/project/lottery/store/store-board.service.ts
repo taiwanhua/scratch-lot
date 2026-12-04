@@ -4,10 +4,12 @@ import { Types } from "mongoose";
 import { COLLATION_LOCALE, compareDisplayName } from "@repo/domain/collation";
 import { localDateOf, startOfLocalDay } from "@repo/domain/form";
 import {
+  ABSENT_TICKET_STATUSES,
   TICKET_LOCATION_KIND,
   TICKET_STATUS,
   boardRemainingOf,
   isLowStock,
+  saleEligibilityOf,
 } from "@repo/domain/project/lottery";
 
 import { OrgsRepository } from "../../../database/database.module";
@@ -18,6 +20,10 @@ import {
 import { tenantIdOfOrg } from "../../../database/tenant-id";
 import { tenantTimezoneOf } from "../../../database/tenant-timezone";
 import { LotteryCashPointsRepository } from "../../database/lottery-cash-points/lottery-cash-points.repository";
+import {
+  LotteryDealersRepository,
+  LotteryRelationshipsRepository,
+} from "../../database/lottery-dealers/lottery-dealers.repository";
 import { LotteryGamesRepository } from "../../database/lottery-games/lottery-games.repository";
 import {
   LotteryBooksRepository,
@@ -25,6 +31,7 @@ import {
 } from "../../database/lottery-inventory/lottery-inventory.repository";
 import { LotteryShiftsRepository } from "../../database/lottery-store/lottery-shifts.repository";
 import { CashLedgerService } from "../cash/cash-ledger.service";
+import { coSellersOfStores } from "../dealers/sale-eligibility";
 import { StoreCountModeService } from "../settings/store-count-mode.service";
 import { pendingSkipCountOfBook } from "../tickets/books.service";
 import type {
@@ -83,6 +90,8 @@ export class StoreBoardService {
     private readonly views: StoreShiftViews,
     private readonly access: StoreAccess,
     private readonly clock: StoreClock,
+    private readonly dealers: LotteryDealersRepository,
+    private readonly relationships: LotteryRelationshipsRepository,
   ) {}
 
   async board(
@@ -187,7 +196,7 @@ export class StoreBoardService {
         $match: {
           ...onCounter,
           bookId: { $in: open.map((row) => row._id as Types.ObjectId) },
-          status: { $ne: TICKET_STATUS.skipped },
+          status: { $nin: [...ABSENT_TICKET_STATUSES] },
         },
       },
       {
@@ -245,6 +254,19 @@ export class StoreBoardService {
       _id: { $in: books.map((book) => book.gameId) },
     });
     const gameById = new Map(games.map((game) => [String(game._id), game]));
+    // 卡片的批購甲類與合格銷售(看板卡片;詞彙表「合格銷售」):姓名照操作者範圍讀,合格照租戶邊界讀關聯 id
+    const [dealerNames, coSellers] = await Promise.all([
+      this.dealerNamesOf(
+        operator,
+        books.flatMap((book) =>
+          book.purchaseDealerId == null ? [] : [book.purchaseDealerId],
+        ),
+      ),
+      coSellersOfStores(this.relationships, this.orgs, operator, tenantId, [
+        orgId,
+      ]),
+    ]);
+    const storeCoSellers = coSellers.get(String(orgId)) ?? null;
     const cards = new Map<string, LotteryStoreBoardBookModel[]>();
     for (const group of groups) {
       const book = bookById.get(String(group.bookId));
@@ -271,6 +293,14 @@ export class StoreBoardService {
         total: group.total,
         soldToday: group.soldToday,
         isLowStock: isLowStock(remaining, group.total),
+        purchaseDealerName:
+          book.purchaseDealerId == null
+            ? null
+            : (dealerNames.get(String(book.purchaseDealerId)) ?? ""),
+        saleEligibility: saleEligibilityOf(
+          book.purchaseDealerId == null ? null : String(book.purchaseDealerId),
+          storeCoSellers,
+        ),
       });
       cards.set(String(group.cashPointId), list);
     }
@@ -282,5 +312,26 @@ export class StoreBoardService {
       );
     }
     return cards;
+  }
+
+  /** 甲類顯示名稱「姓名 #證號」(照操作者範圍讀,看不到的不回)。 */
+  private async dealerNamesOf(
+    operator: OperatorContext,
+    ids: readonly Types.ObjectId[],
+  ): Promise<Map<string, string>> {
+    if (ids.length === 0) {
+      return new Map();
+    }
+    const found = await this.dealers.findMany(
+      operator,
+      { _id: { $in: [...ids] } },
+      { select: "name licenseNo" },
+    );
+    return new Map(
+      found.map((dealer) => [
+        String(dealer._id),
+        `${dealer.name} #${dealer.licenseNo}`,
+      ]),
+    );
   }
 }

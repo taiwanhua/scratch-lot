@@ -28,7 +28,7 @@ const renderReturned = () =>
  * 已點收的列鎖住並標「已點收」,沒點收的列可改可刪;存草稿 / 送出沿用表單引擎。
  */
 describe("進貨單編輯頁", () => {
-  it("被退回:帶入單頭與明細;已點收的列鎖住、標「已點收」,組標題「已點收 1 / 2」;進貨分店不能換", async () => {
+  it("被退回:帶入單頭與明細;已點收的列鎖住、標「已點收」,組標題「已點收 1 / 2」;進貨分店、批購甲類、批購日期不能改", async () => {
     renderReturned();
     expect(
       await screen.findByRole("heading", { name: "編輯進貨單 P-0035" }),
@@ -36,9 +36,17 @@ describe("進貨單編輯頁", () => {
     expect(screen.getByText(/這張單被退回修改/)).toBeInTheDocument();
     expect(
       screen.getByText(
-        "已點收的本不能修改;送出後會回到點收,由進貨分店點收剩下的本",
+        "已點收的本不能修改,進貨分店、批購甲類、批購日期也不能改;送出後會回到點收,由進貨分店點收剩下的本",
       ),
     ).toBeInTheDocument();
+    // 本上的進貨快照在點收時寫定,以進貨單為準(api 另擋 PURCHASE_RECEIVED_HEADER_CHANGED)
+    expect(screen.getByRole("combobox", { name: /批購甲類/u })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    expect(
+      screen.getByRole("group", { name: /批購日期/u }).closest(".Mui-disabled"),
+    ).not.toBeNull();
     const table = await screen.findByRole("table", { name: /5164 發大財/ });
     const [, received, pending] = within(table).getAllByRole("row");
     expect(within(received).getByText("056527")).toBeInTheDocument();

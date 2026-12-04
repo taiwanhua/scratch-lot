@@ -192,13 +192,19 @@ export const storeCounterHandlers = ({
               firstTicketNo: "001",
               lastTicketNo: formatTicketNo(book.lastTicketNo),
               pendingSkipCount: unopened
-                ? pendingSkipCountOf(book.lastTicketNo, book.standardTickets, 0)
+                ? pendingSkipCountOf(
+                    book.lastTicketNo,
+                    book.standardTickets,
+                    0,
+                    0,
+                  )
                 : 0,
               pendingSkipTotal: pendingSkipCountOf(
                 book.lastTicketNo,
                 book.standardTickets,
                 book.tickets.filter((ticket) => ticket.status === "skipped")
                   .length,
+                0,
               ),
               unopened,
               unmatchedCount: tickets.filter((ticket) => ticket.unmatched)
@@ -229,6 +235,7 @@ export const storeCounterHandlers = ({
                 const pending = pendingSkipCountOf(
                   book.lastTicketNo,
                   book.standardTickets,
+                  0,
                   0,
                 );
                 const inStock = book.tickets.filter(
@@ -289,6 +296,8 @@ export const storeCounterHandlers = ({
           total: assignment.ticketNos.length,
           soldToday: 0,
           isLowStock: false,
+          purchaseDealerName: null,
+          saleEligibility: "unknown",
         });
       }
       return HttpResponse.json({

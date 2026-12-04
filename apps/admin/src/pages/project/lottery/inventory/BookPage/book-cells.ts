@@ -33,6 +33,7 @@ const STATE_OF: Record<string, CellState> = {
   [TICKET_STATUS.investigating]: "lost",
   [TICKET_STATUS.lost]: "lost",
   [TICKET_STATUS.wholesaled]: "wholesaled",
+  [TICKET_STATUS.notPurchased]: "notPurchased",
 };
 
 /** 被批售單鎖住的未售(批售中;規格 21.5)。 */
@@ -59,7 +60,8 @@ const unmatchedStateOf = (ticket: Ticket): CellState | null => {
 /**
  * 本的詳情頁的格子:別店的張(`operable = false`,所在分店不在可見範圍內)用「其他分店」、不能選;
  * 系統預設帶入的張(未對號)畫虛線、不能選(只有張號確定的可以點選;張數店規格 13.2,Figma CS-20);
- * 跳號一律畫成跳號(跳號不算任何店的庫存;對調跳號時記在哪家店都能選,規格 7.3 做法 D);
+ * 跳號一律畫成跳號(跳號不算任何店的庫存;對調跳號時記在哪家店都能選,規格 7.3 做法 D);未進貨一律畫成未進貨
+ * (零散本還沒進的張,實體不在任何一家店);
  * 被單據鎖住的未售用「調貨中」/「批售中」、不能選(使用者 10/27 定案、規格 21.5)。張分在不止一家店時,每格的提示寫所在分店。
  */
 export const bookCellsOf = (
@@ -71,6 +73,8 @@ export const bookCellsOf = (
     let state: CellState;
     if (ticket.status === TICKET_STATUS.skipped) {
       state = "skipped";
+    } else if (ticket.status === TICKET_STATUS.notPurchased) {
+      state = "notPurchased";
     } else if (!ticket.operable) {
       state = "otherStore";
     } else if (ticket.locked && ticket.status === TICKET_STATUS.unsold) {
@@ -125,6 +129,7 @@ const wholesaleLegendOf = (
 ): readonly CellState[] | null => {
   const states = new Set(bookCellsOf(tickets).map((cell) => cell.state));
   const skipped = states.delete("skipped");
+  states.delete("notPurchased");
   const [only] = states;
   return states.size === 1 && (only === "wholesaling" || only === "wholesaled")
     ? [only, ...(skipped ? (["skipped"] as const) : [])]
@@ -173,6 +178,9 @@ export const bookLegendOf = (
         ? (["wholesaled"] as const)
         : []),
       "skipped",
+      ...(tickets.some((ticket) => ticket.status === TICKET_STATUS.notPurchased)
+        ? (["notPurchased"] as const)
+        : []),
       "scrapped",
       "lost",
       ...(hasUnmatched(tickets)
@@ -229,6 +237,8 @@ export const markSkipCellsOf = (
       state = "otherStore";
     } else if (ticket.status === TICKET_STATUS.skipped) {
       state = "skipped";
+    } else if (ticket.status === TICKET_STATUS.notPurchased) {
+      state = "notPurchased";
     } else if (ticket.status === TICKET_STATUS.unsold && !ticket.locked) {
       state = "unsold";
     }
@@ -260,6 +270,8 @@ export interface SelectionActions {
   canFixToUnsold: boolean;
   /** 選到的全是自己範圍內、沒被鎖、不在途的未售 → [改成導入前已賣出…](還要分店在建檔) */
   canFixToOpeningSold: boolean;
+  /** 選到的全是自己範圍內的未進貨(零散本)→ [改成跳號](M-4;還要 `abilities.canSkipNotPurchased`) */
+  canSkipNotPurchased: boolean;
 }
 
 /**
@@ -312,5 +324,15 @@ export const selectionActionsOf = (
         !ticket.locked &&
         ticket.locationKind !== TICKET_LOCATION_KIND.inTransit,
     ),
+    canSkipNotPurchased: all(
+      (ticket) =>
+        ticket.operable && ticket.status === TICKET_STATUS.notPurchased,
+    ),
   };
 };
+
+/** 能 [改成跳號] 時,未進貨的格子也能選(只為了這個動作;M-4)。 */
+export const bookSelectableOf = (
+  canSkipNotPurchased: boolean,
+): TicketGridProps["selectableStates"] =>
+  canSkipNotPurchased ? [...BOOK_SELECTABLE, "notPurchased"] : BOOK_SELECTABLE;

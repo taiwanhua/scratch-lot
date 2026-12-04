@@ -27,6 +27,8 @@ fragment LotteryStoreBoardBookFields on LotteryStoreBoardBook {
   total
   soldToday
   isLowStock
+  purchaseDealerName
+  saleEligibility
 }
 
 fragment LotteryStoreEntryOptionFields on LotteryStoreEntryOption {

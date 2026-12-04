@@ -9,6 +9,7 @@ import { Table, type TableColumn } from "@repo/ui/table";
 import { Tag, type TagTone } from "@repo/ui/tag";
 import { Typography } from "@repo/ui/typography";
 
+import { BookNoCell, RowError } from "./BookNoCell";
 import { RateInput } from "./RateInput";
 
 /**
@@ -67,6 +68,8 @@ export interface BookListRow {
   ticketText: string;
   /** 本號下面的說明(例 調貨單的方式「選張」);不給 = 沒有 */
   detail?: string;
+  /** 這列的問題(紅字,本號下面;例 零散列張號和別張單重疊);不給 = 沒有 */
+  error?: string;
   tickets: number;
   /** 整本金額(調貨單 = 這列的金額) */
   bookPrice: number;
@@ -270,17 +273,9 @@ export const BookGroupList = ({
       key: "bookNo",
       header: labels.columns.bookNo,
       isEmphasized: true,
-      render: (row) =>
-        row.detail === undefined ? (
-          row.bookNo
-        ) : (
-          <Stack spacing={0.25}>
-            <span>{row.bookNo}</span>
-            <Typography variant="caption" color="textSecondary">
-              {row.detail}
-            </Typography>
-          </Stack>
-        ),
+      render: (row) => (
+        <BookNoCell bookNo={row.bookNo} detail={row.detail} error={row.error} />
+      ),
     },
     ...(labels.columns.ticket === undefined
       ? []
@@ -429,6 +424,7 @@ export const BookGroupList = ({
                           <Typography variant="caption" color="textSecondary">
                             {labels.cardFacts(row)}
                           </Typography>
+                          <RowError error={row.error} />
                         </Box>
                         {statusTag(row)}
                         {canEdit(row) && rateCell(row)}

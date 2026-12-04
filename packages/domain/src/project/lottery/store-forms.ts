@@ -1,5 +1,5 @@
 import { STORE_KEY } from "./store";
-import { parseTicketNos } from "./transfer";
+import { parseTicketNos } from "./ticket-code";
 
 /**
  * 店面管理的兩張表單:撤銷售出申請、現金更正單(專案規格 8.5、8.8、2.1;正本

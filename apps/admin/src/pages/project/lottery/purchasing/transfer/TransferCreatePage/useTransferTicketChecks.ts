@@ -32,6 +32,7 @@ const STATE_KEYS: Partial<Record<string, string>> = {
   scrapped: "scrapped",
   in_transit: "inTransit",
   skipped: "skipped",
+  not_purchased: "notPurchased",
   elsewhere: "elsewhere",
 };
 

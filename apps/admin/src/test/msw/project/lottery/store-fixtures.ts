@@ -108,6 +108,8 @@ const book = (
   remaining,
   total,
   soldToday,
+  purchaseDealerName: "陳志明 #12345678",
+  saleEligibility: "qualified",
   isLowStock: remaining > 0 && remaining <= total * 0.1,
 });
 

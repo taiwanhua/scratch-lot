@@ -4,6 +4,8 @@ import {
 } from "@/test/msw/print-button-handlers";
 import { dealersModules } from "@/test/msw/project/dealers-fixtures";
 import { dealersWorld } from "@/test/msw/project/dealers-handlers";
+import { farmAssociationModules } from "@/test/msw/project/farm-associations-fixtures";
+import { farmAssociationsWorld } from "@/test/msw/project/farm-associations-handlers";
 import {
   ALL_ACCOUNTS_PERMISSIONS,
   accountsModules,
@@ -191,6 +193,7 @@ export const projectMockWorld: ProjectMockWorld = {
     ...lotterySettingsModules(),
     ...dealersModules(),
     ...wholesaleCustomerModules(),
+    ...farmAssociationModules(),
     ...scheduleModules(),
     ...accountsModules(),
     ...purchasingModules(),
@@ -214,6 +217,7 @@ export const projectMockWorld: ProjectMockWorld = {
     }).handlers,
     ...dealersWorld().handlers,
     ...wholesaleCustomersWorld().handlers,
+    ...farmAssociationsWorld().handlers,
     ...scheduleSettingsWorld().handlers,
     ...scheduleCalendarWorld().handlers,
     ...scheduleDayOffsWorld().handlers,

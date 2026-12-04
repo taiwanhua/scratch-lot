@@ -98,6 +98,32 @@ export class LotteryDealerOrgRef {
   name!: string;
 }
 
+/** 農會狀態(農會的 model 在 `lottery-farm-association.model.ts`;放這裡免得兩個 model 檔互相 import)。 */
+export enum LotteryFarmAssociationStatusEnum {
+  ACTIVE = "active",
+  INACTIVE = "inactive",
+}
+registerEnumType(LotteryFarmAssociationStatusEnum, {
+  name: "LotteryFarmAssociationStatus",
+  description: "農會狀態:啟用 / 停用",
+});
+
+/** 甲類上的農會參照(看得到甲類就看得到它綁的農會名稱;租戶內引用名稱出口)。 */
+@ObjectType()
+export class LotteryFarmAssociationRef {
+  @Field(() => ID)
+  id!: string;
+
+  @Field(() => String, { nullable: true })
+  name!: string | null;
+
+  @Field(() => String, { nullable: true })
+  phone!: string | null;
+
+  @Field(() => LotteryFarmAssociationStatusEnum)
+  status!: LotteryFarmAssociationStatusEnum;
+}
+
 /** 經銷商的最小參照(共同銷售處所、關係人的關聯經銷商)。 */
 @ObjectType()
 export class LotteryDealerRef {
@@ -185,6 +211,10 @@ export class LotteryDealerModel {
   @Field(() => LotteryDealerRef, { nullable: true })
   coSalesDealer!: LotteryDealerRef | null;
 
+  /** 甲類:農會(選填;乙類一律 null)。 */
+  @Field(() => LotteryFarmAssociationRef, { nullable: true })
+  farmAssociation!: LotteryFarmAssociationRef | null;
+
   @Field(() => [LotteryDealerContactRef])
   agents!: LotteryDealerContactRef[];
 
@@ -261,29 +291,34 @@ export class LotteryDealerModel {
   @Field(() => GraphQLISODateTime, { nullable: true })
   nextRentDueAt!: Date | null;
 
-  @Field(() => String)
-  nationalId!: string;
+  /**
+   * 「基本資訊」(個資:身分證字號、生日、電話 / 手機、email、通訊 / 戶籍地址)。
+   * **沒有 `dealers.show-personal-info` 時這幾欄都回 null**(api 不放進回傳物件,同兩個批購基準日);
+   * 前端依權限集決定顯示,不拿值猜權限。有權限時身分證字號一定有值、戶籍同通訊一定是布林。
+   */
+  @Field(() => String, { nullable: true })
+  nationalId?: string | null;
 
   @Field(() => GraphQLISODateTime, { nullable: true })
-  birthday!: Date | null;
+  birthday?: Date | null;
 
   @Field(() => String, { nullable: true })
-  phone!: string | null;
+  phone?: string | null;
 
   @Field(() => String, { nullable: true })
-  mobile!: string | null;
+  mobile?: string | null;
 
   @Field(() => String, { nullable: true })
-  email!: string | null;
+  email?: string | null;
 
   @Field(() => String, { nullable: true })
-  mailingAddress!: string | null;
+  mailingAddress?: string | null;
 
   @Field(() => String, { nullable: true })
-  residentialAddress!: string | null;
+  residentialAddress?: string | null;
 
-  @Field(() => Boolean)
-  residentialSameAsMailing!: boolean;
+  @Field(() => Boolean, { nullable: true })
+  residentialSameAsMailing?: boolean | null;
 
   @Field(() => String, { nullable: true })
   note!: string | null;

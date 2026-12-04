@@ -90,6 +90,17 @@ export class LotteryStoreBoardBookModel {
   /** 剩很少的提示。 */
   @Field(() => Boolean)
   isLowStock!: boolean;
+
+  /**
+   * 批購甲類的顯示名稱「姓名 #證號」:沒有批購甲類(期初建檔沒填)= null;
+   * 有但操作者看不到(甲類沒共用給讀者的分店)= 空字串,畫面寫「(看不到)」。
+   */
+  @Field(() => String, { nullable: true })
+  purchaseDealerName!: string | null;
+
+  /** 合格銷售(這家店):`qualified` / `unqualified` / `unknown`;依現在的關係,看不到甲類照樣判斷。 */
+  @Field(() => String)
+  saleEligibility!: string;
 }
 
 /** 張數店看板一個收銀點的一個遊戲合計「遊戲名 · 剩 N 張 · M 本」(張數店規格 13.2;精確,不標「約」)。 */

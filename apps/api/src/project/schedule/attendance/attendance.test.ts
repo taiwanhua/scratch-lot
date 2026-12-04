@@ -8,7 +8,7 @@ import {
   jest,
 } from "@jest/globals";
 import { getModelToken } from "@nestjs/mongoose";
-import type { Connection, Model, Types } from "mongoose";
+import { type Connection, type Model, Types } from "mongoose";
 
 import {
   type AuthTestApp,
@@ -79,13 +79,14 @@ const BY_STORE = /* GraphQL */ `
 const EXPORT = /* GraphQL */ `
   query Export($input: ScheduleAttendanceExportInput!) {
     scheduleAttendanceExport(input: $input) {
-      month
-      sheets {
+      orgs {
         orgId
         orgName
+        isSupport
         rows {
           entryId
           userName
+          workedMinutes
         }
       }
     }
@@ -432,7 +433,7 @@ describe("出勤紀錄(GraphQL 端點 + 真 MongoDB)", () => {
       expect(data.scheduledCount).toBe(2);
     });
 
-    it("依人員(月)/ 匯出:from / to 不是租戶時區的整個月 → VALIDATION_FAILED(from、to)", async () => {
+    it("依人員(月):from / to 不是租戶時區的整個月 → VALIDATION_FAILED(from、to);匯出收任意起迄日期", async () => {
       const notWhole = {
         from: NOV.from,
         to: taipei("2026-11-30", "00:00:00").toISOString(),
@@ -441,10 +442,18 @@ describe("出勤紀錄(GraphQL 端點 + 真 MongoDB)", () => {
         code: "VALIDATION_FAILED",
         fields: ["from", "to"],
       });
-      expect(await errorOf(EXPORT, notWhole)).toMatchObject({
-        code: "VALIDATION_FAILED",
-        fields: ["from", "to"],
+      const exported = await gql(manager, EXPORT, {
+        input: { ...notWhole, orgIds: [String(zhongshan)] },
       });
+      expect(exported.errors).toBeUndefined();
+      // 迄不晚於起
+      expect(
+        await errorOf(EXPORT, {
+          from: NOV.from,
+          to: NOV.from,
+          orgIds: [String(zhongshan)],
+        }),
+      ).toMatchObject({ code: "VALIDATION_FAILED", fields: ["from", "to"] });
       // UTC 的月初不是台北的月初
       expect(
         await errorOf(BY_PERSON, {
@@ -607,24 +616,143 @@ describe("出勤紀錄(GraphQL 端點 + 真 MongoDB)", () => {
     });
   });
 
-  describe("Excel 的資料", () => {
-    it("選最上層組織:一家分店一個工作表(依名稱);沒有 view-all 只匯出自己的", async () => {
-      const result = await gql(manager, EXPORT, {
-        input: { ...NOV, orgId: String(zhongshan) },
-      });
+  describe("匯出 Excel 的資料(工時報表)", () => {
+    interface ExportOrg {
+      orgId: string;
+      orgName: string;
+      isSupport: boolean;
+      rows: { entryId: string; userName: string }[];
+    }
+
+    async function exportOf(
+      user: ScheduleTestUser,
+      input: Record<string, unknown>,
+    ): Promise<ExportOrg[]> {
+      const result = await gql(user, EXPORT, { input });
       expect(result.errors).toBeUndefined();
-      const sheets = (
-        result.data?.scheduleAttendanceExport as {
-          sheets: { orgName: string; rows: { userName: string }[] }[];
-        }
-      ).sheets;
-      expect(sheets.map((sheet) => sheet.orgName)).toEqual(["中山店"]);
-      expect(sheets[0]?.rows).toHaveLength(2);
+      return (result.data?.scheduleAttendanceExport as { orgs: ExportOrg[] })
+        .orgs;
+    }
+
+    it("選的分店、起迄日期內的班;不含支援 = 只有選的分店", async () => {
+      const orgs = await exportOf(manager, {
+        ...NOV,
+        orgIds: [String(zhongshan)],
+      });
+      expect(orgs.map((org) => [org.orgName, org.isSupport])).toEqual([
+        ["中山店", false],
+      ]);
+      // 依上班時點:王 早班、林 晚班
+      expect(orgs[0]?.rows.map((row) => row.entryId)).toEqual([
+        String(wangNov4),
+        String(linNov4),
+      ]);
+      // 起迄日期只到 11/3:11/4 的班不列
+      const before = await exportOf(manager, {
+        from: NOV.from,
+        to: taipei("2026-11-04", "00:00:00").toISOString(),
+        orgIds: [String(zhongshan)],
+      });
+      expect(before).toEqual([]);
+    });
+
+    it("含員工支援其他分店的時數:這些人在沒選到的分店的班列在後面(看不到的店也列)", async () => {
+      const orgs = await exportOf(manager, {
+        ...NOV,
+        orgIds: [String(zhongshan)],
+        includeSupport: true,
+      });
+      expect(orgs.map((org) => [org.orgName, org.isSupport])).toEqual([
+        ["中山店", false],
+        ["新竹店", true],
+      ]);
+      expect(orgs[1]?.rows.map((row) => row.entryId)).toEqual([
+        String(wangNov5),
+      ]);
+    });
+
+    it("期間最長 3 個月;分店 1–20 家", async () => {
+      const threeMonths = await gql(manager, EXPORT, {
+        input: {
+          from: NOV.from,
+          to: taipei("2027-02-01", "00:00:00").toISOString(),
+          orgIds: [String(zhongshan)],
+        },
+      });
+      expect(threeMonths.errors).toBeUndefined();
+      expect(
+        await errorOf(EXPORT, {
+          from: NOV.from,
+          to: taipei("2027-02-02", "00:00:00").toISOString(),
+          orgIds: [String(zhongshan)],
+        }),
+      ).toMatchObject({ code: "VALIDATION_FAILED", fields: ["from", "to"] });
+      expect(
+        await errorOf(EXPORT, { from: NOV.to, to: NOV.from, orgIds: [] }),
+      ).toMatchObject({ code: "VALIDATION_FAILED", fields: ["orgIds"] });
+      expect(
+        await errorOf(EXPORT, {
+          ...NOV,
+          orgIds: Array.from({ length: 21 }, () =>
+            String(new Types.ObjectId()),
+          ),
+        }),
+      ).toMatchObject({ code: "VALIDATION_FAILED", fields: ["orgIds"] });
+      // 看不到的分店
+      expect(
+        await errorOf(EXPORT, { ...NOV, orgIds: [String(hsinchu)] }),
+      ).toMatchObject({ code: "NOT_FOUND" });
     });
 
     it("沒有 export → FORBIDDEN", async () => {
-      const result = await gql(wang, EXPORT, { input: NOV });
+      const result = await gql(wang, EXPORT, {
+        input: { ...NOV, orgIds: [String(zhongshan)] },
+      });
       expect(result.errors?.[0]?.extensions?.code).toBe("FORBIDDEN");
+    });
+
+    it("沒有 view-all:只匯出自己的(勾支援時自己去別家店的班也列)", async () => {
+      const chen = await createScheduleUser(
+        api,
+        connection,
+        [zhongshan],
+        [P.attendanceView, P.attendanceExport],
+        "陳店員",
+      );
+      const own = await entry(chen, zhongshan, "2026-11-20", "08:30", "14:30");
+      const support = await entry(
+        chen,
+        hsinchu,
+        "2026-11-21",
+        "08:30",
+        "14:30",
+      );
+      const orgs = await exportOf(chen, {
+        ...NOV,
+        orgIds: [String(zhongshan)],
+        includeSupport: true,
+      });
+      expect(
+        orgs.map((org) => [
+          org.orgName,
+          org.isSupport,
+          org.rows.map((row) => row.entryId),
+        ]),
+      ).toEqual([
+        ["中山店", false, [String(own)]],
+        ["新竹店", true, [String(support)]],
+      ]);
+      const forbidden = await gql(chen, EXPORT, {
+        input: {
+          ...NOV,
+          orgIds: [String(zhongshan)],
+          userId: String(lin.userId),
+        },
+      });
+      expect(forbidden.errors?.[0]?.extensions).toMatchObject({
+        code: "FORBIDDEN",
+        reason: "MISSING_PERMISSION",
+      });
     });
   });
 
