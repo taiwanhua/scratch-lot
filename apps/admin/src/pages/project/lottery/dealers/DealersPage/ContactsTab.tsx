@@ -31,6 +31,7 @@ const ALL = "" as const;
 /**
  * 關係人分頁(Figma DE-07):篩選 身分、狀態、關鍵字(姓名、手機、身分證);
  * 欄位 姓名、身分標籤、手機、狀態、關聯經銷商數。點一列進關係人詳情頁。
+ * 沒有 `dealers.contacts.show-contact-info`(DE-08-3):不顯示手機欄,關鍵字只比對姓名。
  */
 export const ContactsTab = ({ access }: DealersTabProps) => {
   const t = useTranslations("admin.lotteryDealers");
@@ -70,12 +71,18 @@ export const ContactsTab = ({ access }: DealersTabProps) => {
         </Stack>
       ),
     },
-    {
-      key: "mobile",
-      header: t("list.columns.mobile"),
-      width: 130,
-      accessor: (row) => row.mobile ?? t("common.none"),
-    },
+    // 手機是聯絡資訊(個資):沒有 `show-contact-info` 不顯示這一欄
+    ...(access.canSeeContactInfo
+      ? [
+          {
+            key: "mobile",
+            header: t("list.columns.mobile"),
+            width: 130,
+            accessor: (row: LotteryDealerContactFieldsFragment) =>
+              row.mobile ?? t("common.none"),
+          },
+        ]
+      : []),
     {
       key: "status",
       header: t("list.columns.status"),
@@ -146,7 +153,11 @@ export const ContactsTab = ({ access }: DealersTabProps) => {
           }}
         />
         <TextField
-          label={t("list.filters.contactKeyword")}
+          label={
+            access.canSeeContactInfo
+              ? t("list.filters.contactKeyword")
+              : t("list.filters.contactKeywordNameOnly")
+          }
           value={filters.keyword}
           size="small"
           sx={{ width: { xs: "100%", sm: 260 } }}

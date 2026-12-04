@@ -1,4 +1,7 @@
-import type { LotteryWholesaleCustomerFieldsFragment } from "@repo/graphql";
+import type {
+  LotteryFarmAssociationFieldsFragment,
+  LotteryWholesaleCustomerFieldsFragment,
+} from "@repo/graphql";
 
 import { authWorld } from "@/test/msw/auth-handlers";
 import {
@@ -11,6 +14,11 @@ import {
   type DealersWorldOptions,
   dealersWorld,
 } from "@/test/msw/project/dealers-handlers";
+import {
+  FARM_ASSOCIATION_PERMISSIONS,
+  farmAssociationModules,
+} from "@/test/msw/project/farm-associations-fixtures";
+import { farmAssociationsWorld } from "@/test/msw/project/farm-associations-handlers";
 import { purchasingModules } from "@/test/msw/project/lottery/purchasing-fixtures";
 import { wholesaleModules } from "@/test/msw/project/lottery/wholesale-fixtures";
 import { wholesaleWorld } from "@/test/msw/project/lottery/wholesale-handlers";
@@ -35,6 +43,9 @@ export interface RenderDealersOptions {
   wholesalePermissions?: readonly string[];
   withWholesaleCustomers?: boolean;
   wholesaleCustomers?: LotteryWholesaleCustomerFieldsFragment[];
+  farmPermissions?: readonly string[];
+  withFarmAssociations?: boolean;
+  farmAssociations?: LotteryFarmAssociationFieldsFragment[];
   /** 另有批售單模組(批售客戶詳情的「批售紀錄」);`omit` = 拿掉的權限 */
   withWholesaleDocuments?: { omit?: readonly string[] };
 }
@@ -48,13 +59,18 @@ export const renderDealers = ({
   wholesalePermissions = WHOLESALE_CUSTOMER_PERMISSIONS,
   withWholesaleCustomers = true,
   wholesaleCustomers,
+  farmPermissions = FARM_ASSOCIATION_PERMISSIONS,
+  withFarmAssociations = true,
+  farmAssociations,
   withWholesaleDocuments,
 }: RenderDealersOptions = {}) => {
   const fake = dealersWorld(world);
   const wholesale = wholesaleCustomersWorld(wholesaleCustomers);
+  const farm = farmAssociationsWorld(farmAssociations);
   server.use(
     ...fake.handlers,
     ...wholesale.handlers,
+    ...farm.handlers,
     ...(withWholesaleDocuments === undefined
       ? []
       : wholesaleWorld({ settlement: "none" }).handlers),
@@ -65,6 +81,9 @@ export const renderDealers = ({
         ...(withWholesaleCustomers
           ? wholesaleCustomerModules(wholesalePermissions)
           : []),
+        ...(withFarmAssociations
+          ? farmAssociationModules(farmPermissions)
+          : []),
         ...(withWholesaleDocuments === undefined
           ? []
           : [
@@ -74,7 +93,7 @@ export const renderDealers = ({
       ],
     }).handlers,
   );
-  return { ...renderApp({ path }), fake, wholesale };
+  return { ...renderApp({ path }), fake, wholesale, farm };
 };
 
 export { DEALERS_TEST_ROUTES } from "@/test/msw/project/dealers-fixtures";

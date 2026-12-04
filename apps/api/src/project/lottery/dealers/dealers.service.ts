@@ -18,6 +18,7 @@ import {
   LotteryDealersRepository,
 } from "../../database/lottery-dealers/lottery-dealers.repository";
 import {
+  PERSONAL_FIELDS,
   PROTECTED_FIELDS,
   applyInput,
   changesOf,
@@ -56,6 +57,7 @@ import {
   MAX_PAGE_SIZE,
   type UpdateLotteryDealerInput,
 } from "./dto/lottery-dealer.input";
+import { FarmAssociationLocks } from "./farm-association-locks";
 import type {
   LotteryDealerCoSellersPayload,
   LotteryDealerModel,
@@ -76,12 +78,36 @@ const EDIT_PERMISSION_OF: Record<(typeof PROTECTED_FIELDS)[number], string> = {
 };
 
 /**
+ * 農會(甲類才有):缺席 = 不動、`null` = 解除、有值 = 換成那一個。乙類給了農會 → `NOT_FOR_TYPE`。
+ * 回 `undefined` = 沒有變。
+ */
+function farmAssociationChangeOf(
+  type: string,
+  given: string | null | undefined,
+  current: Types.ObjectId | null,
+): Types.ObjectId | null | undefined {
+  if (given === undefined) {
+    return undefined;
+  }
+  if (given !== null && type !== "a") {
+    throw validationError(
+      "farm association is for class A only",
+      ["farmAssociationId"],
+      DEALER_REASONS.notForType,
+    );
+  }
+  const next = given === null ? null : toObjectId(given, "farmAssociationId");
+  return String(next) === String(current) ? undefined : next;
+}
+
+/**
  * 經銷商(`dealers` → 甲類 | 乙類分頁;專案規格 5.2、5.4,正本 `docs/modules/project/dealers.md`)。
  *
  * - **範圍**:`lottery_dealers` 掛 `tenantScopePlugin`,讀寫都吃可見範圍(`orgId` = 建立者當時的組織)
  * - **讀取**:要綁 `dealers`;寫入另由 resolver 守 `dealers.create` / `dealers.edit`
- * - **欄位級權限**:兩個批購基準日的投影、寫入守門、稽核 `[redacted]`、keyword 不比對
+ * - **欄位級權限**:兩個批購基準日與基本資訊(個資)的投影、寫入守門、稽核 `[redacted]`、keyword 不比對
  * - **主檔與關聯同一個交易**(`DealerLinksService.save`),批購日在同一個交易裡重算
+ * - **農會**(甲類,選填):存在甲類上;換成某個農會時在同一個交易裡碰它的版本號(與刪除農會互斥)
  */
 @Injectable()
 export class LotteryDealersService {
@@ -92,6 +118,7 @@ export class LotteryDealersService {
     private readonly view: DealerViewService,
     private readonly access: DealersAccess,
     private readonly purchaseDates: DealerPurchaseDates,
+    private readonly farmLocks: FarmAssociationLocks,
     private readonly audit: AuditService,
     private readonly transactions: TransactionService,
     private readonly realtime: RealtimePublisher,
@@ -184,6 +211,10 @@ export class LotteryDealersService {
     input: CreateLotteryDealerInput,
   ): Promise<LotteryDealerModel> {
     const grant = await this.access.grantOf(operator);
+    // 身分證字號必填、在基本資訊(個資)裡:沒有 `show-personal-info` 不能新增
+    if (!grant.has(DEALERS_PERMISSIONS.showPersonalInfo)) {
+      throw fieldForbiddenError("nationalId");
+    }
     // 新增時 `null` 視同缺席(沒有東西可清):有值才要 `edit-` 權限
     for (const field of PROTECTED_FIELDS) {
       if (
@@ -196,6 +227,9 @@ export class LotteryDealersService {
     }
     const values = validateDealerDraft(newDraft(input));
     const desired = desiredLinks(emptyLinks(), input);
+    const farmAssociationId =
+      farmAssociationChangeOf(input.type, input.farmAssociationId, null) ??
+      null;
     const shareOrgs = input.shareOrgs ?? [];
     if (shareOrgs.length > 0 && !grant.has(DEALERS_PERMISSIONS.edit)) {
       throw authError(
@@ -205,8 +239,12 @@ export class LotteryDealersService {
     }
     const created = await this.transactions.withTransaction(async () => {
       await this.assertUnique(operator, grant, values, null);
+      if (farmAssociationId !== null) {
+        await this.farmLocks.bind(operator, farmAssociationId);
+      }
       const record = await this.dealers.create(operator, {
         ...values,
+        farmAssociationId,
         shareOrgs: normalizeShareOrgs(shareOrgs),
         lastPurchaseDate: null,
         lastSelfPurchaseDate: null,
@@ -225,7 +263,12 @@ export class LotteryDealersService {
         action: AUDIT_ACTIONS.dealerCreate,
         targetType: AUDIT_TARGETS.dealer,
         targetId: record._id,
-        after: createdAudit(values),
+        after: {
+          ...createdAudit(values),
+          ...(farmAssociationId === null
+            ? {}
+            : { farmAssociationId: String(farmAssociationId) }),
+        },
       });
       return record;
     });
@@ -248,6 +291,13 @@ export class LotteryDealersService {
         throw fieldForbiddenError(field);
       }
     }
+    // 基本資訊(個資)看不到就不能送:一出現(含 `null`)就擋
+    if (!grant.has(DEALERS_PERMISSIONS.showPersonalInfo)) {
+      const field = PERSONAL_FIELDS.find((key) => input[key] !== undefined);
+      if (field !== undefined) {
+        throw fieldForbiddenError(field);
+      }
+    }
     const current = await this.mustFind(operator, input.id);
     // 共用進來的(歸屬組織不在可見範圍)只能看:寫入照可見範圍(ADR-0014)
     if (!isOrgVisible(operator, current.orgId)) {
@@ -259,6 +309,20 @@ export class LotteryDealersService {
     const before = draftOf(current);
     const values = validateDealerDraft(applyInput(before, input));
     const changes = changesOf(before, values);
+    const farmAssociationId = farmAssociationChangeOf(
+      current.type,
+      input.farmAssociationId,
+      current.farmAssociationId,
+    );
+    if (farmAssociationId !== undefined) {
+      changes.set.farmAssociationId = farmAssociationId;
+      changes.auditBefore.farmAssociationId =
+        current.farmAssociationId === null
+          ? null
+          : String(current.farmAssociationId);
+      changes.auditAfter.farmAssociationId =
+        farmAssociationId === null ? null : String(farmAssociationId);
+    }
     const linksById = await this.links.linksOf(operator, grant.tenantId, [
       current._id,
     ]);
@@ -267,6 +331,9 @@ export class LotteryDealersService {
 
     await this.transactions.withTransaction(async () => {
       await this.assertUnique(operator, grant, values, before);
+      if (farmAssociationId !== undefined && farmAssociationId !== null) {
+        await this.farmLocks.bind(operator, farmAssociationId);
+      }
       if (Object.keys(changes.set).length > 0) {
         const updated = await this.dealers.updateById(operator, current._id, {
           $set: changes.set,
@@ -411,7 +478,8 @@ export class LotteryDealersService {
   }
 
   /**
-   * 清單條件。**關鍵字不比對兩個批購基準日**(欄位級權限欄);比對證號、姓名、店名、身分證字號。
+   * 清單條件。**關鍵字不比對兩個批購基準日**(欄位級權限欄);比對證號、姓名、店名、身分證字號
+   * (身分證字號要有 `show-personal-info`)。
    * 「逾 N 天」= 最近一次批購日或本人批購日距今超過 N 天(兩個都無紀錄的不算)。
    */
   private async listFilterOf(
@@ -423,17 +491,27 @@ export class LotteryDealersService {
     const keyword = input.keyword?.trim();
     if (keyword) {
       const pattern = { $regex: escapeRegex(keyword), $options: "i" };
+      // 身分證字號是個資:沒有 `show-personal-info` 不比對(免得用搜尋試出字號)
+      const canSeePersonal = grant.has(DEALERS_PERMISSIONS.showPersonalInfo);
       and.push({
         $or: [
           { licenseNo: pattern },
           { name: pattern },
           { storeName: pattern },
-          { nationalId: pattern },
+          ...(canSeePersonal ? [{ nationalId: pattern }] : []),
         ],
       });
     }
     if (input.status) {
       and.push({ status: input.status });
+    }
+    if (input.farmAssociationId) {
+      and.push({
+        farmAssociationId: toObjectId(
+          input.farmAssociationId,
+          "farmAssociationId",
+        ),
+      });
     }
     if (input.selectable === true) {
       and.push({ status: { $ne: "terminated" } });

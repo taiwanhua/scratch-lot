@@ -77,7 +77,7 @@ describe("經銷商管理(專案規格 5.2–5.4)", () => {
   let branchB: Types.ObjectId;
   /** 總部:全部權限(含兩個批購基準日的欄位級權限)。 */
   let hq: string;
-  /** 只有 create / edit,沒有欄位級權限。 */
+  /** 只有 create / edit 與兩項個資權限,沒有批購基準日的欄位級權限。 */
   let editor: string;
   /** 只綁模組(看得到),沒有任何權限。 */
   let viewer: string;
@@ -104,7 +104,14 @@ describe("經銷商管理(專案規格 5.2–5.4)", () => {
     editor = await dealersToken(api, api.connection, {
       orgId: tenantId,
       moduleKeys: ALL_MODULES,
-      permissionKeys: [P.create, P.edit, P.contactsCreate, P.contactsEdit],
+      permissionKeys: [
+        P.create,
+        P.edit,
+        P.showPersonal,
+        P.contactsCreate,
+        P.contactsEdit,
+        P.contactsShowInfo,
+      ],
     });
     viewer = await dealersToken(api, api.connection, {
       orgId: tenantId,
@@ -204,7 +211,7 @@ describe("經銷商管理(專案規格 5.2–5.4)", () => {
       expect(await idsOf({ type: "A", keyword: a.nationalId })).toEqual([a.id]);
       // 大小寫不分(身分證字號的英文字母)
       expect(
-        await idsOf({ type: "A", keyword: a.nationalId.toLowerCase() }),
+        await idsOf({ type: "A", keyword: (a.nationalId ?? "").toLowerCase() }),
       ).toEqual([a.id]);
       expect(await idsOf({ type: "B", keyword: b.nationalId })).toEqual([b.id]);
       expect(await idsOf({ type: "A", keyword: a.licenseNo })).toEqual([a.id]);
@@ -809,7 +816,7 @@ describe("經銷商管理(專案規格 5.2–5.4)", () => {
       creatorOnly = await dealersToken(api, api.connection, {
         orgId: tenantId,
         moduleKeys: ALL_MODULES,
-        permissionKeys: [P.create],
+        permissionKeys: [P.create, P.showPersonal],
       });
       otherTenant = await createOrg(api.connection, { name: "別家彩券行" });
       otherHq = await dealersToken(api, api.connection, {

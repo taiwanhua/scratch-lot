@@ -42,29 +42,34 @@ export class LotteryDealerContactModel {
   @Field(() => [LotteryContactRoleEnum])
   roles!: LotteryContactRoleEnum[];
 
-  @Field(() => String)
-  nationalId!: string;
+  /**
+   * 「聯絡資訊」(個資:身分證字號、生日、電話、手機、email、通訊 / 戶籍地址)。
+   * **沒有 `dealers.contacts.show-contact-info` 時這幾欄都回 null**(api 不放進回傳物件);
+   * 前端依權限集決定顯示,不拿值猜權限。
+   */
+  @Field(() => String, { nullable: true })
+  nationalId?: string | null;
 
   @Field(() => GraphQLISODateTime, { nullable: true })
-  birthday!: Date | null;
+  birthday?: Date | null;
 
   @Field(() => String, { nullable: true })
-  phone!: string | null;
+  phone?: string | null;
 
   @Field(() => String, { nullable: true })
-  mobile!: string | null;
+  mobile?: string | null;
 
   @Field(() => String, { nullable: true })
-  email!: string | null;
+  email?: string | null;
 
   @Field(() => String, { nullable: true })
-  mailingAddress!: string | null;
+  mailingAddress?: string | null;
 
   @Field(() => String, { nullable: true })
-  residentialAddress!: string | null;
+  residentialAddress?: string | null;
 
-  @Field(() => Boolean)
-  residentialSameAsMailing!: boolean;
+  @Field(() => Boolean, { nullable: true })
+  residentialSameAsMailing?: boolean | null;
 
   @Field(() => LotteryContactStatusEnum)
   status!: LotteryContactStatusEnum;
