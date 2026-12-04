@@ -15,6 +15,8 @@ export const REDEMPTION_REASONS = {
   amountExceedsDrawer: "AMOUNT_EXCEEDS_DRAWER",
   /** 這張已兌過獎(未撤銷的);`extensions` 帶 `redeemedAt`、`cashPointName` */
   duplicate: "REDEMPTION_DUPLICATE",
+  /** 這張已登記銀未兌(票號鎖,客戶回饋 2026-12 B7):同一張整個租戶只能兌一次 */
+  unredeemedPrize: "REDEMPTION_UNREDEEMED_PRIZE",
   /** 這一班已送出交班結帳(兌獎要開著的班) */
   shiftClosed: "SHIFT_CLOSED",
   /** 已送兌:要先撤回或退回那張進貨單 */

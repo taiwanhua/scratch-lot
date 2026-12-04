@@ -8,7 +8,7 @@ import type { ModuleSeedDeclaration } from "../base/module-declaration";
 
 /**
  * 帳戶管理(專案規格 3.1、3.2、第 9 章、第 10 章;正本 `docs/modules/project/accounts.md`):
- * 一頁五個分頁(銀行帳戶 | 即時現金帳 | 待結清款項 | 客戶代墊款 | 關帳),分頁由 `view-*` / `close-period`
+ * 一頁六個分頁(銀行帳戶 | 即時現金帳 | 待結清款項 | 客戶代墊款 | 銀未兌 | 關帳),分頁由 `view-*` / `close-period`
  * 權限決定出不出現(不是模組節點);銀行帳戶詳情、客戶代墊款帳戶詳情是隱藏頁。一次宣告整個模組的全部權限
  * (含關帳的 `close-period`,關帳分頁由關帳功能追加),之後同模組的票不改這份宣告。
  * 本模組沒有 `view` 權限(規格 3.2):進不進得去看模組本身。不宣告資料範圍目標。
@@ -109,6 +109,25 @@ export const accountsModule: ModuleSeedDeclaration = {
       name: "沖正客戶代墊款",
       description:
         "客戶代墊款帳戶詳情的 [沖正](交易只從交班結帳與看板進來,帳戶管理只能沖正)",
+    },
+    {
+      key: PERMISSIONS.viewUnredeemedPrizes,
+      moduleKey: ACCOUNTS_KEY,
+      name: "銀未兌分頁",
+      description: "看得到銀未兌分頁與詳情(只能查看)",
+    },
+    {
+      key: PERMISSIONS.recordUnredeemedPrize,
+      moduleKey: ACCOUNTS_KEY,
+      name: "登記銀未兌",
+      description:
+        "[+ 登記銀未兌]、[已領獎](含店面兌獎超過 5,000 提示的 [登記銀未兌])",
+    },
+    {
+      key: PERMISSIONS.reverseUnredeemedPrize,
+      moduleKey: ACCOUNTS_KEY,
+      name: "沖正銀未兌",
+      description: "銀未兌的 [沖正](只限未領獎;扣款的那筆一起反向)",
     },
   ],
 };

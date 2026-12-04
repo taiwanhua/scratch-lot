@@ -485,6 +485,8 @@ test("不乾淨 4:專案路徑的檔案與底座同名或同匯出名稱,第 4 �
       "export const PROJECT_FORM_LIFECYCLES = [];\n",
     "apps/api/src/project/notifications.ts":
       "export const PROJECT_NOTIFICATIONS = {};\n",
+    "apps/api/src/project/upload-purposes.ts":
+      "export const PROJECT_UPLOAD_PURPOSES = [];\n",
   });
   assert.deepEqual(assertOnlySection(result, 4), [
     "- `apps/admin/src/hooks/project/useScanner.ts`:同名 `apps/admin/src/hooks/base/useScanner.ts`",

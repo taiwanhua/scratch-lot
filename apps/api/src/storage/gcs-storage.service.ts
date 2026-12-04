@@ -65,7 +65,7 @@ export function createGcsClient(config: StorageConfig): Storage {
  *
  * **兩顆 bucket**:`GCS_BUCKET_PRIVATE` 放私有檔案(商標、示範附件,讀取現簽短效網址),
  * `GCS_BUCKET_PUBLIC` 放公開檔案(示範封面,回穩定 URL)。要落在哪一顆由 `purpose` 衍生
- * (`UPLOAD_VISIBILITIES`),呼叫端不選 bucket。公開 bucket 未設定時退回私有 bucket 並記一筆警告 —
+ * (上傳用途登記的 `visibility`),呼叫端不選 bucket。公開 bucket 未設定時退回私有 bucket 並記一筆警告 —
  * 缺設定不讓 api 啟動失敗(與 StorageModule 選 adapter 同一原則)。
  *
  * **簽名不用金鑰檔**:`new Storage()` 走 ADC —— 在 Cloud Run 上即執行身分的中繼資料 token,

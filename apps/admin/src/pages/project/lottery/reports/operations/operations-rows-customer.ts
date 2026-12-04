@@ -142,3 +142,59 @@ export const shiftDeclaredSection = (
     footnotes: [t("admin.lotteryReports.operations.footnotes.shiftDeclared")],
   };
 };
+
+/**
+ * 銀未兌(客戶回饋 2026-12 B9):期間內登記 / 沖正 / 已領獎(筆數、給客戶的金額)+ 期末未領獎。
+ * 登記時從銀行扣款的那一筆也在「銀行」區塊的「銀未兌」類型;這裡是銀未兌本身的角度。
+ */
+export const unredeemedPrizeSection = (
+  store: OperationsStore,
+  t: T,
+): SheetSection => {
+  const prizes = store.unredeemedPrizes;
+  return {
+    title: t("admin.lotteryReports.operations.blocks.unredeemedPrizes"),
+    description: t(
+      "admin.lotteryReports.operations.descriptions.unredeemedPrizes",
+    ),
+    columns: [
+      textColumn("item", t("admin.lotteryReports.operations.columns.item"), 22),
+      numberColumn(
+        "count",
+        t("admin.lotteryReports.operations.columns.records"),
+      ),
+      numberColumn(
+        "amount",
+        t("admin.lotteryReports.operations.columns.amount"),
+        14,
+      ),
+    ],
+    rows: [
+      line({
+        item: t("admin.lotteryReports.operations.unredeemedPrizes.registered"),
+        count: prizes.registered.count,
+        amount: prizes.registered.amount,
+      }),
+      line({
+        item: t("admin.lotteryReports.operations.unredeemedPrizes.reversed"),
+        count: prizes.reversed.count,
+        amount: prizes.reversed.amount,
+      }),
+      line({
+        item: t("admin.lotteryReports.operations.unredeemedPrizes.claimed"),
+        count: prizes.claimed.count,
+        amount: prizes.claimed.amount,
+      }),
+      totalLine({
+        item: t(
+          "admin.lotteryReports.operations.unredeemedPrizes.unclaimedAtEnd",
+        ),
+        count: prizes.unclaimedAtEnd.count,
+        amount: prizes.unclaimedAtEnd.amount,
+      }),
+    ],
+    footnotes: [
+      t("admin.lotteryReports.operations.footnotes.unredeemedPrizes"),
+    ],
+  };
+};

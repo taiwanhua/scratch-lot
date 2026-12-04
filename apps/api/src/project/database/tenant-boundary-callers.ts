@@ -91,6 +91,11 @@ export const PROJECT_TENANT_BOUNDARY_CONTEXT_CALLERS: Readonly<
   "project/lottery/accounts/account-names.ts": ["反查"],
   // 看得到帳戶就看得到它的交易(交易可能是別家分店登記的);存入被沖正時連結的存銀行流水自動反向
   "project/lottery/accounts/bank-transactions.service.ts": ["反查", "例外寫入"],
+  // 銀未兌:看得到銀未兌就看得到它選的扣款 / 入帳帳戶名稱(帳戶可能是共用進來的);
+  // 刮刮樂編號對登記分店持有的張(正面編號找遊戲、外店標記;登記的人不一定看得到庫存)
+  "project/lottery/accounts/unredeemed-prizes.service.ts": ["反查"],
+  // 銀行沖正掛銀未兌的交易時同步銀未兌狀態(沖正的人不一定看得到那家分店的銀未兌)
+  "project/lottery/accounts/unredeemed-prize-links.ts": ["反查", "例外寫入"],
   // 看得到單據就看得到它的收付(另一邊可能是別家分店記的)
   "project/lottery/settlement/settlement-ledger.ts": ["反查"],
   // 結清標記:單據完成 / 寫收付時記(系統身分,同一個交易);讀待結清時以讀者的租戶讀寫(兩邊店的單據歸屬其中一家)
@@ -114,6 +119,8 @@ export const PROJECT_TENANT_BOUNDARY_CONTEXT_CALLERS: Readonly<
     "例外寫入",
     "反查",
   ],
+  // 開班彈窗 [打卡] 前讀那家店的規則「打卡需上傳照片」(開班的人不一定看得到排班設定;只讀一個開關)
+  "project/schedule/integration/entry-lookup.ts": ["反查"],
   // 排班 / 畫休寫入的「人」守門文件掛在租戶頂層(兩家店同時排同一人、排班與畫休同時寫入互相衝突)
   "project/schedule/shared/schedule-person-locks.ts": ["例外寫入"],
   // 遊戲是否有叫貨單引用、某家店待購買的叫貨單本數(在途):沒有操作者,問的是整個租戶
@@ -155,6 +162,8 @@ export const PROJECT_TENANT_BOUNDARY_CONTEXT_CALLERS: Readonly<
   "project/lottery/purchase/purchase-query.service.ts": ["反查"],
   // 兌獎:這張在整個租戶有沒有未撤銷的兌獎(別家店兌過也算)
   "project/lottery/redemption/redemption.service.ts": ["反查"],
+  // 票號鎖(B7):同一張整個租戶只能兌一次(兌獎與銀未兌共用;另一家店的紀錄不在可見範圍也要擋下 / 釋放)
+  "project/lottery/redemption/ticket-locks.ts": ["反查", "例外寫入"],
   // 兌獎紀錄:登記人 / 撤銷人 / 班次負責人的名稱、班次、進貨單單號(人可能是別家分店支援的、進貨單是總部建的)
   "project/lottery/redemption/redemption-views.ts": ["反查"],
   // 進貨單勾選兌獎:掛接點以系統身分執行,兌獎紀錄在分店(送出前讀勾選的紀錄;送兌 / 回到店內持有)

@@ -1,4 +1,6 @@
-import { DemoItemOneStatus, UploadPurpose } from "@repo/graphql";
+import { DemoItemOneStatus } from "@repo/graphql";
+
+import { UploadPurpose } from "@/lib/base/upload-purpose";
 
 /**
  * 示範模組1 的**常數**(模組 key、權限 key、i18n namespace、欄位定義、上傳規則)。

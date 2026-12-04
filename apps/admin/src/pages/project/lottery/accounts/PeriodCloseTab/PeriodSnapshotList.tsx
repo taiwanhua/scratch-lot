@@ -123,6 +123,14 @@ export const PeriodSnapshotList = ({
               value={moneyText(account.balance)}
             />
           ))}
+        {/* 銀未兌(客戶回饋 2026-12 B9):月底還沒領獎的筆數與給客戶的金額;舊快照沒有這一項 → 0 */}
+        <Line
+          label={t("unredeemedPrizes")}
+          value={t("unredeemedPrizesValue", {
+            count: snapshot.unredeemedPrizes.count,
+            amount: moneyText(snapshot.unredeemedPrizes.amount),
+          })}
+        />
       </Stack>
     </Box>
   );

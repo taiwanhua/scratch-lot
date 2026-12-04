@@ -164,6 +164,7 @@ export const redemptionWorld = (
               ticketNo: sample.ticketNo,
               ticketLabel: sample.ticketLabel,
               isOwnStore: true,
+              isUnredeemedPrize: false,
               existing:
                 existing === null
                   ? null

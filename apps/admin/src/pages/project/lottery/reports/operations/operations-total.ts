@@ -287,6 +287,17 @@ export const totalStoreOf = (
         0,
       ),
     },
+    // 銀未兌:歸屬一家分店,各店相加
+    unredeemedPrizes: {
+      registered: sumQty(
+        stores.map((store) => store.unredeemedPrizes.registered),
+      ),
+      reversed: sumQty(stores.map((store) => store.unredeemedPrizes.reversed)),
+      claimed: sumQty(stores.map((store) => store.unredeemedPrizes.claimed)),
+      unclaimedAtEnd: sumQty(
+        stores.map((store) => store.unredeemedPrizes.unclaimedAtEnd),
+      ),
+    },
     outstanding: {
       items: mergeBy(
         stores.map((store) => store.outstanding.items),

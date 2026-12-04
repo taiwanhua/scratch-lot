@@ -5,25 +5,19 @@ import {
   InputType,
   Int,
   ObjectType,
-  registerEnumType,
 } from "@nestjs/graphql";
 
-import { UPLOAD_RULES, UploadPurpose, type UploadRule } from "../upload-rules";
-
-registerEnumType(UploadPurpose, {
-  name: "UploadPurpose",
-  description: "上傳用途:決定物件路徑前綴與所需權限(ADR-0010)",
-});
+import { UPLOAD_PURPOSES, type UploadRule } from "../upload-rules";
 
 /**
  * 把「依 purpose 而定」的規則寫成一行欄位說明(檔型與大小上限都依用途)。
- * 規則相同的用途併成一組,說明才不會把同一份白名單抄三遍;文字由 `UPLOAD_RULES` 導出,不另寫死。
+ * 規則相同的用途併成一組,說明才不會把同一份白名單抄三遍;文字由登記導出,不另寫死。
  */
 function describeByPurpose(describe: (rule: UploadRule) => string): string {
-  const groups = new Map<string, UploadPurpose[]>();
-  for (const purpose of Object.values(UploadPurpose)) {
-    const text = describe(UPLOAD_RULES[purpose]);
-    groups.set(text, [...(groups.get(text) ?? []), purpose]);
+  const groups = new Map<string, string[]>();
+  for (const purpose of UPLOAD_PURPOSES.values()) {
+    const text = describe(purpose);
+    groups.set(text, [...(groups.get(text) ?? []), purpose.key]);
   }
   return [...groups]
     .map(([text, purposes]) => `${purposes.join(" / ")} ${text}`)
@@ -32,10 +26,16 @@ function describeByPurpose(describe: (rule: UploadRule) => string): string {
 
 @InputType()
 export class CreateUploadUrlInput {
-  @Field(() => UploadPurpose)
-  purpose!: UploadPurpose;
+  /**
+   * 上傳用途 key(底座 + 專案登記,`storage/upload-rules.ts` 合成):決定 bucket、路徑前綴、
+   * 檔型、大小上限、效期與所需權限;沒登記的回 `UPLOAD_REJECTED`。
+   */
+  @Field(() => String, {
+    description: `上傳用途(ADR-0010;已登記:${[...UPLOAD_PURPOSES.keys()].join(" / ")}):決定 bucket、路徑前綴、檔型、大小上限、效期與所需權限`,
+  })
+  purpose!: string;
 
-  /** 允許的檔型依 purpose 而定(不合回 `UPLOAD_REJECTED`);白名單正本 `UPLOAD_RULES`。 */
+  /** 允許的檔型依 purpose 而定(不合回 `UPLOAD_REJECTED`);白名單正本是用途登記。 */
   @Field(() => String, {
     description: `允許的檔型依 purpose:${describeByPurpose((rule) => Object.keys(rule.extensions).join(" / "))}`,
   })

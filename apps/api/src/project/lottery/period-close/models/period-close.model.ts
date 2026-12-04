@@ -157,6 +157,17 @@ export class LotteryPeriodCustomerAdvanceSnapshotModel {
   balance!: number;
 }
 
+/** 快照:月底還沒領獎的銀未兌(整個租戶;客戶回饋 2026-12 B9)。 */
+@ObjectType("LotteryPeriodUnredeemedPrizesSnapshot")
+export class LotteryPeriodUnredeemedPrizesSnapshotModel {
+  @Field(() => Int)
+  count!: number;
+
+  /** 給客戶金額合計(店付出去、還沒從銀行領回來的錢)。 */
+  @Field(() => Int)
+  amount!: number;
+}
+
 @ObjectType("LotteryPeriodSnapshot")
 export class LotteryPeriodSnapshotModel {
   @Field(() => [LotteryPeriodBankAccountSnapshotModel])
@@ -165,6 +176,10 @@ export class LotteryPeriodSnapshotModel {
   /** 2026-12 以前關帳的月 = 空陣列。 */
   @Field(() => [LotteryPeriodCustomerAdvanceSnapshotModel])
   customerAdvances!: LotteryPeriodCustomerAdvanceSnapshotModel[];
+
+  /** 2026-12 以前關帳的月 = 0 筆、0 元。 */
+  @Field(() => LotteryPeriodUnredeemedPrizesSnapshotModel)
+  unredeemedPrizes!: LotteryPeriodUnredeemedPrizesSnapshotModel;
 
   @Field(() => [LotteryPeriodStoreSnapshotModel])
   stores!: LotteryPeriodStoreSnapshotModel[];

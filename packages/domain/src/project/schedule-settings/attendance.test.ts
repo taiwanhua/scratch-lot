@@ -120,7 +120,22 @@ describe("makeupPunchValuesOf:表單存值 → 補打卡申請的欄位", () => 
       punchType: "out",
       reasonKey: "forgot-punch",
       note: null,
+      photoPath: null,
     });
+  });
+
+  it("照片取上傳欄存值的 path(r5 起)", () => {
+    expect(
+      makeupPunchValuesOf({
+        photo: {
+          path: "form/x.jpg",
+          name: "x.jpg",
+          size: 1,
+          contentType: "image/jpeg",
+        },
+      }).photoPath,
+    ).toBe("form/x.jpg");
+    expect(makeupPunchValuesOf({ photo: "form/x.jpg" }).photoPath).toBeNull();
   });
 
   it("格式不對的欄位是 null;沒選對應排班是 undefined", () => {

@@ -17,6 +17,7 @@ import { CashLedgerTab } from "../CashLedgerTab/CashLedgerTab";
 import { CustomerAdvancesTab } from "../CustomerAdvancesTab/CustomerAdvancesTab";
 import { OutstandingTab } from "../OutstandingTab/OutstandingTab";
 import { PeriodCloseTab } from "../PeriodCloseTab/PeriodCloseTab";
+import { UnredeemedPrizesTab } from "../UnredeemedPrizesTab/UnredeemedPrizesTab";
 import { ACCOUNTS_PERMISSIONS, ACCOUNTS_TABS } from "../accounts-config";
 import { useAccountsAccess } from "../useAccountsAccess";
 
@@ -25,9 +26,10 @@ const tabSchema = z.string().default("");
 
 /**
  * 帳戶管理(`accounts`,規格 3.1 / 10;Figma AC-01 93:17、AC-04 93:834、AC-05 93:1143、AC-06 93:1417):
- * 分頁 銀行帳戶 | 即時現金帳 | 待結清款項 | 客戶代墊款 | 關帳(前四個各要一條 `view-*` 權限,關帳要 `close-period`;
- * 客戶代墊款 Figma AC-08)。右上 [+ 新增帳戶] 只在銀行帳戶分頁、且有 `create-bank-account` 時出現;
- * [+ 新增客戶帳戶] 只在客戶代墊款分頁、且有 `edit-customer-advance-account` 時出現。
+ * 分頁 銀行帳戶 | 即時現金帳 | 待結清款項 | 客戶代墊款 | 銀未兌 | 關帳(前五個各要一條 `view-*` 權限,關帳要 `close-period`;
+ * 客戶代墊款 Figma AC-08、銀未兌 AC-10)。右上 [+ 新增帳戶] 只在銀行帳戶分頁、且有 `create-bank-account` 時出現;
+ * [+ 新增客戶帳戶] 只在客戶代墊款分頁、且有 `edit-customer-advance-account` 時出現;
+ * [+ 登記銀未兌] 只在銀未兌分頁、且有 `record-unredeemed-prize` 時出現。
  */
 export const AccountsPage = () => {
   const t = useTranslations("admin.lotteryAccounts");
@@ -75,6 +77,19 @@ export const AccountsPage = () => {
       ),
     },
     {
+      value: ACCOUNTS_TABS.unredeemedPrizes,
+      label: t("tabs.unredeemedPrizes"),
+      permission: ACCOUNTS_PERMISSIONS.viewUnredeemedPrizes,
+      content: (
+        <UnredeemedPrizesTab
+          isCreating={isCreating}
+          onCloseCreate={() => {
+            setCreating(false);
+          }}
+        />
+      ),
+    },
+    {
       value: ACCOUNTS_TABS.close,
       label: t("tabs.close"),
       permission: ACCOUNTS_PERMISSIONS.closePeriod,
@@ -86,6 +101,7 @@ export const AccountsPage = () => {
     [ACCOUNTS_TABS.cash]: access.canViewCash,
     [ACCOUNTS_TABS.outstanding]: access.canViewOutstanding,
     [ACCOUNTS_TABS.customerAdvances]: access.canViewCustomerAdvances,
+    [ACCOUNTS_TABS.unredeemedPrizes]: access.canViewUnredeemedPrizes,
     [ACCOUNTS_TABS.close]: access.canClosePeriod,
   };
   const visible = items.filter((item) => canSee[item.value] ?? false);
@@ -100,7 +116,12 @@ export const AccountsPage = () => {
     access.canEditCustomerAdvance
       ? t("customerAdvances.new")
       : null;
-  const actionLabel = createLabel ?? customerLabel;
+  const prizeLabel =
+    currentTab === ACCOUNTS_TABS.unredeemedPrizes &&
+    access.canRecordUnredeemedPrize
+      ? t("unredeemedPrizes.new")
+      : null;
+  const actionLabel = createLabel ?? customerLabel ?? prizeLabel;
   const action =
     actionLabel === null ? null : (
       <Button

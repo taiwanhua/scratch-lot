@@ -43,6 +43,7 @@ import { SCHEDULE_DEMANDS_COLLECTION } from "../../database/schedule/schedule-de
 import { ScheduleEntryLock } from "../../database/schedule/schedule-entry-lock.schema";
 import { SCHEDULE_ENTRIES_COLLECTION } from "../../database/schedule/schedule-entry.schema";
 import { SCHEDULE_PERIODS_COLLECTION } from "../../database/schedule/schedule-period.schema";
+import { SCHEDULE_SETTINGS_COLLECTION } from "../../database/schedule/schedule-setting.schema";
 import { SCHEDULE_TASK_ASSIGNMENTS_COLLECTION } from "../../database/schedule/schedule-task-assignment.schema";
 import { positionAnnotationsOf } from "../../schedule/integration/position-annotations";
 import { ScheduleRosterWritesService } from "../../schedule/roster/schedule-roster-writes.service";
@@ -124,8 +125,8 @@ const OPEN = /* GraphQL */ `
 `;
 
 const PUNCH = /* GraphQL */ `
-  mutation Punch($entryId: ID!) {
-    punchLotteryShiftStart(entryId: $entryId) {
+  mutation Punch($entryId: ID!, $photoPath: String) {
+    punchLotteryShiftStart(entryId: $entryId, photoPath: $photoPath) {
       entryId
       at
     }
@@ -930,6 +931,44 @@ describe("店面(一):看板、收銀班次、投庫 / 出庫(GraphQL 端點 + �
       closed: false,
       canReassign: true,
     });
+  });
+
+  it("開班視窗 [打卡]:這家店規則「打卡需上傳照片」開著 → 沒照片擋、帶打卡照片過(客戶回饋 2026-12 W3)", async () => {
+    now("2026-11-05", "08:20");
+    const settings = connection.collection(SCHEDULE_SETTINGS_COLLECTION);
+    await settings.insertOne({
+      orgId: xinyi,
+      tenantId: tenant,
+      key: "punchPhotoRequired",
+      enabled: true,
+      value: {},
+      level: null,
+      order: 16,
+      moduleKey: "schedule.settings",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      createdBy: null,
+      updatedBy: null,
+      deletedAt: null,
+    });
+    try {
+      const blocked = await gql(wang, PUNCH, {
+        entryId: String(wangMorning),
+      });
+      expect(blocked.errors?.[0]?.extensions).toMatchObject({
+        code: "VALIDATION_FAILED",
+        reason: "PUNCH_PHOTO_REQUIRED",
+      });
+      const punched = await ok<{
+        punchLotteryShiftStart: { entryId: string };
+      }>(wang, PUNCH, {
+        entryId: String(wangMorning),
+        photoPath: "punch-photos/0f8fad5b-d9cb-469f-a165-70867728950e.jpg",
+      });
+      expect(punched.punchLotteryShiftStart.entryId).toBe(String(wangMorning));
+    } finally {
+      await settings.deleteMany({ key: "punchPhotoRequired" });
+    }
   });
 
   it("被班次綁定的排班在排班作業刪除 → 被擋(經登記接縫);崗位旁顯示收銀點名稱", async () => {

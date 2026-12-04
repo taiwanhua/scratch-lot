@@ -36,7 +36,13 @@ export interface ScheduleAttendanceWorldOptions {
   canCreate?: boolean;
   /** 我送出、審核中的補打卡申請對應的排班 */
   pendingEntryIds?: string[];
+  /** 規則「打卡需上傳照片」開著的分店(補打卡的「照片」必填) */
+  photoRequiredOrgIds?: string[];
 }
+
+/** 打卡照片的假讀取網址(`scheduleAttendancePunchPhotoUrl`)。 */
+export const punchPhotoUrlOf = (punchId: string) =>
+  `https://storage.test/punch-photos/${punchId}.jpg`;
 
 const SELF = "u-wang";
 
@@ -70,6 +76,7 @@ export const scheduleAttendanceWorld = (
     byStore: [] as ScheduleAttendanceByStoreQueryVariables["input"][],
     exports: [] as ScheduleAttendanceExportQueryVariables["input"][],
     makeupOptions: [] as MakeupPunchEntryOptionsQueryVariables["input"][],
+    photoUrls: [] as string[],
   };
   const isOwn = (userId: string) => abilities.canViewAll || userId === SELF;
   const stillUnmatched = (punch: ScheduleAttendancePunchFieldsFragment) =>
@@ -239,6 +246,23 @@ export const scheduleAttendanceWorld = (
               shortName: "晚",
             },
           ],
+        },
+      });
+    }),
+    api.query("ScheduleAttendancePunchPhotoUrl", ({ variables }) => {
+      const { punchId } = variables as { punchId: string };
+      inputs.photoUrls.push(punchId);
+      return HttpResponse.json({
+        data: { scheduleAttendancePunchPhotoUrl: punchPhotoUrlOf(punchId) },
+      });
+    }),
+    api.query("MakeupPunchPhotoRequired", ({ variables }) => {
+      const { orgId } = variables as { orgId: string };
+      return HttpResponse.json({
+        data: {
+          makeupPunchPhotoRequired: (
+            options.photoRequiredOrgIds ?? []
+          ).includes(orgId),
         },
       });
     }),

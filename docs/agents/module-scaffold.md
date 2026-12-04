@@ -145,9 +145,9 @@ CLAUDE.md 規定:動到環境變數同步環境變數登記(專案變數在 `doc
 
 ### 上傳(選配,ADR-0010)
 
-`apps/api/src/storage/upload-rules.ts` 是正本:加一個 `UploadPurpose`,並在 `UPLOAD_VISIBILITIES`(公開 / 私有 bucket)、`UPLOAD_PATH_PREFIXES`、`UPLOAD_RULES`(允許的 content type → 副檔名、大小上限)各補一行。可見性是**用途的衍生屬性**,不另給參數。寫入「由前端回傳路徑」的欄位前一律先過 `isOwnedUploadPath`,不然呼叫端可以把任意 bucket 物件塞進 DB。公開 bucket 回**穩定 URL**(可直接放 `<img src>`),私有 bucket 只回路徑與檔名、下載時另外現簽(讀取網址的 query 名帶模組前綴,如 `demoItemOneAttachmentUrl`,GQL-02)。**要顯示原始檔名 / 大小就在寫入 input 一起收**(前端 `useDemoUpload` 已回 `{ path, name, size, contentType }`,即 `File.name` / `size` / `type`),存成與路徑同生同滅的平行欄位 —— 物件路徑是 `<uuid>.<副檔名>`,本身不帶原始檔名(先例示範模組1 的 `attachment`)。
+登記一筆上傳用途:底座模組加在 `apps/api/src/storage/upload-purpose-registry.ts` 的 `BASE_UPLOAD_PURPOSES`,專案模組加在 `apps/api/src/project/upload-purposes.ts`;只有 `key` 必填,bucket(`visibility`)、前綴、檔型、大小上限、誰能上傳、上傳 / 讀取網址效期沒設就用底座預設(見 [storage-and-mail](../concepts/storage-and-mail.md#用途表))。可見性是**用途的衍生屬性**,不另給參數。寫入「由前端回傳路徑」的欄位前一律先過 `isOwnedUploadPath`,不然呼叫端可以把任意 bucket 物件塞進 DB。公開 bucket 回**穩定 URL**(可直接放 `<img src>`),私有 bucket 只回路徑與檔名、下載時另外現簽(讀取網址的 query 名帶模組前綴,如 `demoItemOneAttachmentUrl`,GQL-02)。**要顯示原始檔名 / 大小就在寫入 input 一起收**(前端 `useDemoUpload` 已回 `{ path, name, size, contentType }`,即 `File.name` / `size` / `type`),存成與路徑同生同滅的平行欄位 —— 物件路徑是 `<uuid>.<副檔名>`,本身不帶原始檔名(先例示範模組1 的 `attachment`)。
 
-正本:`apps/api/src/storage/upload-rules.ts`、`apps/api/src/storage/storage.service.ts`(`isOwnedUploadPath`)
+正本:`apps/api/src/storage/upload-purpose-registry.ts`、`apps/api/src/storage/upload-rules.ts`(合成、`isOwnedUploadPath`)、`apps/api/src/storage/storage.service.ts`
 
 ## 步驟 4:documents + codegen
 
@@ -241,7 +241,7 @@ pnpm --filter @repo/graphql generate
 | **欄位級權限**         | `internalNote` + `show-` / `edit-internal-note` 兩筆權限 | 無        | 要做就是上面「欄位級權限欄的四件事」全做(投影 / 寫入守門 / 歷程 redact / keyword 不比對);前端以 `isVisible` 與 `mode` 表達 |
 | **頁面自有權限(slot)** | 新增頁 `show-tips`、編輯頁 `show-history`                | 無        | 權限綁在那一頁的模組上;前端用設定物件的 `form.slots`(回 `null` 即不顯示)                                                   |
 | **變更歷程**           | `demoItemOneHistory(id)` 讀 `audit_logs`                 | 無        | 歷程查詢要先驗這筆看不看得到;受權限欄在歷程裡一律 `[redacted]`                                                             |
-| **雙路檔案儲存**       | 封面(公開 bucket)+ 附件(私有 bucket)                     | 無        | `upload-rules.ts` 加 purpose;前端用設定物件的 `form.uploads`(空陣列 = 沒有上傳欄)                                          |
+| **雙路檔案儲存**       | 封面(公開 bucket)+ 附件(私有 bucket)                     | 無        | 登記上傳用途;前端用設定物件的 `form.uploads`(空陣列 = 沒有上傳欄)                                                          |
 | **模組自有篩選器**     | 分類 `Autocomplete`(選項來自欄位管理)                    | 無        | 設定物件的 `list.Filters`;不給就只有搜尋框                                                                                 |
 | **外部選項來源**       | 分類選項來自欄位管理「示範分類」                         | 無        | 選項端點掛在**別的模組的權限**底下(`system.field-manager.view`)—— 沒有它的人:列表無該篩選、表單該欄唯讀並說明原因          |
 | **三層模組樹**         | `demo > demo.sub > sample-one`                           | 兩層      | 純粹是樹的深度;`route` 各寫自己那一段,完整路徑由 api 累加                                                                  |

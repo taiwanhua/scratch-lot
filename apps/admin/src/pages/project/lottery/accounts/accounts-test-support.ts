@@ -11,6 +11,7 @@ import { customerAdvanceWorld } from "@/test/msw/project/lottery/customer-advanc
 import { lotterySettingsModules } from "@/test/msw/project/lottery/lottery-settings-fixtures";
 import { masterDataOrgs } from "@/test/msw/project/lottery/master-data-fixtures";
 import { masterDataSharedLookupHandlers } from "@/test/msw/project/lottery/master-data-handlers";
+import { unredeemedPrizeWorld } from "@/test/msw/project/lottery/unredeemed-prize-handlers";
 import { server } from "@/test/msw/server";
 import { renderApp } from "@/test/render";
 
@@ -34,9 +35,11 @@ export const renderAccounts = ({
 } = {}) => {
   const fake = accountsWorld({ permissions, ...world });
   const customers = customerAdvanceWorld({ permissions });
+  const prizes = unredeemedPrizeWorld({ permissions });
   server.use(
     ...fake.handlers,
     ...customers.handlers,
+    ...prizes.handlers,
     ...masterDataSharedLookupHandlers(),
     ...authWorld({
       hasRefreshCookie: true,
@@ -48,5 +51,5 @@ export const renderAccounts = ({
       ],
     }).handlers,
   );
-  return { ...renderApp({ path }), fake, customers };
+  return { ...renderApp({ path }), fake, customers, prizes };
 };

@@ -4,7 +4,7 @@
  */
 export const ACCOUNTS_KEY = "accounts";
 
-/** 模組樹:一頁(分頁 銀行帳戶 | 即時現金帳 | 待結清款項 | 客戶代墊款 | 關帳)+ 銀行帳戶詳情、客戶代墊款帳戶詳情兩個隱藏頁。 */
+/** 模組樹:一頁(分頁 銀行帳戶 | 即時現金帳 | 待結清款項 | 客戶代墊款 | 銀未兌 | 關帳)+ 銀行帳戶詳情、客戶代墊款帳戶詳情兩個隱藏頁。 */
 export const ACCOUNTS_MODULE_KEYS = {
   list: ACCOUNTS_KEY,
   bankAccountViewPage: `${ACCOUNTS_KEY}.view-page`,
@@ -28,6 +28,12 @@ export const ACCOUNTS_PERMISSIONS = {
   editCustomerAdvanceAccount: `${ACCOUNTS_KEY}.edit-customer-advance-account`,
   /** 客戶代墊款交易的 [沖正](帳戶管理只能沖正,C2) */
   reverseCustomerAdvance: `${ACCOUNTS_KEY}.reverse-customer-advance`,
+  /** 銀未兌分頁與詳情(只看) */
+  viewUnredeemedPrizes: `${ACCOUNTS_KEY}.view-unredeemed-prizes`,
+  /** [+ 登記銀未兌]、[已領獎](含店面兌獎超過 5,000 提示的 [登記銀未兌]) */
+  recordUnredeemedPrize: `${ACCOUNTS_KEY}.record-unredeemed-prize`,
+  /** 銀未兌的 [沖正](只限未領獎;扣款的那筆一起反向) */
+  reverseUnredeemedPrize: `${ACCOUNTS_KEY}.reverse-unredeemed-prize`,
 } as const;
 
 /** 頁內分頁的值(`?tab=`);關帳分頁由關帳功能追加。 */
@@ -36,5 +42,6 @@ export const ACCOUNTS_TABS = {
   cash: "cash",
   outstanding: "outstanding",
   customerAdvances: "customer-advances",
+  unredeemedPrizes: "unredeemed-prizes",
   close: "close",
 } as const;

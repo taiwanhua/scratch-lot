@@ -13,6 +13,7 @@ import { LotteryCustomerAdvanceAccount } from "./lottery-customer-advance-accoun
 import { LotteryCustomerAdvanceTransaction } from "./lottery-customer-advance-transaction.schema";
 import { LotteryPeriodClose } from "./lottery-period-close.schema";
 import { LotterySettlementMark } from "./lottery-settlement-mark.schema";
+import { LotteryUnredeemedPrize } from "./lottery-unredeemed-prize.schema";
 
 export type LotteryBankAccountDocument = HydratedDocument<LotteryBankAccount>;
 export type LotteryBankTransactionDocument =
@@ -25,6 +26,8 @@ export type LotteryCustomerAdvanceTransactionDocument =
 export type LotteryPeriodCloseDocument = HydratedDocument<LotteryPeriodClose>;
 export type LotterySettlementMarkDocument =
   HydratedDocument<LotterySettlementMark>;
+export type LotteryUnredeemedPrizeDocument =
+  HydratedDocument<LotteryUnredeemedPrize>;
 
 /** 只新增的帳本被要求修改 / 刪除(程式錯誤:記錯一律沖正)。 */
 export class AppendOnlyLedgerError extends Error {
@@ -274,6 +277,38 @@ export class LotteryCustomerAdvanceTransactionsRepository extends BaseRepository
   }
 
   override bulkUpdateByIds(): never {
+    throw new AppendOnlyLedgerError(this.collectionName);
+  }
+}
+
+/**
+ * lottery_unredeemed_prizes(銀未兌,客戶回饋 2026-12 B5–B9)。不刪除:記錯用沖正(狀態「已沖正」);
+ * 狀態改變只經 `UnredeemedPrizesService` / `UnredeemedPrizeLinks` 的條件更新。
+ */
+@Injectable()
+export class LotteryUnredeemedPrizesRepository extends BaseRepository<
+  LotteryUnredeemedPrize,
+  LotteryUnredeemedPrizeDocument
+> {
+  constructor(
+    @InjectModel(LotteryUnredeemedPrize.name)
+    model: RepositoryModel<
+      LotteryUnredeemedPrize,
+      LotteryUnredeemedPrizeDocument
+    >,
+  ) {
+    super(model);
+  }
+
+  override softDeleteById(): never {
+    throw new AppendOnlyLedgerError(this.collectionName);
+  }
+
+  override hardDeleteById(): never {
+    throw new AppendOnlyLedgerError(this.collectionName);
+  }
+
+  override softDeleteMany(): never {
     throw new AppendOnlyLedgerError(this.collectionName);
   }
 }

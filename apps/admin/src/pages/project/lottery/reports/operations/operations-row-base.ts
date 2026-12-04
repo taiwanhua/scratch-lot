@@ -107,6 +107,8 @@ export const BANK_TYPE_KEYS: Readonly<Record<string, string>> = {
   wholesale_expense:
     "admin.lotteryReports.operations.bankTypes.wholesale_expense",
   license_rent: "admin.lotteryReports.operations.bankTypes.license_rent",
+  unredeemed_prize:
+    "admin.lotteryReports.operations.bankTypes.unredeemed_prize",
   adjustment: "admin.lotteryReports.operations.bankTypes.adjustment",
   other: "admin.lotteryReports.operations.bankTypes.other",
 };
