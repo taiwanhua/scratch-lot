@@ -779,23 +779,23 @@ describe("我的班表與打卡(GraphQL 端點 + 真 MongoDB)", () => {
     });
   });
 
+  async function requirePhoto(orgId: Types.ObjectId): Promise<void> {
+    await connection.collection(SCHEDULE_SETTINGS_COLLECTION).insertOne({
+      orgId,
+      tenantId: tenant,
+      key: "punchPhotoRequired",
+      enabled: true,
+      value: {},
+      level: null,
+      order: 16,
+      moduleKey: "schedule.settings",
+      ...base(),
+    });
+  }
+
   describe("打卡照片(規則「打卡需上傳照片」;客戶回饋 2026-12 第 7 節)", () => {
     const PHOTO = "punch-photos/0f8fad5b-d9cb-469f-a165-70867728950e.jpg";
     const FORM_FILE = "form/0f8fad5b-d9cb-469f-a165-70867728950e.jpg";
-
-    async function requirePhoto(orgId: Types.ObjectId): Promise<void> {
-      await connection.collection(SCHEDULE_SETTINGS_COLLECTION).insertOne({
-        orgId,
-        tenantId: tenant,
-        key: "punchPhotoRequired",
-        enabled: true,
-        value: {},
-        level: null,
-        order: 16,
-        moduleKey: "schedule.settings",
-        ...base(),
-      });
-    }
 
     afterEach(async () => {
       await connection
@@ -851,9 +851,8 @@ describe("我的班表與打卡(GraphQL 端點 + 真 MongoDB)", () => {
     it("沒有排班:當前組織規則開著 → 要照片", async () => {
       await requirePhoto(xinyi);
       now("2026-11-22", "09:00");
-      expect((await mySchedule(wang)).punchPhotoOrgIds).toEqual([
-        String(xinyi),
-      ]);
+      const page = await mySchedule(wang);
+      expect(page.punchPhotoOrgIds).toEqual([String(xinyi)]);
       expect(errorOf(await punch("in", null))?.reason).toBe(
         "PUNCH_PHOTO_REQUIRED",
       );

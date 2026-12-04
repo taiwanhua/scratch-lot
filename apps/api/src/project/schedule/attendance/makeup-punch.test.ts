@@ -636,6 +636,32 @@ describe("補打卡申請(規格 14.8)", () => {
     expect(await punches().countDocuments({ makeupRequestId: id })).toBe(1);
   });
 
+  const settings = () =>
+    api.connection.collection(SCHEDULE_SETTINGS_COLLECTION);
+
+  async function photoUrl(who: Person, punchId: string) {
+    return call<{ scheduleAttendancePunchPhotoUrl: string | null }>(
+      api,
+      who.token,
+      PHOTO_URL,
+      { punchId },
+    );
+  }
+
+  async function requirePhoto(): Promise<void> {
+    await settings().insertOne({
+      orgId: zhongshan,
+      tenantId: tenant,
+      key: "punchPhotoRequired",
+      enabled: true,
+      value: {},
+      level: null,
+      order: 16,
+      moduleKey: "schedule.settings",
+      ...base(),
+    });
+  }
+
   describe("打卡照片(客戶回饋 2026-12 第 7 節、M-7、W2)", () => {
     const FORM_PHOTO = {
       path: "form/6a1f2c3d-4b5e-4f60-8a71-92b3c4d5e6f7.jpg",
@@ -643,49 +669,27 @@ describe("補打卡申請(規格 14.8)", () => {
       size: 120_000,
       contentType: "image/jpeg",
     };
-    const settings = () =>
-      api.connection.collection(SCHEDULE_SETTINGS_COLLECTION);
-
-    async function photoUrl(who: Person, punchId: string) {
-      return call<{ scheduleAttendancePunchPhotoUrl: string | null }>(
-        api,
-        who.token,
-        PHOTO_URL,
-        { punchId },
-      );
-    }
-
-    async function requirePhoto(): Promise<void> {
-      await settings().insertOne({
-        orgId: zhongshan,
-        tenantId: tenant,
-        key: "punchPhotoRequired",
-        enabled: true,
-        value: {},
-        level: null,
-        order: 16,
-        moduleKey: "schedule.settings",
-        ...base(),
-      });
-    }
 
     afterEach(async () => {
       await settings().deleteMany({ key: "punchPhotoRequired" });
     });
 
     it("新增頁的「照片」必填與否:跟著那家店的規則", async () => {
-      const required = async () =>
-        (
-          await ok<{ makeupPunchPhotoRequired: boolean }>(
-            api,
-            wang.token,
-            PHOTO_REQUIRED,
-            { orgId: String(zhongshan) },
-          )
-        ).makeupPunchPhotoRequired;
-      expect(await required()).toBe(false);
+      const before = await ok<{ makeupPunchPhotoRequired: boolean }>(
+        api,
+        wang.token,
+        PHOTO_REQUIRED,
+        { orgId: String(zhongshan) },
+      );
+      expect(before.makeupPunchPhotoRequired).toBe(false);
       await requirePhoto();
-      expect(await required()).toBe(true);
+      const after = await ok<{ makeupPunchPhotoRequired: boolean }>(
+        api,
+        wang.token,
+        PHOTO_REQUIRED,
+        { orgId: String(zhongshan) },
+      );
+      expect(after.makeupPunchPhotoRequired).toBe(true);
     });
 
     it("店的規則關著:照片選填,沒附照樣送出", async () => {

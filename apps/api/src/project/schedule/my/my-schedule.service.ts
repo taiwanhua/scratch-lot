@@ -85,7 +85,7 @@ export function punchModelOf(record: PunchRecord): MySchedulePunchModel {
     entryId: record.entryId === null ? null : String(record.entryId),
     orgId: String(record.orgId),
     duplicate: record.duplicate,
-    hasPhoto: record.photoPath !== null && record.photoPath !== undefined,
+    hasPhoto: Boolean(record.photoPath),
   };
 }
 
