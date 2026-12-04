@@ -58,7 +58,8 @@
 - 店長看得到使用組織包含自己分店的帳戶;**共用帳戶的餘額與交易清單包含其他使用這個帳戶的分店的交易**(餘額 = 期初 + 全部交易;交易清單每列有歸屬分店)。
 
 - 既有租戶由 migration `20261204120000_data_customer-advance-role-grants.js` 補上客戶代墊款的模組與權限(總部管理 = 詳情頁模組 + `*`;店長 = 詳情頁模組 + 三條;店員 = 店面的 `store.customer-cash`),只補綁了帳戶管理 / 店面的角色。
-- 既有租戶由 migration `20261204140000_data_unredeemed-prize-role-grants.js` 補上銀未兌的三條權限給綁了帳戶管理的「店長」(B8;總部管理已由 `accounts.*` 涵蓋,租戶管理員副本不動)。
+- 既有租戶由 migration `20261204140000_data_unredeemed-prize-role-grants.js` 補上銀未兌的三條權限給綁了帳戶管理的「店長」(B8;總部管理與租戶管理員副本已由 `accounts.*` 涵蓋)。
+- 租戶管理員副本由 migration `20261205120000_data_tenant-admin-new-modules.js` 補上客戶代墊款帳戶詳情模組 + `accounts.customer-advance-page.*`(只補綁了帳戶管理的副本;專案 ADR-0001)。
 
 正本:`packages/domain/src/project/lottery-accounts/keys.ts`
 

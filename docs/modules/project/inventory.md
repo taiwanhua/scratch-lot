@@ -38,7 +38,7 @@
 | `inventory.edit-allocations` | `inventory`   | 預計要給本數點格子修改(庫存管理、遊戲詳情、乙類詳情三處;`canEdit`)+ `setLotteryAllocation`;沒有時唯讀                                                                                               |
 | `inventory.opening`          | `inventory`   | 期初建檔頁(建檔、作廢)、本的詳情 [期初更正]、店面 / 盤點 / 重刷遇到期初已售時的 [期初更正] + `lotteryOpeningScan`、`createLotteryOpeningBook`、`voidLotteryOpeningBook`、`fixLotteryOpeningTickets` |
 
-開通時建立的角色(規格 3.3,`apps/db-migrator/seeds/project/onboarding/role-grants/inventory.ts`):總部管理全部;店長 `mark-skipped`、`recover`、`scrap`、`show-cost`、`opening`(不含 `edit-allocations`);店員不給。
+開通時建立的角色(規格 3.3,`apps/db-migrator/seeds/project/onboarding/role-grants/inventory.ts`):總部管理全部;店長 `mark-skipped`、`recover`、`scrap`、`show-cost`、`opening`(不含 `edit-allocations`);店員不給。期初建檔頁 `inventory.opening-page` 是 2026-11-24 才加的節點:既有租戶的租戶管理員副本由 migration `20261205120000_data_tenant-admin-new-modules.js` 補(已綁 `inventory` 才補,節點 + `inventory.opening-page.*`;專案 ADR-0001);開通時建立的角色由 migration `20261205130000_data_opening-page-role-grants.js` 照開通配方補(已綁 `inventory` 才補):總部管理 = 節點 + `inventory.opening-page.*`、店長 = 節點 + `inventory.opening`;店員不給。
 
 ## 頁面規則
 
