@@ -125,7 +125,9 @@ pnpm --filter @repo/db-migrator onboard --api-url=<該環境的 api 網址> --te
 
 **已開通的租戶補上新功能**(例:批售單):開通腳本對已有權限的角色不覆蓋,重跑**不會**補權限;seed 新增的模組只進租戶管理員模板,既有租戶的副本也不會自動拿到(ADR-0009)。所以:
 
-- 權限由 migration 補:`migrations/project/20261126120000_data_wholesale-role-grants.js` 對每個租戶的「總部管理」(批售單、批售客戶全部)、「店長」(批售單全部、批售客戶只看)補上批售單與批售客戶。只補已有同一塊功能的角色(批售單看有沒有綁 `purchasing.transfer`、批售客戶看有沒有綁 `dealers.contacts`),角色以名稱完全相同找;租戶管理員副本不由 migration 補,由根組織逐一開放(ADR-0009);租戶改過名的角色由租戶管理員自己在角色管理加。
+- 權限由 migration 補:`migrations/project/20261126120000_data_wholesale-role-grants.js` 對每個租戶的「總部管理」(批售單、批售客戶全部)、「店長」(批售單全部、批售客戶只看)補上批售單與批售客戶。只補已有同一塊功能的角色(批售單看有沒有綁 `purchasing.transfer`、批售客戶看有沒有綁 `dealers.contacts`),角色以名稱完全相同找;租戶改過名的角色由租戶管理員自己在角色管理加。之後的農會、客戶代墊款、銀未兌也各有一支同樣寫法的 migration(`20261203120000_data_farm-association-role-grants.js`、`20261204120000_data_customer-advance-role-grants.js`、`20261204140000_data_unredeemed-prize-role-grants.js`);期初建檔頁(2026-11-24 加入時沒補)由 `20261205130000_data_opening-page-role-grants.js` 補(有綁 `inventory` 的總部管理 = 節點 + `inventory.opening-page.*`、店長 = 節點 + `inventory.opening`)。
+- 租戶管理員副本也由 migration 補(專案 [ADR-0001](../../adr/project/0001-tenant-admin-copy-new-modules.md);副本是租戶下放權限的上限,不補則租戶管理員看不到也分不出去新頁):`migrations/project/20261205120000_data_tenant-admin-new-modules.js` 對每個租戶的副本(`settings.templateKey = "tenant-admin"`,不看名稱)補上新模組 + 各自的 `*`,只補已綁上層模組的:綁了 `purchasing.transfer` 補批售單四個節點、綁了 `dealers.contacts` 補批售客戶四個、綁了 `dealers` 補農會四個、綁了 `accounts` 補客戶代墊款帳戶詳情、綁了 `inventory` 補期初建檔頁。上面四支開頭寫的「不動租戶管理員副本」是當時的做法(已發布的 migration 不改寫),以這支為準。只加權限的功能(銀未兌)不用補副本(`accounts.*` 已含);頂層的新模組(例:刮刮樂設定)沒有上層可判斷,由根組織在角色管理授予。
+- **之後新增模組**:同一次改動寫兩支(或一支)migration —— 補開通角色(照上面的配方)、補租戶管理員副本(照 ADR-0001,有綁上層才補)。
 - 受管表單 批售單要由平台管理員分派給租戶(同「前提」),分派後重跑 `onboard`,「流程」一步會建立並綁定批售單流程(其他已有的沿用)。
 
 ## 表單代號與流程
