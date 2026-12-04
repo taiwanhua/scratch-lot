@@ -116,6 +116,16 @@ export class ScheduleAttendanceResolver {
     }));
   }
 
+  /** 補打卡新增 / 編輯頁:這家店的規則「打卡需上傳照片」開著 → 「照片」必填(送出時再擋一次)。 */
+  @RequirePermission("schedule.attendance.create")
+  @Query(() => Boolean)
+  makeupPunchPhotoRequired(
+    @Args("orgId", { type: () => ID }) orgId: string,
+    @CurrentOperator() operator: OperatorContext,
+  ): Promise<boolean> {
+    return this.makeup.photoRequired(operator, orgId);
+  }
+
   /** 我送出、還在審核中的補打卡申請對應的排班(我的班表的「補卡審核中」)。 */
   @RequirePermission("schedule.my.view")
   @Query(() => [ID])

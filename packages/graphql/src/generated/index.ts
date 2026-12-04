@@ -7508,6 +7508,7 @@ export type Query = {
   lotteryWholesales: LotteryWholesalesPayload;
   makeupPunchEntryExists: Scalars['Boolean']['output'];
   makeupPunchEntryOptions: Array<ScheduleAttendanceEntryOption>;
+  makeupPunchPhotoRequired: Scalars['Boolean']['output'];
   me: Me;
   moduleForms: Array<FormSummary>;
   moduleListColumns: ModuleListColumnsPayload;
@@ -8221,6 +8222,11 @@ export type QueryMakeupPunchEntryExistsArgs = {
 
 export type QueryMakeupPunchEntryOptionsArgs = {
   input: MakeupPunchEntryOptionsInput;
+};
+
+
+export type QueryMakeupPunchPhotoRequiredArgs = {
+  orgId: Scalars['ID']['input'];
 };
 
 
@@ -13712,6 +13718,13 @@ export type MakeupPunchEntryOptionsQueryVariables = Exact<{
 
 
 export type MakeupPunchEntryOptionsQuery = { __typename?: 'Query', makeupPunchEntryOptions: Array<{ __typename?: 'ScheduleAttendanceEntryOption', id: string, orgId: string, orgName: string, date: string, startAt: string, endAt: string, shortName?: string | null }> };
+
+export type MakeupPunchPhotoRequiredQueryVariables = Exact<{
+  orgId: Scalars['ID']['input'];
+}>;
+
+
+export type MakeupPunchPhotoRequiredQuery = { __typename?: 'Query', makeupPunchPhotoRequired: boolean };
 
 export type MyPendingMakeupPunchEntryIdsQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -30437,6 +30450,35 @@ useMakeupPunchEntryOptionsQuery.getKey = (variables: MakeupPunchEntryOptionsQuer
 
 
 useMakeupPunchEntryOptionsQuery.fetcher = (client: GraphQLClient, variables: MakeupPunchEntryOptionsQueryVariables, headers?: RequestInit['headers']) => fetcher<MakeupPunchEntryOptionsQuery, MakeupPunchEntryOptionsQueryVariables>(client, MakeupPunchEntryOptionsDocument, variables, headers);
+
+export const MakeupPunchPhotoRequiredDocument = `
+    query MakeupPunchPhotoRequired($orgId: ID!) {
+  makeupPunchPhotoRequired(orgId: $orgId)
+}
+    `;
+
+export const useMakeupPunchPhotoRequiredQuery = <
+      TData = MakeupPunchPhotoRequiredQuery,
+      TError = unknown
+    >(
+      client: GraphQLClient,
+      variables: MakeupPunchPhotoRequiredQueryVariables,
+      options?: Omit<UseQueryOptions<MakeupPunchPhotoRequiredQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<MakeupPunchPhotoRequiredQuery, TError, TData>['queryKey'] },
+      headers?: RequestInit['headers']
+    ) => {
+    
+    return useQuery<MakeupPunchPhotoRequiredQuery, TError, TData>(
+      {
+    queryKey: ['MakeupPunchPhotoRequired', variables],
+    queryFn: fetcher<MakeupPunchPhotoRequiredQuery, MakeupPunchPhotoRequiredQueryVariables>(client, MakeupPunchPhotoRequiredDocument, variables, headers),
+    ...options
+  }
+    )};
+
+useMakeupPunchPhotoRequiredQuery.getKey = (variables: MakeupPunchPhotoRequiredQueryVariables) => ['MakeupPunchPhotoRequired', variables];
+
+
+useMakeupPunchPhotoRequiredQuery.fetcher = (client: GraphQLClient, variables: MakeupPunchPhotoRequiredQueryVariables, headers?: RequestInit['headers']) => fetcher<MakeupPunchPhotoRequiredQuery, MakeupPunchPhotoRequiredQueryVariables>(client, MakeupPunchPhotoRequiredDocument, variables, headers);
 
 export const MyPendingMakeupPunchEntryIdsDocument = `
     query MyPendingMakeupPunchEntryIds {

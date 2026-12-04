@@ -88,6 +88,12 @@ const EXISTS = /* GraphQL */ `
   }
 `;
 
+const PHOTO_REQUIRED = /* GraphQL */ `
+  query PhotoRequired($orgId: ID!) {
+    makeupPunchPhotoRequired(orgId: $orgId)
+  }
+`;
+
 const PHOTO_URL = /* GraphQL */ `
   query PhotoUrl($punchId: ID!) {
     scheduleAttendancePunchPhotoUrl(punchId: $punchId)
@@ -665,6 +671,21 @@ describe("補打卡申請(規格 14.8)", () => {
 
     afterEach(async () => {
       await settings().deleteMany({ key: "punchPhotoRequired" });
+    });
+
+    it("新增頁的「照片」必填與否:跟著那家店的規則", async () => {
+      const required = async () =>
+        (
+          await ok<{ makeupPunchPhotoRequired: boolean }>(
+            api,
+            wang.token,
+            PHOTO_REQUIRED,
+            { orgId: String(zhongshan) },
+          )
+        ).makeupPunchPhotoRequired;
+      expect(await required()).toBe(false);
+      await requirePhoto();
+      expect(await required()).toBe(true);
     });
 
     it("店的規則關著:照片選填,沒附照樣送出", async () => {

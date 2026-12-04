@@ -5961,6 +5961,7 @@ type Query {
   lotteryWholesales(input: LotteryWholesalesInput!): LotteryWholesalesPayload!
   makeupPunchEntryExists(submissionId: ID!): Boolean!
   makeupPunchEntryOptions(input: MakeupPunchEntryOptionsInput!): [ScheduleAttendanceEntryOption!]!
+  makeupPunchPhotoRequired(orgId: ID!): Boolean!
   me: Me!
   moduleForms(moduleKey: ID!): [FormSummary!]!
   moduleListColumns(moduleKey: String!): ModuleListColumnsPayload!

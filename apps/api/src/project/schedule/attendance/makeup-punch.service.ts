@@ -109,6 +109,21 @@ export class MakeupPunchService {
     });
   }
 
+  /**
+   * 新增 / 編輯頁的「照片」要不要必填:那家店的排班規則「打卡需上傳照片」開著嗎(M-7;送出時
+   * `checkSubmit` 再擋一次)。分店要在操作者的可見範圍(同「對應排班」下拉)。
+   */
+  async photoRequired(
+    operator: OperatorContext,
+    orgId: string,
+  ): Promise<boolean> {
+    const org = await resolveScheduleOrg(operator, this.orgs, orgId);
+    return this.lookup.punchPhotoRequired(operator, {
+      tenantId: org.tenantId,
+      orgId: org.id,
+    });
+  }
+
   /** 我送出、還在審核中的補打卡申請對應的排班(我的班表顯示「補卡審核中」)。 */
   async pendingEntryIds(operator: OperatorContext): Promise<string[]> {
     if (operator.actorId === null) {

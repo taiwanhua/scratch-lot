@@ -27,6 +27,8 @@ export interface ScheduleMyWorldOptions {
   changes?: MyScheduleQuery["mySchedule"]["changes"];
   /** 這個月的店休 / 特殊日(預設 11/3 店休、11/11 店慶(青)) */
   calendarDays?: MyScheduleQuery["mySchedule"]["calendarDays"];
+  /** 規則「打卡需上傳照片」開著的分店(預設沒有) */
+  punchPhotoOrgIds?: string[];
 }
 
 /** 台北某天 00:00 的時點(api 的日期)。 */
@@ -96,6 +98,7 @@ export const scheduleMyWorld = (options: ScheduleMyWorldOptions = {}) => {
         ...today.map((entry) => ({ day: "today", entry })),
         ...yesterday.map((entry) => ({ day: "yesterday", entry })),
       ],
+      punchPhotoOrgIds: options.punchPhotoOrgIds ?? [],
       hasEntryToday: today.length > 0,
       openUnmatchedClockIn: openUnmatched,
       incomplete: entries.filter((entry) => entry.missing.length > 0),
@@ -128,6 +131,7 @@ export const scheduleMyWorld = (options: ScheduleMyWorldOptions = {}) => {
         entryId,
         orgId: SCHEDULE_BRANCH.id,
         duplicate: false,
+        hasPhoto: typeof input.photoPath === "string",
       };
       if (entryId === null) {
         openUnmatched = input.type === "in" ? punch : null;

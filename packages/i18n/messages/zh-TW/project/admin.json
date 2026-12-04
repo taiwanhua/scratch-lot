@@ -1515,7 +1515,9 @@
         "OPTION_DISABLED": "選的選項已停用,請重新選擇",
         "RULE_NOT_TOGGLEABLE": "這條規則不能關閉",
         "PUNCH_NOT_ALLOWED": "這筆排班現在不能打這種卡",
-        "CONCURRENT_EDIT": "別人剛好也在修改,請重新整理後再試"
+        "CONCURRENT_EDIT": "別人剛好也在修改,請重新整理後再試",
+        "PUNCH_PHOTO_REQUIRED": "這家店打卡要附照片,請先拍照或選一張照片",
+        "PUNCH_PHOTO_INVALID": "照片沒有上傳成功,請重新選擇照片"
       },
       "demandReasons": {
         "STORE_CLOSED": "這段時間有店休,不能建人力需求"
@@ -2456,6 +2458,12 @@
         "none": "這天沒有班",
         "dayOff": "這天整天畫休",
         "breakMinutes": "休息 {minutes} 分鐘"
+      },
+      "punchPhoto": {
+        "uploading": "照片上傳中…",
+        "decodeFailed": "這個檔案讀不出圖片,請換一張照片",
+        "tooLarge": "照片太大,壓縮後仍超過 2MB,請換一張照片",
+        "uploadFailed": "照片上傳失敗,請再試一次"
       }
     },
     "attendance": {
@@ -2584,7 +2592,26 @@
         "submit": "送出",
         "submitted": "已送出補打卡申請",
         "returnedHint": "這張申請被退回了,請確認對應排班後再送出",
-        "entryDeleted": "對應的排班已被刪除,不能核准;請退回讓申請人重選"
+        "entryDeleted": "對應的排班已被刪除,不能核准;請退回讓申請人重選",
+        "photo": "照片",
+        "photoPick": "選擇照片",
+        "photoReplace": "換一張",
+        "photoRemove": "移除",
+        "photoUploading": "照片上傳中…",
+        "photoHint": "選填;這家店規定打卡要附照片時必填",
+        "photoRequiredHint": "這家店打卡要附照片",
+        "photoRequired": "請上傳照片",
+        "photoNone": "沒有附照片",
+        "photoView": "查看照片",
+        "photoOpenFailed": "照片開不起來,請再試一次"
+      },
+      "photo": {
+        "labelIn": "上班 {time} 的打卡照片",
+        "labelOut": "下班 {time} 的打卡照片",
+        "loading": "照片載入中…",
+        "loadFailed": "照片載入失敗,或你看不到這張照片",
+        "none": "這張卡沒有照片",
+        "close": "關閉"
       }
     }
   },
@@ -3956,7 +3983,8 @@
     "CHECKOUT_REDEMPTION_TOTAL_REQUIRED": "請填兌獎合計(台彩投注機的立即型遊戲兌獎金額總計)",
     "CHECKOUT_REDEMPTION_TOTAL_BELOW_REGISTERED": "兌獎合計不能小於已刷條碼登記的兌獎",
     "CHECKOUT_DECLARED_INVALID": "交班時輸入的金額格式不對(電腦型要 0 或正整數、運彩要整數;代墊款每一筆要選帳戶、金額要正整數)",
-    "CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE": "客戶代墊款選的帳戶不是這家店的,或已停用"
+    "CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE": "客戶代墊款選的帳戶不是這家店的,或已停用",
+    "MAKEUP_PUNCH_PHOTO_REQUIRED": "這家店打卡要附照片,請上傳照片"
   },
   "lotteryStore": {
     "fieldErrors": {

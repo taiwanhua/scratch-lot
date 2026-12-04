@@ -34,6 +34,7 @@ export const attendancePunch = (
   entryId: null,
   source: "button",
   duplicate: false,
+  hasPhoto: false,
   ...overrides,
 });
 
