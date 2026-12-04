@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@jest/globals";
+import { beforeAll, describe, expect, it } from "@jest/globals";
 import { screen, waitFor, within } from "@testing-library/react";
 
 import { CopyUserOrgRolesBlockerCode } from "@repo/graphql";
@@ -12,8 +12,10 @@ import { USER_MANAGER_PERMISSIONS } from "../user-manager-permissions";
 import {
   ALL_PERMISSIONS,
   defaultUsers,
+  findListedUser,
   renderPage,
   rowOf,
+  warmUpUserManagerPage,
 } from "../user-manager-test-support";
 
 const ACTION = "複製組織與角色";
@@ -40,11 +42,14 @@ const pickTarget = async (actor: Actor, name: string) => {
  * 正式送出會改寫目標那一筆,重查清單看得到新值)。
  * 夾具:王小明屬「租戶 A」「內容組」,持「編輯」「審核員」;何家華屬「租戶 A」,持「租戶管理員」。
  */
+// 殼與頁面第一次渲染的暖機不算進第一個測試(TEST-08)
+beforeAll(warmUpUserManagerPage);
+
 describe("複製組織與角色", () => {
   it("有 view + manage-orgs + assign-roles 三個權限才出現列動作", async () => {
     renderPage();
 
-    await screen.findByText("王小明");
+    await findListedUser("王小明");
 
     expect(
       within(rowOf("王小明")).getByRole("button", { name: ACTION }),
@@ -59,7 +64,7 @@ describe("複製組織與角色", () => {
       permissions: ALL_PERMISSIONS.filter((key) => key !== missing),
     });
 
-    await screen.findByText("王小明");
+    await findListedUser("王小明");
 
     expect(
       within(rowOf("王小明")).queryByRole("button", { name: ACTION }),

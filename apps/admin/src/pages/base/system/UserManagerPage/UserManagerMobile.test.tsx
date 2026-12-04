@@ -1,12 +1,15 @@
-import { describe, expect, it } from "@jest/globals";
+import { beforeAll, describe, expect, it } from "@jest/globals";
 import { screen, waitFor } from "@testing-library/react";
 
 import { currentSearch, urlJson } from "@/test/url-reload";
 import { restoreViewportAfterEach, setMobileViewport } from "@/test/viewport";
 
-import { renderPage } from "./user-manager-test-support";
+import { renderPage, warmUpUserManagerPage } from "./user-manager-test-support";
 
 const table = () => screen.queryByRole("table", { name: "使用者清單" });
+
+// 殼與頁面第一次渲染的暖機不算進第一個測試(TEST-08)
+beforeAll(warmUpUserManagerPage);
 
 describe("使用者管理:手機寬一次只顯示一邊(主從)", () => {
   restoreViewportAfterEach();

@@ -18,6 +18,7 @@ import {
   userWorld,
 } from "@/test/msw/user-manager-handlers";
 import { renderApp } from "@/test/render";
+import { resetTestState } from "@/test/reset-test-state";
 
 import {
   ORG_MANAGER_VIEW_PERMISSION,
@@ -255,6 +256,30 @@ export const renderPage = ({
     fake,
     auth,
   };
+};
+
+/**
+ * 等清單畫面就緒,回傳那位使用者名字的元素。依 TEST-08「多段接力載入」分兩段等,每段各有 5 秒:
+ * ① 頁面掛上(登入 → `me` → 殼 → 頁面,看工具列的「搜尋」);
+ * ② 清單有資料(組織樹 → 預設選中樹根 → `users`,看那一列的名字)。
+ */
+export const findListedUser = async (name: string): Promise<HTMLElement> => {
+  await screen.findByLabelText("搜尋");
+  return screen.findByText(name);
+};
+
+/**
+ * 每個測試檔的 `beforeAll`:先完整渲染一次清單再歸零(TEST-08)。
+ * 頁面不是懶載入,但殼、MUI、組織樹、表格第一次渲染的暖機仍落在每個檔的第一個測試 ——
+ * 實測比之後的測試慢 2–3 倍,CI 慢 runner 上偶發超過 `findBy*` 的 5 秒(`UserManagerUrlState`
+ * 只有一個測試,每次都是「第一個」)。歸零後連 sessionStorage 的頁籤也清掉,
+ * 第一個測試的起點與沒有暖機時相同。
+ */
+export const warmUpUserManagerPage = async (): Promise<void> => {
+  renderPage();
+  await findListedUser("何家華");
+  resetTestState();
+  sessionStorage.clear();
 };
 
 export const rowOf = (name: string) =>

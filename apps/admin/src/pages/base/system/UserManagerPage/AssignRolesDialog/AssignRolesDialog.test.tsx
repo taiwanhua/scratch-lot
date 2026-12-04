@@ -1,9 +1,14 @@
-import { describe, expect, it } from "@jest/globals";
+import { beforeAll, describe, expect, it } from "@jest/globals";
 import { screen, waitFor, within } from "@testing-library/react";
 
 import { autocompleteOption, openAutocomplete } from "@/test/autocomplete";
 
-import { renderPage, rowOf } from "../user-manager-test-support";
+import {
+  findListedUser,
+  renderPage,
+  rowOf,
+  warmUpUserManagerPage,
+} from "../user-manager-test-support";
 
 /** 彈窗裡的角色選擇器(`@repo/ui/autocomplete`)。 */
 const rolePicker = () => screen.getByRole("combobox", { name: "角色" });
@@ -19,11 +24,14 @@ const openOptions = (actor: { click: (element: Element) => Promise<void> }) =>
  * 勾選列換成 Autocomplete —— 選項的「能不能選」從 `checkbox` 的 disabled
  * 變成 `option` 的 `aria-disabled`,原因從整列的說明文字變成選項內的次文字。
  */
+// 殼與頁面第一次渲染的暖機不算進第一個測試(TEST-08)
+beforeAll(warmUpUserManagerPage);
+
 describe("指派角色彈窗", () => {
   it("指派角色:候選來自 roles query,停用不可選、預設角色標記、範圍外的既有授予唯讀", async () => {
     const { user: actor, fake } = renderPage();
 
-    await screen.findByText("王小明");
+    await findListedUser("王小明");
     await actor.click(
       within(rowOf("王小明")).getByRole("button", { name: "指派角色" }),
     );
@@ -68,7 +76,7 @@ describe("指派角色彈窗", () => {
   it("沒有授予資格的角色顯示但選不動,並就地說明只能授予哪個組織", async () => {
     const { user: actor } = renderPage();
 
-    await screen.findByText("王小明");
+    await findListedUser("王小明");
     await actor.click(
       within(rowOf("王小明")).getByRole("button", { name: "指派角色" }),
     );
@@ -87,7 +95,7 @@ describe("指派角色彈窗", () => {
   it("在選單內輸入即收斂(選單外的搜尋框與組織篩選下拉已移除)", async () => {
     const { user: actor } = renderPage();
 
-    await screen.findByText("王小明");
+    await findListedUser("王小明");
     await actor.click(
       within(rowOf("王小明")).getByRole("button", { name: "指派角色" }),
     );
