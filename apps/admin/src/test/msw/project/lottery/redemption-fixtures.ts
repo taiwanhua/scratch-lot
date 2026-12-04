@@ -83,6 +83,7 @@ export const redemptionRow = (input: RedemptionInput): RedemptionFixture => {
       openedBy: ref("user-wang", shift.name),
       openedAt: shift.openedAt,
       closed: shift.closed,
+      redemptionTotalDeclared: false,
     },
     redeemedAt: input.redeemedAt,
     redeemedBy: ref(redeemedBy.id, redeemedBy.name),

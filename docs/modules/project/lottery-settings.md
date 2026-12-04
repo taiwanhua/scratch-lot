@@ -36,12 +36,15 @@
 
 整張照抄 `schedule_settings`:`{ orgId, key, enabled, value, level, order }`,一列 = 某組織對某條設定的自訂。唯一 `(orgId, key)`(只算未刪除的);[還原] = 軟刪除;`sharing: inheritDown`(下層看得到上層鏈建的)。`value` 一律 `{ option }`;`enabled` 固定 true、`level` null、`order` 0。
 
-| key                  | 名稱               | 選項                                                                            | 程式預設   |
-| -------------------- | ------------------ | ------------------------------------------------------------------------------- | ---------- |
-| `count_mode`         | 盤點制度           | `numbered` 編號盤點 / `count` 張數盤點                                          | `numbered` |
-| `renumber_required`  | 張數店補點編號     | `remind` 只提醒 / `required` 必須(擋關帳)                                       | `remind`   |
-| `renumber_reminder`  | 補點編號提醒       | `none` / `weekly` / `biweekly` / `monthly`                                      | `monthly`  |
-| `transfer_grid_pick` | 調貨單可點格子選張 | `on` / `off`(只對編號店有效;`lotteryTransferOptions.gridPick`,見 purchasing.md) | `on`       |
+設定分兩種(定義的 `kind`,GraphQL `LotterySetting.kind`):`option` 從選項選一個;`amount` 填金額 —— `option` 存 0 ~ 10,000,000 的十進位整數字串(`isLotterySettingOption`;不帶正負號與前導 0),壞資料當作沒有這列。新增金額型不改資料表、不用 migration。
+
+| key                  | 名稱               | 選項                                                                            | 程式預設    |
+| -------------------- | ------------------ | ------------------------------------------------------------------------------- | ----------- |
+| `count_mode`         | 盤點制度           | `numbered` 編號盤點 / `count` 張數盤點                                          | `numbered`  |
+| `renumber_required`  | 張數店補點編號     | `remind` 只提醒 / `required` 必須(擋關帳)                                       | `remind`    |
+| `renumber_reminder`  | 補點編號提醒       | `none` / `weekly` / `biweekly` / `monthly`                                      | `monthly`   |
+| `transfer_grid_pick` | 調貨單可點格子選張 | `on` / `off`(只對編號店有效;`lotteryTransferOptions.gridPick`,見 purchasing.md) | `on`        |
+| `opening_float`      | 開班預設零用金     | 金額型(元);開班視窗第一班「從小金庫領零用金」的初值,見 `store.md`「開班」       | `0`(不帶入) |
 
 ### `lottery_store_count_modes`
 
@@ -76,6 +79,7 @@
 
 - `pending_skip`:從編號改成張數,而這家店檯面上還有待標註的本(條件沿用庫存分頁「有待標註」篩選;7.5 的原因)
 - `busy`:這家店有效的盤點中登記(最後一次操作 1 小時內)、全店重刷或補點編號還沒結束;兩個方向都擋
+  - 檢查結果的 `busyStores[].sessions` 列出每一筆有效的盤點中登記(類型、全店或收銀點名稱、登記人、開始時間、剩幾分鐘;登記人與收銀點以租戶邊界讀)。設定對話框照列,有 `store.edit`(店長、總部)的人每一筆旁邊有 [結束這個盤點](沿用店面的 `endLotteryStocktakeSession`:進度保留、本人回來仍可 [繼續]、留稽核),結束後重新檢查。理由:沒按 [取消] 就離開精靈或盤點頁時,登記照規格保留給本人 [繼續](最多 1 小時),設定頁原本只寫「有進行中的盤點」,看不出是誰、也沒有地方結束(2026-12 客戶回饋)。
 
 沒被擋就在同一個交易寫:設定那一列、各分店那一筆(已有的一次批次更新 `$set mode/since` + `$push history` + `$inc version`,還沒有的一次批次新增)、稽核。查詢次數固定、不逐店:組織樹 1、整個租戶的 `count_mode` 自訂 1、分店那一筆 1、未對號張數 1 次 aggregate、檯面待標註的本 1 + 收銀點 1 次 aggregate。子樹裡的分店不一定在操作者的可見範圍,這些讀寫以租戶邊界做(`PROJECT_TENANT_BOUNDARY_CONTEXT_CALLERS`,用途「反查」「系統重算」)。
 
@@ -116,7 +120,7 @@ mutation 一律回 `{ settings }`(整份設定)。
 
 ## admin 頁面
 
-`pages/project/lottery/settings/`:`LotterySettingsPage`(分店選擇器 + 一條設定一列)、`SettingRow`(名稱 | 值 | 來源 | [變更紀錄] | [自訂] / [還原] / [取消轉換];手機名稱一行、下方灰字「值 · 來源」)、`SettingDialog`(選項各附說明;盤點制度選了不同的值就呼叫檢查,寫出後果、列出會跟著改的分店與被擋的原因,被擋時 [儲存] 停用;張數店補點編號從必須改成只提醒時寫出關帳的影響)、`CancelConversionDialog`、`CountModeHistoryDialog`。畫面文字一律寫「系統預設帶入」,不寫「猜」。
+`pages/project/lottery/settings/`:`LotterySettingsPage`(分店選擇器 + 一條設定一列;金額型的值寫「3,000 元」、0 寫「不帶入(0 元)」)、`SettingRow`(名稱 | 值 | 來源 | [變更紀錄] | [自訂] / [還原] / [取消轉換];手機名稱一行、下方灰字「值 · 來源」)、`SettingDialog`(選項各附說明;盤點制度選了不同的值就呼叫檢查,寫出後果、列出會跟著改的分店與被擋的原因,被擋時 [儲存] 停用;張數店補點編號從必須改成只提醒時寫出關帳的影響;金額型是數字輸入,不是非負整數時欄位下寫原因、[儲存] 停用,Figma CS-50k)、`CancelConversionDialog`、`CountModeHistoryDialog`。畫面文字一律寫「系統預設帶入」,不寫「猜」。
 
 ## 錯誤碼
 

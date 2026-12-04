@@ -35,20 +35,30 @@ export class ScheduleAttendanceByStoreInput {
 
 @InputType()
 export class ScheduleAttendanceExportInput {
-  /** 那個月的時點區間 `[月初 00:00, 下月初 00:00)`(租戶時區);不是整個月 → `VALIDATION_FAILED`(`from`、`to`) */
+  /**
+   * 起迄日期的時點區間 `[起日 00:00, 迄日隔天 00:00)`(租戶時區;送當天其他時刻也歸到那天);
+   * 最長 3 個月(迄不晚於起 + 3 個月),迄不晚於起或超過 → `VALIDATION_FAILED`(`from`、`to`)
+   */
   @Field(() => GraphQLISODateTime)
   from!: Date;
 
   @Field(() => GraphQLISODateTime)
   to!: Date;
 
-  /** 分店(含看得到的下層分店,一家一個工作表);沒給 = 當前組織 */
-  @Field(() => ID, { nullable: true })
-  orgId?: string | null;
+  /**
+   * 選的分店(含各自看得到的下層分店);1–20 家,沒選或超過 → `VALIDATION_FAILED`(`orgIds`),
+   * 看不到的 → `NOT_FOUND`
+   */
+  @Field(() => [ID])
+  orgIds!: string[];
 
   /** 只匯出這個人(依人員(月));沒給 = 這些分店全部的人(沒有 `view-all` 時只有自己) */
   @Field(() => ID, { nullable: true })
   userId?: string | null;
+
+  /** 含員工支援其他分店的時數:這些人在沒選到的分店的班也列(預設不含) */
+  @Field(() => Boolean, { nullable: true })
+  includeSupport?: boolean | null;
 }
 
 @InputType()

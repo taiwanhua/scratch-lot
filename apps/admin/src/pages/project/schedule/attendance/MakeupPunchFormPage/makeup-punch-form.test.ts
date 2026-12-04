@@ -135,6 +135,7 @@ describe("補打卡申請的新增頁(規格 14.8)", () => {
       punch_type: "in",
       reason: { value: "forgot-punch", label: "忘記打卡" },
       note: null,
+      photo: null,
     });
     expect(
       makeupPunchStateOf({
@@ -148,5 +149,20 @@ describe("補打卡申請的新增頁(規格 14.8)", () => {
     const values = makeupPunchStoredValues({ ...filled, entry: "none" });
     expect(values.entry).toBe("none");
     expect(makeupPunchStateOf(values).entry).toBe("none");
+  });
+
+  it("照片:存表單附件的形狀、讀回同一份;店的規則開著時沒附照片 → 擋下(M-7)", () => {
+    const photo = {
+      path: "form/6a1f2c3d-4b5e-4f60-8a71-92b3c4d5e6f7.jpg",
+      name: "punch.jpg",
+      size: 64_000,
+      contentType: "image/jpeg",
+    };
+    const values = makeupPunchStoredValues({ ...filled, photo });
+    expect(values.photo).toEqual(photo);
+    expect(makeupPunchStateOf(values).photo).toEqual(photo);
+    expect(invalidFieldsOf(filled, true)).toEqual(["photo"]);
+    expect(invalidFieldsOf(filled)).toEqual([]);
+    expect(invalidFieldsOf({ ...filled, photo }, true)).toEqual([]);
   });
 });

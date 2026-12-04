@@ -112,7 +112,7 @@ export async function seedInventoryModule(
   });
 }
 
-/** 進貨單的定義(欄位 key 同受管表單 `seeds/project/revisions/purchase.r5.seed.ts`)。 */
+/** 進貨單的定義(欄位 key 同受管表單 `seeds/project/revisions/purchase.r6.seed.ts`)。 */
 export function purchaseDefinition(): FormDefinition {
   return definitionOf([
     field("note", "text"),
@@ -159,10 +159,21 @@ export function purchaseDefinition(): FormDefinition {
           },
           rules: { required: true },
         }),
+        // r6:進貨方式(整本 / 零散)與零散列的張號區段
+        column("mode", "select", {
+          options: {
+            kind: "static",
+            items: [
+              { value: "whole", label: "整本", order: 1, enabled: true },
+              { value: "scattered", label: "零散", order: 2, enabled: true },
+            ],
+          },
+        }),
         column("book_no", "text", { rules: { required: true } }),
         column("last_ticket_no", "number", {
           rules: { required: true, min: 1, max: 999 },
         }),
+        column("ticket_nos", "text"),
         column("tickets", "number"),
         column("book_price", "number"),
         column("rate", "number", { rules: { required: true, min: 0 } }),

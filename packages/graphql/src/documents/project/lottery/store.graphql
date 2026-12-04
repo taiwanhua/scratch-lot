@@ -27,6 +27,8 @@ fragment LotteryStoreBoardBookFields on LotteryStoreBoardBook {
   total
   soldToday
   isLowStock
+  purchaseDealerName
+  saleEligibility
 }
 
 fragment LotteryStoreEntryOptionFields on LotteryStoreEntryOption {
@@ -128,10 +130,12 @@ query LotteryStoreOpenShiftForm($cashPointId: ID!) {
       }
       previousClosedAt
       canTakeFloat
+      defaultFloat
       suggestedEntryId
       entries {
         ...LotteryStoreEntryOptionFields
       }
+      punchPhotoRequired
     }
   }
 }
@@ -146,8 +150,8 @@ mutation OpenLotteryShift($input: OpenLotteryShiftInput!) {
   }
 }
 
-mutation PunchLotteryShiftStart($entryId: ID!) {
-  punchLotteryShiftStart(entryId: $entryId) {
+mutation PunchLotteryShiftStart($entryId: ID!, $photoPath: String) {
+  punchLotteryShiftStart(entryId: $entryId, photoPath: $photoPath) {
     entryId
     at
   }

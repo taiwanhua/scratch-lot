@@ -108,6 +108,8 @@ const book = (
   remaining,
   total,
   soldToday,
+  purchaseDealerName: "陳志明 #12345678",
+  saleEligibility: "qualified",
   isLowStock: remaining > 0 && remaining <= total * 0.1,
 });
 
@@ -262,12 +264,14 @@ export const sampleOpenShiftForm = (
   previousOpenedBy: null,
   previousClosedAt: null,
   canTakeFloat: true,
+  defaultFloat: 0,
   suggestedEntryId: "entry-morning",
   entries: sampleEntryOptions().map((option) => ({
     ...option,
     snapshot:
       option.tasks.find((item) => item.positionKey === positionKey) ?? null,
   })),
+  punchPhotoRequired: false,
 });
 
 /** 班次資訊(ST-42a):店內櫃台那一班。 */

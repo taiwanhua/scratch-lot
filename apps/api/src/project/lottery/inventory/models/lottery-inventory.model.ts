@@ -25,6 +25,21 @@ export class LotteryInventoryHoldingModel {
 
   @Field(() => Int)
   count!: number;
+
+  /**
+   * 合格銷售(這家店):`qualified` 合格 / `unqualified` 不合格 / `unknown` 不確定(分店沒對應乙類,或本沒有批購甲類)。
+   * 依現在的關係,不看經銷商狀態。
+   */
+  @Field(() => String)
+  saleEligibility!: string;
+
+  /** 入庫時間:這本在這家店的張最早一次進到這家店(進貨點收、調貨點收、期初建檔);找不到 = null。 */
+  @Field(() => GraphQLISODateTime, { nullable: true })
+  stockedAt!: Date | null;
+
+  /** 已入庫天數(租戶時區的日曆天);沒有入庫時間 = null。 */
+  @Field(() => Int, { nullable: true })
+  stockedDays!: number | null;
 }
 
 /**
@@ -93,6 +108,13 @@ export class LotteryInventoryBookModel {
   @Field(() => Int)
   pendingSkipCount!: number;
 
+  /**
+   * 未進貨張數(零散本還沒進的張;不算總張數、剩餘)。> 0 = 零散本:狀態旁標「零散 總張數 / 標準張數」,
+   * 不能整本批售、整本調貨。
+   */
+  @Field(() => Int)
+  notPurchasedCount!: number;
+
   /** 更正跳號時改完要等於的張數 = 迄號 − 標準張數。 */
   @Field(() => Int)
   requiredSkipCount!: number;
@@ -112,6 +134,18 @@ export class LotteryInventoryBookModel {
   status!: string;
 
   /** 批購日。 */
+  /** 遊戲的停售日。 */
+  @Field(() => GraphQLISODateTime, { nullable: true })
+  discontinuedAt!: Date | null;
+
+  /** 停售日的狀態(同遊戲列表):`expiring` 即將停售 / `expired` 已過停售日 / `ok`;只在遊戲販售中時標。 */
+  @Field(() => String)
+  discontinuedState!: string;
+
+  /** 距停售日幾天(今天 = 0,已過為負數);沒有停售日 = null。 */
+  @Field(() => Int, { nullable: true })
+  daysToDiscontinued!: number | null;
+
   @Field(() => GraphQLISODateTime, { nullable: true })
   purchasedAt!: Date | null;
 
@@ -160,7 +194,7 @@ export class LotteryInventoryTicketModel {
   @Field(() => String)
   ticketNo!: string;
 
-  /** `unsold` / `sold` / `skipped` / `scrapped` / `investigating` / `lost` / `wholesaled`。 */
+  /** `unsold` / `sold` / `skipped` / `scrapped` / `investigating` / `lost` / `wholesaled` / `not_purchased`。 */
   @Field(() => String)
   status!: string;
 
@@ -343,19 +377,46 @@ export class LotteryInventorySourceModel {
   customerName!: string | null;
 }
 
-/** 成本(要 `inventory.show-cost`)。 */
-@ObjectType("LotteryInventoryCost")
-export class LotteryInventoryCostModel {
-  /** 批購金額率(整數 %)。 */
+/** 零散本的一批進貨(點收紀錄記的這一批;Figma IN-03-7 成本卡)。 */
+@ObjectType("LotteryInventoryCostBatch")
+export class LotteryInventoryCostBatchModel {
+  /** 進貨單 id。 */
+  @Field(() => ID)
+  refId!: string;
+
+  @Field(() => String, { nullable: true })
+  refSerialNo!: string | null;
+
+  /** 這一批的張號(三位數字串,由小到大)。 */
+  @Field(() => [String])
+  ticketNos!: string[];
+
   @Field(() => Int)
   rate!: number;
 
+  /** 這一批的批購金額(成本)。 */
+  @Field(() => Int)
+  cost!: number;
+}
+
+/** 成本(要 `inventory.show-cost`)。 */
+@ObjectType("LotteryInventoryCost")
+export class LotteryInventoryCostModel {
+  /** 批購金額率(整數 %;零散本 = 第一批)。 */
+  @Field(() => Int)
+  rate!: number;
+
+  /** 成本(零散本 = 各批加總)。 */
   @Field(() => Int)
   cost!: number;
 
-  /** 單張成本(成本 ÷ 標準張數;顯示時四捨五入)。 */
+  /** 單張成本(整本 = 成本 ÷ 標準張數;零散本 = 各批成本加總 ÷ 進貨張數(平均);顯示時四捨五入)。 */
   @Field(() => Float)
   unitCost!: number;
+
+  /** 零散本的每一批(由舊到新;作廢的批不列);整本 = 空。兩批以上畫面逐批列。 */
+  @Field(() => [LotteryInventoryCostBatchModel])
+  batches!: LotteryInventoryCostBatchModel[];
 }
 
 /** 整本都待查 / 遺失時的狀態列(最近一筆待查 / 遺失事件)。 */
@@ -388,6 +449,10 @@ export class LotteryInventoryBookAbilitiesModel {
   /** [標跳號]:有 `inventory.mark-skipped`、還有待標註、有自己範圍內沒被鎖的未售張。 */
   @Field(() => Boolean)
   canMarkSkips!: boolean;
+
+  /** [改成跳號](M-4):有 `inventory.mark-skipped`、有自己範圍內的未進貨張(零散本)。 */
+  @Field(() => Boolean)
+  canSkipNotPurchased!: boolean;
 
   @Field(() => Boolean)
   canRecover!: boolean;
@@ -690,4 +755,64 @@ export class LotteryInventoryActionPayload {
 export class LotteryInventoryStoresPayload {
   @Field(() => [LotteryInventoryRefModel])
   items!: LotteryInventoryRefModel[];
+}
+
+/** 依遊戲統計的一列(一款遊戲;只算範圍內還有剩餘的本)。 */
+@ObjectType("LotteryInventoryGameStatsRow")
+export class LotteryInventoryGameStatsRowModel {
+  @Field(() => ID)
+  gameId!: string;
+
+  @Field(() => String)
+  gameCode!: string;
+
+  @Field(() => String)
+  gameName!: string;
+
+  @Field(() => Int)
+  unitPrice!: number;
+
+  /** 幾本(範圍內還有剩餘的)。 */
+  @Field(() => Int)
+  bookCount!: number;
+
+  /** 剩餘:範圍內的未售張(庫存 + 檯面 + 在途),扣待標註。 */
+  @Field(() => Int)
+  remaining!: number;
+
+  /** 總張數:這些本的整本總張數(同庫存列表;D4)。 */
+  @Field(() => Int)
+  total!: number;
+
+  /** 庫存金額(面額)= 剩餘 × 單張金額。 */
+  @Field(() => Int)
+  faceAmount!: number;
+
+  /** 批購成本 = 剩餘張的單張成本加總,四捨五入到元;沒有 `inventory.show-cost` = null。 */
+  @Field(() => Int, { nullable: true })
+  cost!: number | null;
+}
+
+/** 依遊戲統計(庫存分頁 [依遊戲統計];依遊戲代號排序,上方合計)。 */
+@ObjectType("LotteryInventoryGameStatsPayload")
+export class LotteryInventoryGameStatsPayload {
+  /** 統計的分店名稱(對話框標題「依遊戲統計 · 中山店」);看得到的全部分店 = null。 */
+  @Field(() => String, { nullable: true })
+  orgName!: string | null;
+
+  @Field(() => [LotteryInventoryGameStatsRowModel])
+  items!: LotteryInventoryGameStatsRowModel[];
+
+  @Field(() => Int)
+  remaining!: number;
+
+  @Field(() => Int)
+  total!: number;
+
+  @Field(() => Int)
+  faceAmount!: number;
+
+  /** 沒有 `inventory.show-cost` = null。 */
+  @Field(() => Int, { nullable: true })
+  cost!: number | null;
 }

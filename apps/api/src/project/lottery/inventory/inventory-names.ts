@@ -2,7 +2,11 @@ import { Injectable } from "@nestjs/common";
 import { Types } from "mongoose";
 
 import { compareDisplayName } from "@repo/domain/collation";
-import { wholesaleHeaderOf } from "@repo/domain/project/lottery";
+import {
+  TRANSFER_FIELD_KEYS,
+  transferHeaderOf,
+  wholesaleHeaderOf,
+} from "@repo/domain/project/lottery";
 
 import {
   FormSubmissionsRepository,
@@ -218,6 +222,35 @@ export class InventoryNames {
             voidReasonLabel: submission.voidReasonLabel ?? null,
           },
         ];
+      }),
+    );
+  }
+
+  /**
+   * 調貨單 → 收貨店 id(入庫時間只算「事件的分店 = 收貨店」的調入;M-5)。調貨單可能是讀者看不到的別店建的,
+   * 以租戶為邊界讀,只取單頭的收貨店。
+   */
+  async transferReceivers(
+    operator: OperatorContext,
+    tenantId: Types.ObjectId | null,
+    ids: readonly unknown[],
+  ): Promise<Map<string, string>> {
+    const unique = uniqueIds(ids);
+    if (unique.length === 0 || tenantId === null) {
+      return new Map();
+    }
+    const reader = await tenantBoundaryContext(this.orgs, operator, tenantId);
+    const found = await this.submissions.findMany(
+      reader,
+      { _id: { $in: unique } },
+      { select: `values.${TRANSFER_FIELD_KEYS.toBranch}` },
+    );
+    return new Map(
+      found.flatMap((submission) => {
+        const { toBranchId } = transferHeaderOf(submission.values);
+        return toBranchId === null
+          ? []
+          : [[String(submission._id), toBranchId] as const];
       }),
     );
   }

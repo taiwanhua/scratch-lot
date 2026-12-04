@@ -15,6 +15,7 @@ import { SkipStep } from "@/components/project/lottery/SplitSteps/SkipStep";
 import { SplitPlaceStep } from "@/components/project/lottery/SplitSteps/SplitPlaceStep";
 import { TicketGrid } from "@/components/project/lottery/TicketGrid/TicketGrid";
 
+import { PurchaseInfoFields } from "../PurchaseInfoFields/PurchaseInfoFields";
 import { moneyText } from "../inventory-config";
 import {
   type OpeningCard,
@@ -41,7 +42,8 @@ export interface OpeningBookCardProps {
 
 /**
  * 期初建檔頁的本卡(一次一本;Figma OP-02a–d;期初建檔規格 3.1):迄號 → ① 標導入前已賣出(已售樣式)→
- * ② 標跳號(迄號比標準張數多才有)→ ③ 分放到收銀點檯面或庫存 + 批購金額率(旁邊成本)+ 合計 + [建檔]。
+ * ② 標跳號(迄號比標準張數多才有)→ ③ 分放到收銀點檯面或庫存 + 批購金額率(旁邊成本)+ 選填的批購甲類、批購日
+ * (Figma OP-02c-2)+ 合計 + [建檔]。
  */
 export const OpeningBookCard = ({
   card,
@@ -208,6 +210,17 @@ export const OpeningBookCard = ({
                   })}
                 </Typography>
               ) : null}
+            </Stack>
+            <Stack spacing={0.5}>
+              <PurchaseInfoFields
+                value={card.purchase}
+                onChange={(purchase) => {
+                  onChange({ ...card, purchase });
+                }}
+              />
+              <Typography variant="caption" color="textSecondary">
+                {t("purchaseHint")}
+              </Typography>
             </Stack>
             <Typography variant="body1">{summaryOf(card, plan)}</Typography>
             {problemText === null ? null : (

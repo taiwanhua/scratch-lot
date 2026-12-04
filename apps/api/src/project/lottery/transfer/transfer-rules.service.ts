@@ -15,9 +15,9 @@ import {
   type TicketLocationKind,
   type TicketStatus,
   type TransferLineValue,
+  isAbsentTicketStatus,
   isMatchingCountMode,
   isUnopenedInStore,
-  pendingSkipCountOf,
   transferHeaderOf,
   transferLineAmountOf,
   transferLinesOf,
@@ -65,6 +65,7 @@ import { StoreCountModeService } from "../settings/store-count-mode.service";
 import { SettlementLedger } from "../settlement/settlement-ledger";
 import { settlementDocumentOf } from "../settlement/settlement-registry";
 import { StoreMatching, matchEventsOf } from "../store/store-matching";
+import { pendingSkipCountOfBook } from "../tickets/books.service";
 import { TicketLedgerService } from "../tickets/ticket-ledger.service";
 import type { TicketLockRef } from "../tickets/ticket-ledger.types";
 import { TRANSFER_REASONS } from "./transfer-error";
@@ -306,15 +307,19 @@ function isLineValid(
   rowTickets: readonly TransferTicket[],
 ): boolean {
   // 拆過 = 不是整本原封不動:拆過一次(`firstOpenedAt`,之後全部收回也算拆過;使用者 10/27 定案 D)、
-  // 有張不是未售在庫存(售出、待查…),或已有張調到別家店
+  // 有張不是未售在庫存(售出、待查…),或已有張調到別家店;零散本(有未進貨的張)也不是整本,只能選張
   const isOpened =
+    bookTickets.some(
+      (ticket) => ticket.status === TICKET_STATUS.notPurchased,
+    ) ||
     !isUnopenedInStore(
       book.firstOpenedAt,
       bookTickets.map((ticket) => ({
         status: ticket.status,
         locationKind: ticket.location.kind,
       })),
-    ) || new Set(bookTickets.map((ticket) => String(ticket.orgId))).size > 1;
+    ) ||
+    new Set(bookTickets.map((ticket) => String(ticket.orgId))).size > 1;
   const isModeValid =
     line.mode === TRANSFER_MODE.whole
       ? !isOpened
@@ -458,7 +463,7 @@ export class TransferRules {
       { _id: { $in: ids } },
       {
         select:
-          "gameId gameCode bookNo status lastTicketNo standardTickets skippedTicketNos firstOpenedAt",
+          "gameId gameCode bookNo status lastTicketNo standardTickets skippedTicketNos firstOpenedAt ticketCounts",
       },
     );
     return new Map(
@@ -471,11 +476,7 @@ export class TransferRules {
           bookNo: book.bookNo,
           status: book.status,
           standardTickets: book.standardTickets,
-          pendingSkipCount: pendingSkipCountOf(
-            Number(book.lastTicketNo),
-            book.standardTickets,
-            book.skippedTicketNos.length,
-          ),
+          pendingSkipCount: pendingSkipCountOfBook(book),
           firstOpenedAt: book.firstOpenedAt ?? null,
         },
       ]),
@@ -622,7 +623,7 @@ export class TransferRules {
   ): TransferTicket[] {
     if (line.mode === TRANSFER_MODE.whole) {
       return bookTickets.filter(
-        (ticket) => ticket.status !== TICKET_STATUS.skipped,
+        (ticket) => !isAbsentTicketStatus(ticket.status),
       );
     }
     const wanted = new Set(line.ticketNos);

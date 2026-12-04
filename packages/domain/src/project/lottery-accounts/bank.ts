@@ -50,6 +50,8 @@ export const BANK_TRANSACTION_TYPE = {
   transferExpense: "transfer_expense",
   /** 批售支出(支):批售單退款給客戶 */
   wholesaleExpense: "wholesale_expense",
+  /** 銀未兌(支):登記銀未兌時選了扣款帳戶(只由銀未兌記,[登記交易] 不能選) */
+  unredeemedPrize: "unredeemed_prize",
   /** 調整(使用者選方向,說明必填) */
   adjustment: "adjustment",
   /** 其他(使用者選方向,說明必填) */
@@ -61,6 +63,15 @@ export type BankTransactionType =
 
 export const BANK_TRANSACTION_TYPES: readonly BankTransactionType[] =
   Object.values(BANK_TRANSACTION_TYPE);
+
+/** 只由其他功能記、[登記交易] 不能選的類型(銀未兌:登記銀未兌時一起記)。 */
+const SYSTEM_ONLY_TYPES: ReadonlySet<BankTransactionType> = new Set([
+  "unredeemed_prize",
+]);
+
+/** [登記交易] 能選的類型(不含只由其他功能記的)。 */
+export const MANUAL_BANK_TRANSACTION_TYPES: readonly BankTransactionType[] =
+  BANK_TRANSACTION_TYPES.filter((type) => !SYSTEM_ONLY_TYPES.has(type));
 
 /** 方向固定的類型;不在表內的(調整、其他)由使用者選。 */
 const FIXED_DIRECTIONS: Partial<Record<BankTransactionType, Direction>> = {
@@ -74,6 +85,7 @@ const FIXED_DIRECTIONS: Partial<Record<BankTransactionType, Direction>> = {
   purchase_expense: "out",
   transfer_expense: "out",
   wholesale_expense: "out",
+  unredeemed_prize: "out",
 };
 
 /** 這個類型的固定方向;null = 使用者選(調整、其他)。 */

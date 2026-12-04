@@ -4,11 +4,11 @@ import { type ClientSession, Types } from "mongoose";
 import {
   ACCOUNTS_PERMISSIONS,
   BANK_TRANSACTION_TYPE,
-  BANK_TRANSACTION_TYPES,
   type BankTransactionType,
   DIRECTIONS,
   type Direction,
   BANK_ACCOUNT_LIMITS as LIMITS,
+  MANUAL_BANK_TRANSACTION_TYPES,
   documentRequirementOf,
   fixedDirectionOf,
   oppositeDirection,
@@ -60,6 +60,7 @@ import type {
   LotteryBankTransactionModel,
   LotteryBankTransactionsPayload,
 } from "./models/lottery-bank-account.model";
+import { UnredeemedPrizeLinks } from "./unredeemed-prize-links";
 
 type AccountRecord = Persisted<LotteryBankAccountDocument>;
 export type BankTransactionRecord = Persisted<LotteryBankTransactionDocument>;
@@ -109,6 +110,7 @@ export class BankTransactionsService {
     private readonly tx: TransactionService,
     private readonly realtime: RealtimePublisher,
     private readonly vault: StoreVaultGuard,
+    private readonly unredeemedPrizes: UnredeemedPrizeLinks,
   ) {}
 
   // ---- 讀 ----
@@ -456,7 +458,8 @@ export class BankTransactionsService {
 
   /**
    * 交易內沖正一筆(呼叫端已檢查權限;沖正「銀行提領」的小金庫檢查也由呼叫端做):寫一筆同類型、方向相反、
-   * 同金額的交易,原交易不改;連結的現金流水(存入 → 「存銀行」、提領 → 「銀行提領」)自動寫一筆反向。
+   * 同金額的交易,原交易不改;連結的現金流水(存入 → 「存銀行」、提領 → 「銀行提領」)自動寫一筆反向;
+   * 掛銀未兌的交易同步銀未兌的狀態(`UnredeemedPrizeLinks.onBankReversal`)。
    * 已被沖正 / 本身是沖正 → `ALREADY_REVERSED`。
    */
   async reverseRecord(
@@ -500,6 +503,8 @@ export class BankTransactionsService {
       throw error;
     }
     await this.touchSettlement(reversal);
+    // 掛銀未兌的交易(扣款「銀未兌」/ 領獎「兌獎入帳」):同一個交易同步銀未兌的狀態(已領獎的扣款 → 擋下)
+    await this.unredeemedPrizes.onBankReversal(operator, original, reason);
     // 連結的流水(存銀行、銀行提領)在分店;沖正的人不一定看得到那家分店的現金(例外寫入,租戶邊界)
     const linked = await this.movements.findMany(reader, {
       bankTransactionId: original._id,
@@ -664,6 +669,16 @@ export class BankTransactionsService {
       throw notFoundError(`bank transaction not found: ${id}`);
     }
     return found;
+  }
+
+  /** 以租戶邊界讀一筆交易(呼叫端已確認看得到掛它的紀錄,例:銀未兌的扣款);沒有 → null。 */
+  async findInTenant(
+    operator: OperatorContext,
+    tenantId: Types.ObjectId | null,
+    id: Types.ObjectId,
+  ): Promise<BankTransactionRecord | null> {
+    const reader = await tenantBoundaryContext(this.orgs, operator, tenantId);
+    return this.transactions.findById(reader, id);
   }
 
   private readerOf(
@@ -864,8 +879,9 @@ interface ParsedRecordInput {
   ref: { moduleKey: string; refId: Types.ObjectId } | null;
 }
 
+/** [登記交易] 能選的類型(銀未兌只由登記銀未兌時一起記)。 */
 function isTransactionType(value: string): value is BankTransactionType {
-  return (BANK_TRANSACTION_TYPES as readonly string[]).includes(value);
+  return (MANUAL_BANK_TRANSACTION_TYPES as readonly string[]).includes(value);
 }
 
 function isDirection(value: string | null | undefined): value is Direction {

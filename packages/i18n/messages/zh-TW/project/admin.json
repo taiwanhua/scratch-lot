@@ -30,18 +30,22 @@
         "bookPrice": "整本金額",
         "defaultRate": "預設批購金額率",
         "status": "狀態",
-        "launchedAt": "上市日"
+        "launchedAt": "上市日",
+        "discontinuedAt": "停售日",
+        "claimDeadline": "兌獎截止日"
       },
       "filters": {
         "status": "狀態",
         "unitPrice": "面額",
         "keyword": "關鍵字",
-        "all": "全部"
+        "all": "全部",
+        "discontinued": "停售日"
       },
       "empty": "沒有符合條件的遊戲",
       "total": "共 {total} 筆",
       "rate": "{rate}%",
-      "listAria": "遊戲列表"
+      "listAria": "遊戲列表",
+      "cardClaimDeadline": "兌獎截止日 {date}"
     },
     "gameForm": {
       "createTitle": "新增遊戲",
@@ -147,6 +151,14 @@
       "NAME_DUPLICATE": "這家分店已有同名的收銀點",
       "CASH_POINT_IN_USE": "這個收銀點有開著的班或檯面上還有張數,不能停用",
       "UNEXPECTED": "發生錯誤,請稍後再試"
+    },
+    "discontinued": {
+      "expiring": "即將停售 · 剩 {days} 天",
+      "expired": "已過停售日",
+      "filterOptions": {
+        "expiring": "30 天內停售",
+        "expired": "已過停售日"
+      }
     }
   },
   "lotteryDealers": {
@@ -156,7 +168,8 @@
       "classA": "甲類",
       "classB": "乙類",
       "contacts": "關係人",
-      "wholesaleCustomers": "批售客戶"
+      "wholesaleCustomers": "批售客戶",
+      "farmAssociations": "農會"
     },
     "actions": {
       "newDealer": "+ 新增經銷商",
@@ -170,7 +183,8 @@
       "register": "登記",
       "releaseAndRemove": "一併解除並移除",
       "releaseAndSave": "一併解除並儲存",
-      "newWholesaleCustomer": "+ 新增批售客戶"
+      "newWholesaleCustomer": "+ 新增批售客戶",
+      "newFarmAssociation": "+ 新增農會"
     },
     "types": {
       "a": "甲類",
@@ -224,7 +238,11 @@
         "role": "身分",
         "contactKeyword": "關鍵字(姓名、手機、身分證)",
         "classAKeyword": "關鍵字(證號、姓名、身分證)",
-        "classBKeyword": "關鍵字(證號、店名、姓名、身分證)"
+        "classBKeyword": "關鍵字(證號、店名、姓名、身分證)",
+        "contactKeywordNameOnly": "關鍵字(姓名)",
+        "classAKeywordNoId": "關鍵字(證號、姓名)",
+        "classBKeywordNoId": "關鍵字(證號、店名、姓名)",
+        "farmAssociation": "農會"
       },
       "columns": {
         "licenseNo": "證號",
@@ -240,7 +258,8 @@
         "roles": "身分",
         "mobile": "手機",
         "dealerCount": "關聯經銷商",
-        "licenseExpiresAt": "證照到期"
+        "licenseExpiresAt": "證照到期",
+        "farmAssociation": "農會"
       },
       "signed": "已見簽",
       "unsigned": "未見簽",
@@ -290,7 +309,8 @@
       "createdAt": "建立時間",
       "createdBy": "建立者",
       "updatedAt": "最後修改時間",
-      "updatedBy": "修改者"
+      "updatedBy": "修改者",
+      "farmAssociationId": "農會"
     },
     "sections": {
       "dealer": "經銷商資訊",
@@ -310,7 +330,8 @@
       "system": "建立 {date} {name}",
       "classAHeader": "共同銷售處所:{store} · 最近一次批購 {lastPurchase} · 最近一次本人批購 {lastSelfPurchase}",
       "classBHeader": "{name} · 對應分店:{store}",
-      "notSelected": "未選"
+      "notSelected": "未選",
+      "farmAssociation": "農會:{name}"
     },
     "form": {
       "storeOrgHint": "還沒有選對應分店:可以先儲存,但請盡快選擇。",
@@ -331,7 +352,8 @@
         "rentFee": "要填 0 以上的整數",
         "rentDueDay": "要填 1–31 的整數;有牌租週期時必填",
         "roles": "至少要選一個身分"
-      }
+      },
+      "farmAssociationHint": "選填;只列出啟用中的農會"
     },
     "detail": {
       "tabsLabel": "經銷商詳情分頁",
@@ -415,7 +437,9 @@
         "AGENTS_REQUIRE_CO_SALES": "還有代理人,不能移除共同銷售處所",
         "ROLE_IN_USE": "要取消的身分還有關聯",
         "WHOLESALE_LICENSE_NO_DUPLICATE": "這個證號已經有批售客戶使用",
-        "WHOLESALE_CUSTOMER_IN_USE": "{name}已有批售單,不能刪除;不再往來請把狀態改成停用"
+        "WHOLESALE_CUSTOMER_IN_USE": "{name}已有批售單,不能刪除;不再往來請把狀態改成停用",
+        "FARM_ASSOCIATION_IN_USE": "{name}已有甲類綁定,不能刪除;不再往來請把狀態改成停用",
+        "FARM_ASSOCIATION_INACTIVE": "選的農會已停用,不能再被選取"
       }
     },
     "allocations": {
@@ -465,6 +489,44 @@
         "createSuccess": "已新增批售客戶",
         "deleteSuccess": "已刪除批售客戶"
       }
+    },
+    "farm": {
+      "statuses": {
+        "active": "啟用",
+        "inactive": "停用"
+      },
+      "unnamed": "(未命名)",
+      "keyword": "關鍵字(名稱、地址、電話)",
+      "listAria": "農會清單",
+      "boundAria": "綁定的甲類清單",
+      "tabsLabel": "農會詳情分頁",
+      "fields": {
+        "name": "農會名稱",
+        "address": "地址",
+        "phone": "電話",
+        "status": "狀態",
+        "boundDealers": "綁定的甲類"
+      },
+      "boundCount": "{count} 位",
+      "sections": {
+        "basic": "基本資料",
+        "boundDealers": "綁定的甲類"
+      },
+      "summary": {
+        "header": "電話 {phone} · 綁定 {count} 位甲類",
+        "system": "{org} · {date} 建立"
+      },
+      "sameName": "已有同名的農會:{names}",
+      "sameNameItem": "{name}({phone})",
+      "delete": {
+        "action": "刪除",
+        "title": "刪除農會",
+        "body": "確定要刪除「{name}」?"
+      },
+      "feedback": {
+        "createSuccess": "已新增農會",
+        "deleteSuccess": "已刪除農會"
+      }
     }
   },
   "lotteryInventory": {
@@ -488,7 +550,8 @@
         "unmatchedSold": "已售·未對號",
         "unmatchedLost": "待查·遺失·未對號",
         "wholesaling": "批售中",
-        "wholesaled": "已批售"
+        "wholesaled": "已批售",
+        "notPurchased": "未進貨"
       },
       "quickSelect": {
         "label": "連號快選",
@@ -547,7 +610,8 @@
       "scrapped": "報廢",
       "investigating": "待查",
       "lost": "遺失",
-      "wholesaled": "已批售"
+      "wholesaled": "已批售",
+      "not_purchased": "未進貨"
     },
     "bookStates": {
       "revoked": "已撤銷",
@@ -595,7 +659,8 @@
       "scrap_undo": "撤銷報廢",
       "opening": "期初建檔",
       "opening_fix": "期初更正",
-      "opening_void": "期初建檔作廢"
+      "opening_void": "期初建檔作廢",
+      "not_purchased_skip": "改成跳號"
     },
     "sources": {
       "purchase": "進貨單",
@@ -612,7 +677,10 @@
         "pendingSkip": "待標註",
         "purchasedAt": "批購日",
         "dealer": "批購甲類",
-        "remainingEstimated": "剩餘 / 總張數(約)"
+        "remainingEstimated": "剩餘 / 總張數(約)",
+        "discontinuedAt": "停售日",
+        "stockedDays": "已入庫天數",
+        "saleEligibility": "合格銷售"
       },
       "remaining": "{remaining} / {total}",
       "none": "—",
@@ -625,7 +693,9 @@
         "purchasedFrom": "批購日起",
         "purchasedTo": "批購日迄",
         "bookNo": "本號",
-        "source": "來源"
+        "source": "來源",
+        "saleEligibility": "合格銷售",
+        "discontinued": "停售日"
       },
       "listAria": "庫存(以本為單位)",
       "pickOrg": "請先選分店",
@@ -638,7 +708,9 @@
       },
       "preExisting": "導入前既有",
       "openingEntry": "期初建檔",
-      "wholesaledHolding": "{customer}(已批售)"
+      "wholesaledHolding": "{customer}(已批售)",
+      "scatteredTag": "零散 {purchased} / {standard}",
+      "stockedDays": "{days} 天"
     },
     "lookup": {
       "open": "查刮刮樂",
@@ -730,7 +802,12 @@
       "wholesaleShipped": "{serial}({date} 出貨)",
       "wholesaleShippedTo": "{serial}({date} 出貨 · {customer})",
       "wholesaledLocation": "{customer}(已批售)",
-      "remainingWholesaling": " · 剩 {remaining} 張(批售中,不能賣)"
+      "remainingWholesaling": " · 剩 {remaining} 張(批售中,不能賣)",
+      "costBatch": "{serial} #{ticketNos}",
+      "costBatchValue": "{tickets} 張 · {rate}% · {cost}",
+      "costTotalLabel": "合計 / 平均單張成本",
+      "skipNotPurchased": "改成跳號",
+      "purchasedAt": "批購日"
     },
     "timeline": {
       "columns": {
@@ -897,7 +974,8 @@
           "ticket_out_of_range": "張號不在這本的範圍,請重新檢查",
           "ticket_repeated": "同一張標了兩次,請重新檢查"
         },
-        "submit": "建檔"
+        "submit": "建檔",
+        "purchaseHint": "沒填的寫「導入前既有」,合格銷售顯示「不確定」。"
       },
       "confirm": {
         "title": "建檔 {key}?",
@@ -961,6 +1039,53 @@
         "submit": "改成導入前已賣出",
         "success": "已改成導入前已賣出 {count} 張"
       }
+    },
+    "skipNotPurchased": {
+      "title": "改成跳號",
+      "selected": "已選 {count} 張未進貨:{ranges}",
+      "hint": "這本實際沒有這幾個號碼時改成跳號。改好後這本的最後張號往後加 {count} 張(#{from}–{to},未進貨)。",
+      "reason": "原因",
+      "submit": "確認改成跳號",
+      "success": "已把 {count} 張改成跳號"
+    },
+    "saleEligibility": {
+      "qualified": "合格",
+      "unqualified": "不合格",
+      "unknown": "不確定"
+    },
+    "gameStats": {
+      "open": "依遊戲統計",
+      "title": "依遊戲統計",
+      "titleWithOrg": "依遊戲統計 · {org}",
+      "summaryCount": "目前庫存總張數 {count} 張",
+      "summaryAmount": "總庫存金額(面額){amount} 元",
+      "summaryAmountWithCost": "總庫存金額(面額){amount} 元 · 總批購成本 {cost} 元",
+      "columns": {
+        "game": "遊戲",
+        "remaining": "剩餘 / 總張數",
+        "faceAmount": "庫存金額(面額)",
+        "cost": "批購成本"
+      },
+      "remaining": "{remaining} / {total}",
+      "totalRow": "合計",
+      "listAria": "依遊戲統計",
+      "empty": "沒有庫存",
+      "close": "關閉"
+    },
+    "purchaseInfo": {
+      "dealer": "批購甲類(選填)",
+      "purchasedAt": "批購日(選填)",
+      "none": "不填",
+      "hiddenName": "(看不到)"
+    },
+    "editPurchase": {
+      "open": "編輯批購資料",
+      "title": "編輯批購資料",
+      "save": "儲存",
+      "success": "已更新批購資料",
+      "hint": "只改這本記錄的批購甲類與批購日,不會更新甲類的「最近一次批購日」、也不列入甲類的批購紀錄。會留稽核紀錄。",
+      "dealerInvalid": "請選看得到的甲類",
+      "dateInvalid": "批購日不能晚於今天"
     }
   },
   "lotteryReports": {
@@ -1001,7 +1126,10 @@
         "outstanding": "7 未結清",
         "notes": "8 註記",
         "compare": "分店比較",
-        "profitEstimated": "2 毛利(估算)"
+        "profitEstimated": "2 毛利(估算)",
+        "customerAdvances": "6b 客戶代墊款",
+        "unredeemedPrizes": "6c 銀未兌",
+        "shiftDeclared": "6a 交班申報(電腦型、運彩、客戶代墊款)"
       },
       "descriptions": {
         "sales": "這段期間賣了多少。撤銷是負數,可能是以前賣出的。不含批售,見 2b。",
@@ -1020,11 +1148,17 @@
         "notes": "提醒要注意、但不是金額的事。",
         "compare": "各分店的重要數字放在一起比較;合計和「全部分店合計」工作表相同。",
         "estimated": "本期有系統預設帶入的張號:遊戲合計精確,逐本銷售、已售成本、毛利、期末庫存成本是估算。",
-        "gamesCount": "售出 = 刷條碼 + 手動標記 + 依張數標記售出 + 補登售出;依遊戲代號排序。毛利率 = 毛利 ÷ 淨銷售金額。"
+        "gamesCount": "售出 = 刷條碼 + 手動標記 + 依張數標記售出 + 補登售出;依遊戲代號排序。毛利率 = 毛利 ÷ 淨銷售金額。",
+        "customerAdvances": "依交易時間歸期間(交班結帳的代墊、應付客戶以送出審核的時間為準),沖正在沖正那一期以負數扣回。期末客戶欠店、店欠客戶是期間結束那一刻各帳戶餘額的合計,不是期間內發生的。",
+        "unredeemedPrizes": "這段期間登記、沖正、已領獎的銀未兌(筆數與給客戶的金額),以及期末還沒領獎的。",
+        "shiftDeclared": "期間內第一次送出的交班結帳({count} 張有申報),看期末那一刻有效的那一次送出(退回後再送出照新的那次;和 5a 交班差額同一個口徑)。日結、舊的結帳單沒有申報,不算。"
       },
       "footnotes": {
         "cashMovement": "5b 不是完整的現金帳:賣出收的現金在 1 銷售、兌獎付的現金在 3 兌獎,這裡不重複列。要看抽屜和小金庫的完整應有,請看帳戶管理的即時現金帳。",
-        "bank": "同一類型合成一列,沖正算在同一列。期末餘額 = 期初餘額 + 期末以前所有交易,包含別家店的。"
+        "bank": "同一類型合成一列,沖正算在同一列。期末餘額 = 期初餘額 + 期末以前所有交易,包含別家店的。",
+        "customerAdvances": "收回、支付客戶的現金也在 5b 現金移動;代墊、應付客戶的現金在交班結帳的應有現金裡,不另列在 5b。",
+        "unredeemedPrizes": "登記時從銀行扣款的那一筆也算在「銀行」區塊的「銀未兌」類型;已領獎的入帳是「兌獎入帳」。期末未領獎依日期重算(之後才沖正已領獎的,算回未領獎)。",
+        "shiftDeclared": "這些金額都已算進那一班的應有現金,不另列在 5b 現金移動;代墊、應付客戶核准後記進客戶代墊款帳戶,6b 是帳戶的角度,不和這裡相加。"
       },
       "columns": {
         "item": "項目",
@@ -1070,7 +1204,8 @@
         "stocktake": "補登售出",
         "refund": "退貨退款(已結帳的班)",
         "cashCorrection": "現金更正",
-        "other": "其他"
+        "other": "其他",
+        "customerAdvance": "客戶代墊款"
       },
       "bankTypes": {
         "deposit": "存入",
@@ -1083,6 +1218,7 @@
         "wholesale_income": "批售收入",
         "wholesale_expense": "批售支出",
         "license_rent": "牌租",
+        "unredeemed_prize": "銀未兌",
         "adjustment": "調整",
         "other": "其他"
       },
@@ -1096,7 +1232,9 @@
         "transfer_in": "調貨收入(現金)",
         "wholesale_in": "批售收入(現金)",
         "wholesale_out": "批售支出(現金)",
-        "correction": "現金更正"
+        "correction": "現金更正",
+        "customer_advance_collect": "客戶代墊款收回",
+        "customer_payout": "支付客戶運動彩金"
       },
       "outstanding": {
         "purchaseToPay": "待付進貨款",
@@ -1222,7 +1360,9 @@
         "receivedUnshipped": "期末已收未出貨",
         "pendingAtEnd": "期末批售中",
         "pendingAtEndNote": "{books} 本 · {list};被審核中的批售單鎖住,仍算在期末庫存",
-        "pendingAtEndNoteNoCost": "{books} 本、批售金額 {amount} · {list};被審核中的批售單鎖住,仍算在期末庫存"
+        "pendingAtEndNoteNoCost": "{books} 本、批售金額 {amount} · {list};被審核中的批售單鎖住,仍算在期末庫存",
+        "redemptionUnregistered": "未逐張登記的兌獎",
+        "redemptionUnregisteredNote": "交班時台彩投注機的兌獎合計 − 已刷條碼登記"
       },
       "closing": {
         "closed": "已關帳",
@@ -1246,6 +1386,29 @@
         "numbered": "編號",
         "count": "張數",
         "converting": "轉換中"
+      },
+      "customerAdvances": {
+        "advance": "代墊(客戶欠店增加)",
+        "collect": "收回",
+        "payable": "應付客戶(店欠客戶增加)",
+        "payout": "支付客戶",
+        "customerOwes": "期末客戶欠店",
+        "storeOwes": "期末店欠客戶"
+      },
+      "unredeemedPrizes": {
+        "registered": "登記",
+        "reversed": "沖正",
+        "claimed": "已領獎",
+        "unclaimedAtEnd": "期末未領獎"
+      },
+      "shiftDeclared": {
+        "computerSales": "電腦型總銷售",
+        "computerRedemptions": "電腦型總兌獎",
+        "computerNet": "電腦型淨額",
+        "sportsBalance": "運動彩券現金結餘",
+        "advance": "代墊(應有扣掉)",
+        "payable": "應付客戶(應有加回)",
+        "total": "對應有現金的合計"
       }
     },
     "shiftCheckouts": {
@@ -1263,7 +1426,11 @@
         "reason": "原因",
         "postClose": "事後更正",
         "stocktake": "盤點",
-        "status": "審核"
+        "status": "審核",
+        "redemptions": "兌獎",
+        "computerNet": "電腦型淨額",
+        "sportsBalance": "運彩結餘",
+        "advanceNet": "代墊淨額"
       },
       "status": {
         "pending": "待審核",
@@ -1358,7 +1525,9 @@
         "OPTION_DISABLED": "選的選項已停用,請重新選擇",
         "RULE_NOT_TOGGLEABLE": "這條規則不能關閉",
         "PUNCH_NOT_ALLOWED": "這筆排班現在不能打這種卡",
-        "CONCURRENT_EDIT": "別人剛好也在修改,請重新整理後再試"
+        "CONCURRENT_EDIT": "別人剛好也在修改,請重新整理後再試",
+        "PUNCH_PHOTO_REQUIRED": "這家店打卡要附照片,請先拍照或選一張照片",
+        "PUNCH_PHOTO_INVALID": "照片沒有上傳成功,請重新選擇照片"
       },
       "demandReasons": {
         "STORE_CLOSED": "這段時間有店休,不能建人力需求"
@@ -2299,6 +2468,17 @@
         "none": "這天沒有班",
         "dayOff": "這天整天畫休",
         "breakMinutes": "休息 {minutes} 分鐘"
+      },
+      "punchPhoto": {
+        "decodeFailed": "這個檔案讀不出圖片,請換一張照片",
+        "tooLarge": "照片太大,壓縮後仍超過 2MB,請換一張照片",
+        "uploadFailed": "照片上傳失敗,請再試一次",
+        "confirmTitle": "確認打卡照片",
+        "confirmHint": "照片沒問題就按「打卡」;要換一張按「重拍」。按「取消」不會打卡。",
+        "previewAlt": "打卡照片預覽",
+        "cancel": "取消",
+        "retake": "重拍",
+        "confirm": "打卡"
       }
     },
     "attendance": {
@@ -2353,14 +2533,15 @@
       },
       "export": {
         "button": "匯出 Excel",
-        "note": "{year} 年 {month} 月出勤紀錄",
-        "fileName": "出勤紀錄-{month}",
+        "note": "{from} – {to} 出勤紀錄",
+        "fileName": "出勤紀錄-{from}-{to}",
         "empty": "這個範圍沒有排班,沒有可以匯出的資料",
         "temporary": "臨",
         "makeup": "補卡",
         "columns": {
           "date": "日期",
           "person": "人員",
+          "org": "分店",
           "entry": "排班",
           "clockIn": "上班",
           "clockOut": "下班",
@@ -2371,8 +2552,30 @@
           "lateMinutes": "遲到",
           "earlyLeaveMinutes": "早退",
           "specialDayCategory": "特殊日類別",
-          "makeupNote": "補卡註記"
-        }
+          "makeupNote": "補卡註記",
+          "total": "合計"
+        },
+        "title": "匯出出勤紀錄(工時報表)",
+        "orgs": "分店(可多選)",
+        "fromDate": "起日",
+        "toDate": "迄日",
+        "includeSupport": "含支援其他分店的時數(員工去沒選到的分店支援)",
+        "hint": "Excel 兩張工作表:總表(一人一列,含各分店時數與合計)、明細(一班一列)。時數是實際工時(下班 − 上班 − 休息),缺卡的班不算。",
+        "onlyPerson": "只匯出 {name} 的出勤紀錄",
+        "submit": "匯出",
+        "exporting": "匯出中…",
+        "errors": {
+          "orgsRequired": "請選擇分店",
+          "required": "必填",
+          "toBeforeFrom": "迄日不能早於起日",
+          "tooLong": "期間最長 {months} 個月"
+        },
+        "sheets": {
+          "summary": "總表",
+          "detail": "明細"
+        },
+        "supportOrg": "{name}(支援)",
+        "summaryNote": "時數 = 實際工時(下班 − 上班 − 休息,小時);缺卡的班不算"
       },
       "reassign": {
         "title": "修改這張打卡對應的排班",
@@ -2404,7 +2607,34 @@
         "submit": "送出",
         "submitted": "已送出補打卡申請",
         "returnedHint": "這張申請被退回了,請確認對應排班後再送出",
-        "entryDeleted": "對應的排班已被刪除,不能核准;請退回讓申請人重選"
+        "entryDeleted": "對應的排班已被刪除,不能核准;請退回讓申請人重選",
+        "photo": "照片",
+        "photoPick": "選擇照片",
+        "photoReplace": "換一張",
+        "photoRemove": "移除",
+        "photoUploading": "照片上傳中…",
+        "photoHint": "選填;這家店規定打卡要附照片時必填",
+        "photoRequiredHint": "這家店打卡要附照片",
+        "photoRequired": "請上傳照片",
+        "photoNone": "沒有附照片",
+        "photoView": "查看照片",
+        "photoOpenFailed": "照片開不起來,請再試一次",
+        "photoLoading": "照片載入中…"
+      },
+      "photo": {
+        "loading": "照片載入中…",
+        "loadFailed": "照片載入失敗,或你看不到這張照片",
+        "none": "這張卡沒有照片",
+        "close": "關閉",
+        "button": "照片",
+        "title": "打卡照片 · {name}",
+        "headingIn": "上班 {time}",
+        "headingOut": "下班 {time}",
+        "typeIn": "上班",
+        "typeOut": "下班",
+        "makeupTag": "補打卡",
+        "noPhoto": "沒有照片",
+        "uploadedAt": "照片 {time} 上傳"
       }
     }
   },
@@ -2419,7 +2649,11 @@
       "positiveInteger": "要填大於 0 的整數",
       "requiredDate": "必填,請選擇日期",
       "requiredTime": "必填,請選擇時間",
-      "summary": "最多 {max} 個字;調整、其他必填"
+      "summary": "最多 {max} 個字;調整、其他必填",
+      "photo": "必填,請選照片",
+      "nonNegativeInteger": "要填 0 以上的整數",
+      "payout": "要填大於 0、不超過中獎金額的整數",
+      "debitAmount": "要填大於 0、不超過給客戶金額的整數"
     },
     "badgeDescription": "待結清款項的筆數(有待付、待退、待收的單據)",
     "tabs": {
@@ -2427,7 +2661,9 @@
       "bankAccounts": "銀行帳戶",
       "cash": "即時現金帳",
       "outstanding": "待結清款項",
-      "close": "關帳"
+      "close": "關帳",
+      "customerAdvances": "客戶代墊款",
+      "unredeemedPrizes": "銀未兌"
     },
     "status": {
       "active": "使用中",
@@ -2445,6 +2681,7 @@
       "wholesale_income": "批售收入",
       "withdrawal": "提領",
       "license_rent": "牌租",
+      "unredeemed_prize": "銀未兌",
       "purchase_expense": "進貨支出",
       "transfer_expense": "調貨支出",
       "wholesale_expense": "批售支出",
@@ -2462,7 +2699,9 @@
       "wholesale_in": "批售收入",
       "refund": "退貨退款",
       "correction_increase": "現金更正(增加)",
-      "correction_decrease": "現金更正(減少)"
+      "correction_decrease": "現金更正(減少)",
+      "customer_advance_collect": "客戶代墊款收回",
+      "customer_payout": "支付客戶運動彩金"
     },
     "places": {
       "drawer": "抽屜",
@@ -2748,7 +2987,10 @@
         "confirmLabel": "輸入月份確認",
         "confirmHelper": "請輸入 {month}",
         "cancel": "取消",
-        "submit": "關帳"
+        "submit": "關帳",
+        "customerAdvance": "客戶代墊款 {name}(正 = 客戶欠店)",
+        "unredeemedPrizes": "銀未兌 月底未領獎",
+        "unredeemedPrizesValue": "{count} 筆 / {amount}"
       },
       "documentKinds": {
         "sale_reversal": "撤銷售出",
@@ -2796,7 +3038,161 @@
       "PERIOD_OUT_OF_ORDER": "要依序關帳,請先關更早的月份",
       "PERIOD_SHIFTS_NOT_CLOSED": "那個月還有收銀班次沒結帳",
       "PERIOD_PENDING_DOCUMENTS": "那個月還有審核中的單據,請先處理",
-      "RENUMBER_REQUIRED": "有設「必須」的張數店本月最後一次日結前沒做補點編號,不能關帳"
+      "RENUMBER_REQUIRED": "有設「必須」的張數店本月最後一次日結前沒做補點編號,不能關帳",
+      "CUSTOMER_ADVANCE_ACCOUNT_DUPLICATE": "這家店已經有同名的客戶帳戶",
+      "CUSTOMER_ADVANCE_ACCOUNT_HAS_TRANSACTIONS": "這個客戶帳戶已經有交易,不能刪除,只能停用",
+      "UNREDEEMED_PRIZE_CLAIMED": "這筆銀未兌已領獎:要先到入帳的銀行帳戶沖正那一筆兌獎入帳",
+      "UNREDEEMED_PRIZE_NOT_UNCLAIMED": "這筆銀未兌已經不是未領獎,請重新整理",
+      "UNREDEEMED_PRIZE_PHOTO_INVALID": "照片沒有上傳成功,請重新選照片",
+      "TICKET_CODE_INVALID": "看不懂這個編號,請刷背面編號",
+      "TICKET_CODE_NEEDS_BACK": "對不到本店的刮刮樂,請刷背面編號",
+      "TICKET_ALREADY_REDEEMED": "這張已經兌過獎或登記過銀未兌",
+      "PERIOD_CLOSED": "那個月已經關帳,不能登記到那個月"
+    },
+    "customerAdvances": {
+      "new": "+ 新增客戶帳戶",
+      "listAria": "客戶代墊款帳戶清單",
+      "empty": "還沒有客戶代墊款帳戶",
+      "columns": {
+        "name": "客戶",
+        "org": "分店",
+        "balance": "餘額",
+        "latest": "最近一筆"
+      },
+      "sides": {
+        "customer_owes": "客戶欠店",
+        "store_owes": "店欠客戶"
+      },
+      "types": {
+        "advance": "代墊",
+        "collect": "收回",
+        "payable": "應付客戶",
+        "payout": "支付客戶"
+      },
+      "sources": {
+        "checkout": "交班結帳",
+        "board": "看板"
+      },
+      "reversal": "沖正",
+      "createTitle": "新增客戶帳戶",
+      "createHint": "帳戶歸屬一家分店,建立後不能改分店。代墊、應付客戶在交班結帳第 ③ 步登記;收回、支付客戶在看板的 [客戶代墊款 ▾]。",
+      "createSuccess": "已新增客戶帳戶",
+      "cancel": "取消",
+      "create": "新增",
+      "fields": {
+        "org": "分店",
+        "name": "客戶名稱",
+        "phone": "電話",
+        "note": "備註"
+      },
+      "view": {
+        "phone": "電話 {phone}",
+        "phoneNone": "未填電話",
+        "periodIncrease": "期間增加(客戶欠店)",
+        "periodDecrease": "期間減少",
+        "listAria": "客戶代墊款交易",
+        "columns": {
+          "source": "來源",
+          "note": "備註",
+          "increase": "增加",
+          "decrease": "減少",
+          "createdBy": "登記人"
+        },
+        "postClose": "交班後",
+        "balanceHint": "餘額為正 = 客戶欠店,為負 = 店欠客戶。這裡只能沖正;代墊、應付客戶從交班結帳來,收回、支付客戶從看板來。",
+        "reverseHint": "會寫一筆相反的交易,原交易保留;原交易有現金流水(收回 / 支付)時一起沖。交班已結束的,記在那一班的關帳後更正。",
+        "deleteHint": "已有交易的帳戶不能刪除,只能停用"
+      }
+    },
+    "unredeemedPrizes": {
+      "new": "+ 登記銀未兌",
+      "listAria": "銀未兌清單",
+      "empty": "沒有銀未兌",
+      "summary": "未領獎 {count} 筆,給客戶合計 {amount}",
+      "columns": {
+        "date": "日期",
+        "org": "分店",
+        "ticket": "刮刮樂",
+        "prize": "中獎金額",
+        "tax": "稅額",
+        "payout": "給客戶",
+        "account": "扣款帳戶",
+        "status": "狀態"
+      },
+      "filters": {
+        "status": "狀態",
+        "all": "全部"
+      },
+      "statuses": {
+        "unclaimed": "未領獎",
+        "claimed": "已領獎",
+        "reversed": "已沖正"
+      },
+      "fields": {
+        "org": "分店",
+        "occurredAt": "日期",
+        "photo": "中獎刮刮樂照片(必填)",
+        "prizeAmount": "中獎金額",
+        "incomeTax": "所得稅(20%)",
+        "stampTax": "印花稅(0.4%)",
+        "payoutAmount": "給客戶金額",
+        "ticketCode": "刮刮樂編號(刷條碼或手輸)",
+        "debitAccount": "從銀行帳戶扣款(選填)",
+        "note": "備註",
+        "claimedAt": "領獎日期",
+        "claimAmount": "入帳金額",
+        "claimAccount": "入帳帳戶",
+        "reason": "沖正原因",
+        "debitAmount": "扣款金額"
+      },
+      "photo": {
+        "hint": "中獎刮刮樂的照片(會先壓縮再上傳)",
+        "decodeFailed": "讀不出這張圖片,請換一張",
+        "tooLarge": "照片太大,壓縮後仍超過 2MB,請換一張",
+        "uploadFailed": "照片上傳失敗,請再試一次",
+        "take": "拍照",
+        "pick": "選照片",
+        "retake": "重拍",
+        "replace": "換一張",
+        "uploading": "照片上傳中…",
+        "previewAlt": "中獎刮刮樂照片"
+      },
+      "taxHint": "超過 {threshold} 才扣稅:所得稅 20%、印花稅 0.4%,各自四捨五入到元;改了中獎金額會重算,也可以手動改。",
+      "ticketCodeHint": "選填;刷背面編號。同一張只能兌一次(店面兌獎與銀未兌共用)",
+      "noDebit": "不扣款",
+      "debitHint": "沒選扣款帳戶 = 現金另外運來,不記帳。選了會同時記一筆銀行支出「銀未兌」,金額是扣款金額(預設 = 給客戶金額,可以改小);沖正時兩邊一起反向。日期不能選已關帳的月份。",
+      "recordTitle": "登記銀未兌",
+      "record": "登記",
+      "cancel": "取消",
+      "claimTitle": "已領獎 · {ticket}",
+      "claimSubmit": "已領獎",
+      "claimSuccess": "已記為已領獎",
+      "claimHint": "會記一筆銀行「兌獎入帳」,這筆銀未兌改成「已領獎」;沖正那筆入帳時狀態回到「未領獎」。",
+      "reverseTitle": "沖正銀未兌",
+      "reverseSubmit": "沖正",
+      "reverseTarget": "{ticket},給客戶 {amount}",
+      "reverseHint": "只能沖正未領獎的。登記時有扣款的那一筆一起反向;這張刮刮樂可以重新登記或在店面兌獎。",
+      "detail": {
+        "title": "銀未兌詳情",
+        "close": "關閉",
+        "claim": "已領獎",
+        "reverse": "沖正",
+        "notFound": "找不到這筆銀未兌",
+        "noTicket": "(沒有刮刮樂編號)",
+        "photoAlt": "中獎刮刮樂照片",
+        "withSystem": "{value}(系統算 {system})",
+        "claimed": "領獎",
+        "claimedValue": "{date} 入帳 {amount}({account})",
+        "reversed": "沖正",
+        "reversedValue": "{date}:{reason}",
+        "createdBy": "登記",
+        "createdByValue": "{name} 於 {date}",
+        "unclaimHint": "要改回未領獎,到入帳的銀行帳戶沖正那一筆「兌獎入帳」。"
+      },
+      "noDebitCell": "—(另外運現金來)",
+      "debitAmountHint": "預設 = 給客戶金額,可以改小;不夠的部分是店外帶來的現金,不記帳",
+      "ticketOwnStore": "{ticket}",
+      "ticketOtherStore": "外店 {ticket}"
     }
   },
   "lotteryPurchasing": {
@@ -2933,7 +3329,8 @@
           "invalid": "看不懂這個碼,請刷這本最後一張的背面編號或正面條碼",
           "no_game": "正面條碼沒有遊戲代號,請先選「正面條碼的遊戲」",
           "unknown_game": "遊戲代號 {gameCode} 不是販售中的遊戲",
-          "duplicate": "本號 {bookNo} 已經在這張單上"
+          "duplicate": "本號 {bookNo} 已經在這張單上",
+          "overlap": "本號 {bookNo} 這一張和這張單同一本的另一段重疊"
         },
         "pickBranch": "請先選進貨分店",
         "empty": "還沒刷任何一本:刷這本最後一張的條碼加入",
@@ -2943,7 +3340,9 @@
           "tickets": "張數",
           "bookPrice": "整本金額",
           "rate": "批購金額率",
-          "amount": "批購金額"
+          "amount": "批購金額",
+          "ticketOrSegment": "最後張號 / 張號",
+          "faceAmount": "面額金額"
         },
         "rateOf": "本號 {bookNo} 的批購金額率",
         "groupTitle": "{code} {name} · {price} 元({books} 本)小計 {subtotal}",
@@ -2957,7 +3356,26 @@
         "saveDraft": "存草稿",
         "submit": "送出",
         "draftSaved": "已存草稿",
-        "submitted": "進貨單已送出"
+        "submitted": "進貨單已送出",
+        "groupTitleScattered": "{code} {name} · {price} 元({books} 本 + 零散 {tickets} 張)小計 {subtotal}",
+        "scattered": {
+          "mode": "進貨方式",
+          "modes": {
+            "whole": "整本",
+            "scattered": "零散(不是整本)"
+          },
+          "detail": "零散",
+          "waiting": "等另一端:{bookNo} 已刷 #{ticketNo},刷這段的另一端,或按 [只要這一張]",
+          "keepSingle": "只要這一張",
+          "waitingRow": "已刷 #{ticketNo} · 等另一端",
+          "waitingFooter": "還有 {count} 列在等另一端:刷這段的另一端,或按 [只要這一張]",
+          "problems": {
+            "whole_exists": "{bookNo} 整本已在系統({store}),不能再進",
+            "overlap": "#{ticketNos} 已經進過貨{documents},同一張不能再進,請改刷別的張",
+            "dealer_mismatch": "這本之前由{dealer}進貨,同一本要同一位批購甲類"
+          },
+          "problemsFooter": "有 {count} 列零散不能進,請移除或改刷後再送出"
+        }
       },
       "view": {
         "title": "進貨單",
@@ -2975,7 +3393,8 @@
         "purchaseTotal": "批購合計",
         "status": "狀態",
         "aria": "批購紀錄",
-        "empty": "還沒有批購紀錄"
+        "empty": "還沒有批購紀錄",
+        "booksWithScattered": "{books} 本 + {tickets} 張"
       },
       "redemption": {
         "title": "兌獎(勾選這次拿去兌獎的兌獎紀錄)",
@@ -3002,7 +3421,7 @@
       "edit": {
         "title": "編輯進貨單",
         "titleWithNo": "編輯進貨單 {serialNo}",
-        "lockedHint": "已點收的本不能修改;送出後會回到點收,由進貨分店點收剩下的本",
+        "lockedHint": "已點收的本不能修改,進貨分店、批購甲類、批購日期也不能改;送出後會回到點收,由進貨分店點收剩下的本",
         "loadFailed": "讀不到這張進貨單的點收狀態,請重新整理",
         "keptLines": "有 {count} 列明細讀不到內容,畫面沒有列出,會照原樣保留"
       }
@@ -3043,7 +3462,11 @@
         "PURCHASE_SCAN_AMBIGUOUS_GAME": "這個本號有多款遊戲,請刷背面編號或選遊戲",
         "TRANSFER_SCAN_AMBIGUOUS_GAME": "這個本號有多款遊戲,請刷背面編號或選遊戲",
         "ticketAlreadyReceived": "{count, plural, =1 {這張已經點收} other {{tickets} 已經點收}}",
-        "TRANSFER_WHOLE_ROW_TICKETS": "整本的列請刷一張,整本一起點收"
+        "TRANSFER_WHOLE_ROW_TICKETS": "整本的列請刷一張,整本一起點收",
+        "PURCHASE_SCATTERED_END": "等另一端",
+        "PURCHASE_SCATTERED_NOT_END": "刷到這段中間的張,請刷這段頭尾的其中一張",
+        "PURCHASE_SCATTERED_WHOLE_EXISTS": "這本已整本在系統,不能點收這段,請退回更正",
+        "PURCHASE_SCATTERED_OVERLAP": "這段有張已經進過貨,請退回更正"
       },
       "wrongStore": {
         "title": "這本不是送到這家店",
@@ -3063,7 +3486,18 @@
         "received": "已點收 {received} / {total}",
         "separator": ","
       },
-      "partial": "部分點收"
+      "partial": "部分點收",
+      "scattered": {
+        "waiting": "等另一端:{bookNo} 已刷 #{ticketNo},請刷這段的另一端 #{otherEnd}",
+        "detail": "零散",
+        "ticketColumn": "最後張號 / 張號",
+        "amountColumn": "金額",
+        "progress": "整本 {wholeReceived} / {wholeTotal}、零散 {scatteredReceived} / {scatteredTotal} 張",
+        "completeAmount": "完成這次點收({amount})",
+        "completedAmount": "這次點收了 {amount}",
+        "amountSegments": "{segments} 段",
+        "amountBooksAndSegments": "{books} 本 + {segments} 段"
+      }
     },
     "transfer": {
       "badgeDescription": "點收關卡(第二關)在你手上的調貨單",
@@ -3169,7 +3603,8 @@
           "wholesaled": "#{ticketNo} 已批售,不能調",
           "inTransit": "#{ticketNo} 在調貨途中,不能調",
           "skipped": "#{ticketNo} 記為跳號,不能調",
-          "elsewhere": "#{ticketNo} 在別家店,不能調"
+          "elsewhere": "#{ticketNo} 在別家店,不能調",
+          "notPurchased": "#{ticketNo} 未進貨,不能調"
         },
         "cellStates": {
           "counter": "在檯面上",
@@ -3182,7 +3617,8 @@
           "wholesaled": "已批售",
           "inTransit": "在途",
           "skipped": "跳號",
-          "elsewhere": "在別家店"
+          "elsewhere": "在別家店",
+          "notPurchased": "未進貨"
         },
         "blockedHandling": {
           "counter": "請先收回到庫存,",
@@ -3195,7 +3631,8 @@
           "wholesaled": "",
           "inTransit": "",
           "skipped": "",
-          "elsewhere": ""
+          "elsewhere": "",
+          "notPurchased": ""
         },
         "blockedRow": "{game} · {bookNo}:{ranges} 現在是「{state}」,不能調。{handling}或從這一列移除後再送出。"
       },
@@ -3310,9 +3747,9 @@
         },
         "branch": "進貨分店",
         "dealer": "甲類",
-        "thisTime": "第 {no} 次點收({count} 本)",
-        "receivedSoFar": "已點收({count} 本)",
-        "missing": "尚未到的本({count} 本)",
+        "thisTime": "第 {no} 次點收({amount})",
+        "receivedSoFar": "已點收({amount})",
+        "missing": "尚未到的本({amount})",
         "noneMissing": "尚未到的本:無",
         "columns": {
           "game": "遊戲",
@@ -3322,7 +3759,10 @@
         "progress": "{received} / {total}",
         "bookNos": "本號:",
         "receiverSign": "點收人簽名",
-        "courierSign": "送貨人簽名"
+        "courierSign": "送貨人簽名",
+        "bookCount": "{books} 本",
+        "booksAndTickets": "{books} 本 + {tickets} 張",
+        "scatteredLine": "{bookNo} {segment}({tickets} 張)"
       },
       "transferShipment": {
         "title": "調貨出貨單",
@@ -3506,7 +3946,8 @@
           "transferring": "{bookNo} 調貨中({serialNo}),不能批售",
           "wholesaling": "{bookNo} 批售中({serialNo}),不能批售",
           "locked": "{bookNo} 被其他單據鎖住,不能批售",
-          "not_in_stock": "{bookNo} 不是整本在庫存未售,不能批售"
+          "not_in_stock": "{bookNo} 不是整本在庫存未售,不能批售",
+          "scattered": "{bookNo} 是零散本(還有未進貨的張),不能整本批售"
         },
         "columns": {
           "book": "遊戲 / 本號",
@@ -3590,6 +4031,7 @@
     "PURCHASE_GAME_DISCONTINUED": "明細有已停售的遊戲,請拿掉後再送出",
     "PURCHASE_BOOK_DUPLICATE": "有本號和其他進貨單或既有的本重複",
     "PURCHASE_RECEIVED_ROW_CHANGED": "已點收的本不能修改或刪除",
+    "PURCHASE_RECEIVED_HEADER_CHANGED": "已有點收的本,批購甲類與批購日期不能改",
     "PURCHASE_REQUISITION_INVALID": "叫貨單要是同一家分店、待購買的叫貨單",
     "PURCHASE_DEALER_INVALID": "批購甲類要是營業中的甲類",
     "PURCHASE_TRUSTEE_INVALID": "本人批購為否時,要選這位甲類啟用中的受託人",
@@ -3665,7 +4107,12 @@
     "WHOLESALE_UNRECEIVED": "還沒收齊批售金額,不能核准(差額見結算的待收)",
     "WHOLESALE_OVERRECEIVED": "多收了,請先記退款(金額見結算的待退)",
     "WHOLESALE_NOT_DRAFT": "只有草稿可以刪除;送出過的批售單請駁回或作廢",
-    "WHOLESALE_BOOKS_IN_USE": "批售出去的刮刮樂狀態已變,不能作廢"
+    "WHOLESALE_BOOKS_IN_USE": "批售出去的刮刮樂狀態已變,不能作廢",
+    "CHECKOUT_REDEMPTION_TOTAL_REQUIRED": "請填兌獎合計(台彩投注機的立即型遊戲兌獎金額總計)",
+    "CHECKOUT_REDEMPTION_TOTAL_BELOW_REGISTERED": "兌獎合計不能小於已刷條碼登記的兌獎",
+    "CHECKOUT_DECLARED_INVALID": "交班時輸入的金額格式不對(電腦型要 0 或正整數、運彩要整數;代墊款每一筆要選帳戶、金額要正整數)",
+    "CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE": "客戶代墊款選的帳戶不是這家店的,或已停用",
+    "MAKEUP_PUNCH_PHOTO_REQUIRED": "這家店打卡要附照片,請上傳照片"
   },
   "lotteryStore": {
     "fieldErrors": {
@@ -3723,7 +4170,9 @@
       "redeem": "兌獎",
       "recentRedemptions": "最近兌獎",
       "checkout": "交班結帳",
-      "countSale": "依張數標記售出"
+      "countSale": "依張數標記售出",
+      "expectedCountHint": "交班時以台彩投注機的立即型遊戲兌獎金額總計為準",
+      "customerCash": "客戶代墊款"
     },
     "card": {
       "title": "{code} {name}",
@@ -3732,7 +4181,9 @@
       "remaining": "剩 {remaining} / {total}",
       "lowStock": "剩很少",
       "estimate": "約",
-      "gameSummary": "剩 {remaining} 張 · {books} 本"
+      "gameSummary": "剩 {remaining} 張 · {books} 本",
+      "dealerPreExisting": "導入前既有",
+      "dealerHidden": "(看不到)"
     },
     "localDialog": {
       "title": "設定本機收銀點",
@@ -3751,6 +4202,7 @@
       "float": "期初零用金",
       "floatFromVault": "從小金庫領零用金",
       "floatFromVaultHint": "選填;按 [開班] 時同時記一筆出庫(開班零用金)",
+      "floatFromVaultDefaultHint": "已帶入開班預設零用金 {amount} 元,可改;按 [開班] 時同時記一筆出庫(開班零用金)",
       "floatFirstNoWithdraw": "第一班:沒有出庫權限,期初 0。",
       "handoverSource": "來源:上一班「留給下一班」({name} {time} 交班)。",
       "notPunched": "你還沒打上班卡",
@@ -3827,12 +4279,14 @@
       "CASH_POINT_DISABLED": "這個收銀點已停用",
       "ENTRY_NOT_AVAILABLE": "選的排班不是這個人這天在這家店的排班",
       "OPENING_FLOAT_NOT_ALLOWED": "只有第一班、而且有出庫權限才能從小金庫領零用金",
-      "AMOUNT_EXCEEDS_DRAWER": "投庫金額不能超過抽屜目前的應有現金",
+      "AMOUNT_EXCEEDS_DRAWER": "投庫金額不能超過抽屜目前的應有現金;電腦型、運彩的錢交班後才算進應有,請交班後再投庫",
       "AMOUNT_EXCEEDS_VAULT": "小金庫應有不足,請先用現金更正單登記小金庫實際的錢",
       "BANK_DEPOSIT_NO_ACCOUNT": "本店沒有可用的銀行帳戶,請先到帳戶管理設定帳戶的使用組織",
       "BANK_ACCOUNT_NOT_USABLE": "這個帳戶不能用(停用,或使用組織不含這家店)",
       "PERIOD_CLOSED": "選的排班在已關帳的月份,不能選",
-      "UNEXPECTED": "操作失敗,請稍後再試"
+      "UNEXPECTED": "操作失敗,請稍後再試",
+      "CUSTOMER_PAYOUT_EXCEEDS_PAYABLE": "支付金額不能超過店欠這位客戶的錢",
+      "CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE": "這個客戶帳戶不是這家店的,或已停用"
     },
     "sale": {
       "cancel": "取消",
@@ -4100,6 +4554,9 @@
       "prize": "中獎金額",
       "rule": "單張超過 5,000 元請到銀行兌獎;超過抽屜目前應有現金({expected})時擋下。",
       "overLimit": "單張超過 5,000 元:請客人到銀行兌獎",
+      "unredeemedPrize": "這張已登記成銀未兌,不能在店面兌獎",
+      "registerUnredeemed": "登記銀未兌",
+      "registerUnredeemedHint": "客人到銀行兌獎前,店先墊錢給客人時,登記成銀未兌",
       "overDrawer": "超過抽屜目前應有現金 {expected}",
       "prizeInvalid": "要填大於 0 的整數",
       "cancel": "取消",
@@ -4187,8 +4644,10 @@
         "SHIFT_CLOSED": "這一班已送出交班結帳",
         "REDEMPTION_SENT": "已送兌,要先撤回或退回進貨單才能撤銷",
         "REDEMPTION_ALREADY_REVOKED": "這筆兌獎已撤銷",
+        "REDEMPTION_UNREDEEMED_PRIZE": "這張已登記成銀未兌,不能在店面兌獎",
         "UNEXPECTED": "操作失敗,請稍後再試"
-      }
+      },
+      "closedDeclaredHint": "這一班已結帳,兌獎以交班時台彩投注機的兌獎合計為準:撤銷不改那一班的應有現金;只有已登記超過兌獎合計的部分才算事後更正。"
     },
     "storeForms": {
       "branch": "分店",
@@ -4720,7 +5179,15 @@
         "total": "兌獎合計",
         "empty": "這一班還沒有兌獎",
         "hint": "單張超過 5,000 元請到銀行兌獎;超過抽屜目前應有現金時擋下。",
-        "rowAria": "兌獎 {ticket} {amount}"
+        "rowAria": "兌獎 {ticket} {amount}",
+        "titleRegistered": "② 兌獎(已刷條碼登記 {count} 筆)",
+        "registeredTotal": "已刷條碼登記合計",
+        "declaredLabel": "兌獎合計(台彩投注機的立即型遊戲兌獎金額總計)",
+        "declaredHelp": "交班時以台彩投注機的立即型遊戲兌獎金額總計為準;要包含上面已登記的 {registered}。",
+        "declaredInvalid": "要填 0 以上的整數",
+        "declaredBelow": "不能小於已刷條碼登記的 {registered}",
+        "unregistered": "未逐張登記的兌獎",
+        "countHint": "單張超過 5,000 元請到銀行兌獎;已登記的兌獎在開班期間已經從抽屜扣過。"
       },
       "drawer": {
         "expectedTitle": "應有現金",
@@ -4738,7 +5205,37 @@
         "pendingItem": "{form} #{serialNo} {amount}",
         "toggleAria": "展開 {item} 的明細",
         "openEntry": "點開單據",
-        "pendingNote": "審核中:{items}"
+        "pendingNote": "審核中:{items}",
+        "declared": {
+          "machinesTitle": "交班時輸入(台彩投注機、運彩機)",
+          "fields": {
+            "computerSales": "電腦型總銷售金額",
+            "computerRedemptions": "電腦型總兌獎金額",
+            "sportsBalance": "運動彩券現金結餘"
+          },
+          "errors": {
+            "computerSales": "請填 0 或正整數",
+            "computerRedemptions": "請填 0 或正整數",
+            "sportsBalance": "請填整數(可以是負數)",
+            "amount": "請填正整數"
+          },
+          "sportsHint": "空白當 0。運動彩券現金結餘可以是負數(客人中大獎、付出比收進多時)。",
+          "advancesTitle": "客戶代墊款",
+          "rowAria": "客戶代墊款第 {index} 筆",
+          "account": "客戶代墊款帳戶",
+          "noAccount": "這家店還沒有使用中的客戶帳戶,請到帳戶管理的客戶代墊款新增",
+          "direction": "方向",
+          "directions": {
+            "advance": "代墊",
+            "payable": "應付客戶"
+          },
+          "amount": "金額",
+          "note": "備註",
+          "remove": "移除",
+          "add": "+ 新增一筆",
+          "advancesHint": "代墊 = 店先替客戶付了、錢不在抽屜(應有扣掉);應付客戶 = 錢在抽屜但其實是客戶的(應有加回)。核准後才記進客戶代墊款帳戶。",
+          "rowText": "{name} · {direction}"
+        }
       },
       "items": {
         "opening": "期初零用金",
@@ -4755,7 +5252,13 @@
         "transfers": "調貨(現金)",
         "wholesales": "批售(現金)",
         "bank_deposits": "存銀行",
-        "bank_withdrawals": "銀行提領"
+        "bank_withdrawals": "銀行提領",
+        "unregistered_redemptions": "未逐張登記的兌獎",
+        "customer_collects": "客戶代墊款收回",
+        "customer_payouts": "支付客戶運動彩金",
+        "computer_lottery": "電腦型(銷售 − 兌獎)",
+        "sports_lottery": "運動彩券現金結餘",
+        "customer_advances": "客戶代墊款"
       },
       "itemCount": {
         "sales": "({count} 張)",
@@ -5018,7 +5521,11 @@
         "expected": "應有現金",
         "leftForNext": "留給下一班",
         "handedSign": "交班人簽名",
-        "successorSign": "接班人簽名"
+        "successorSign": "接班人簽名",
+        "redemptionTotal": "兌獎合計(台彩投注機)",
+        "computerNet": "電腦型(銷售 − 兌獎)",
+        "sportsBalance": "運彩現金結餘",
+        "advanceNet": "客戶代墊款"
       },
       "dailyClose": {
         "title": "日結單",
@@ -5048,6 +5555,20 @@
         "ticketNos": "號碼:",
         "ticketCount": "({count} 張)",
         "refund": "退款"
+      },
+      "customerCollect": {
+        "title": "客戶代墊款收回單",
+        "customer": "客戶",
+        "directionValue": "客戶 → 抽屜",
+        "handlerSign": "經手人簽名",
+        "customerSign": "客戶簽名"
+      },
+      "customerPayout": {
+        "title": "支付客戶運動彩金單",
+        "customer": "客戶",
+        "directionValue": "抽屜 → 客戶",
+        "handlerSign": "經手人簽名",
+        "customerSign": "客戶簽收"
       }
     },
     "recover": {
@@ -5249,6 +5770,26 @@
         "button": "期初更正 #{ticketNo}",
         "noPermission": "請店長做期初更正"
       }
+    },
+    "customerCash": {
+      "collectTitle": "客戶代墊款收回",
+      "payoutTitle": "支付客戶運動彩金",
+      "collectDialogTitle": "客戶代墊款收回 · {name}",
+      "payoutDialogTitle": "支付客戶運動彩金 · {name}",
+      "collectSubmit": "收回",
+      "payoutSubmit": "支付",
+      "account": "客戶",
+      "accountOption": "{name}({balance})",
+      "customerOwes": "客戶欠店 {amount}",
+      "storeOwes": "店欠客戶 {amount}",
+      "settled": "結清",
+      "collectNoAccount": "這家店還沒有使用中的客戶帳戶,請到帳戶管理的客戶代墊款新增",
+      "payoutNoAccount": "目前沒有店欠客戶的帳戶",
+      "collectHint": "客戶拿現金來還代墊款:錢進這個抽屜,客戶帳戶的餘額減少。會自動印收回單。",
+      "payoutHint": "從抽屜付現金給客戶(店欠客戶的運動彩金):金額不能超過店欠這位客戶的錢,也不能超過抽屜目前的應有現金;電腦型、運彩的錢交班後才算進應有。同一班機台已派彩的不用按。會自動印支付單。",
+      "collectSuccess": "已收回客戶代墊款",
+      "payoutSuccess": "已支付客戶",
+      "payoutExceedsDrawer": "支付金額不能超過抽屜目前的應有現金;電腦型、運彩的錢交班後才算進應有"
     }
   },
   "notifications": {
@@ -5298,11 +5839,14 @@
     "cancelConversion": "取消轉換",
     "converting": "張數盤點 → 編號盤點(轉換中,等補點編號)",
     "parent": "上層:{value}",
+    "amount": "{amount} 元",
+    "amountZero": "不帶入(0 元)",
     "labels": {
       "count_mode": "盤點制度",
       "renumber_required": "張數店補點編號",
       "renumber_reminder": "補點編號提醒",
-      "transfer_grid_pick": "調貨單可點格子選張"
+      "transfer_grid_pick": "調貨單可點格子選張",
+      "opening_float": "開班預設零用金"
     },
     "options": {
       "count_mode": {
@@ -5346,7 +5890,8 @@
       "transfer_grid_pick": {
         "on": "編號店的調貨單可以點格子選張。張數店一律只能刷條碼或手輸張號。",
         "off": "調貨單只能刷條碼或手輸張號選張。"
-      }
+      },
+      "opening_float": "開班視窗第一班「從小金庫領零用金」帶入這個金額,開班的人可以改;0 = 不帶入。帶入值超過小金庫應有時照樣帶入,按 [開班] 時擋下。"
     },
     "source": {
       "own": "本店自訂",
@@ -5362,7 +5907,8 @@
       "cancel": "取消",
       "save": "儲存",
       "close": "關閉",
-      "renumberToRemind": "這個月關帳時改成只警告,報表標估算並註記「月底未補點編號」。這次變更會留紀錄。"
+      "renumberToRemind": "這個月關帳時改成只警告,報表標估算並註記「月底未補點編號」。這次變更會留紀錄。",
+      "amountInvalid": "請輸入 0 以上的整數金額"
     },
     "check": {
       "checking": "檢查中…",
@@ -5372,6 +5918,9 @@
       "pendingSkipBook": "{cashPoint} · {gameCode} {gameName} · 本號 {bookNo}",
       "pendingSkipCount": "待標註 {count} 張",
       "busy": "{org}有進行中的盤點/重刷,完成或結束後再改",
+      "busySessionsTitle": "進行中的盤點:",
+      "busySession": "{org} · {scope} · {name} · {time} 開始 · 剩 {minutes} 分鐘自動結束",
+      "endFailed": "結束不了這個盤點(可能已經送出或被別人結束),已重新檢查。",
       "toConverting": "{org}會進入轉換中,直到補點編號核准;轉換中不能依張數標記售出、依張數移櫃。",
       "toNumbered": "沒有系統預設帶入的張號,直接改成編號盤點。",
       "followingToCount": "會跟著改成張數的分店",

@@ -10,10 +10,12 @@ import type {
 } from "@repo/graphql";
 
 import { api, type server } from "../../server";
+import { operationsCustomerBlocksOf } from "./operations-customer-fixtures";
 import {
   inventoryOf,
   movement,
   outstandingItem,
+  shiftDeclaredOf,
   wholesaleOf,
 } from "./operations-report-fixtures";
 
@@ -107,6 +109,7 @@ export const operationsStore = (
       inStore: qty(2, n(1500)),
       sent: qty(4, n(8000)),
       revoked: qty(1, 500),
+      unregisteredAmount: 0,
     },
     inventory: countStore
       ? {
@@ -150,6 +153,8 @@ export const operationsStore = (
         movement("correction", 1, 100, 0),
       ],
     },
+    shiftDeclared: shiftDeclaredOf(index),
+    ...operationsCustomerBlocksOf(n),
     bankAccounts: [
       {
         __typename: "LotteryOperationsBankAccount",
@@ -232,6 +237,7 @@ const shiftRow = (
   orgId,
   cashPointId: "cp-counter",
   cashPointName: "店內櫃台",
+  redemptions: 0,
   openedAt: "2026-10-16T08:00:00.000Z",
   submittedAt: "2026-10-16T14:10:00.000Z",
   leader: "李大華",

@@ -23,13 +23,15 @@ export default [
     },
   },
   {
-    // 所有權方向:底座檔不得 import 專案來源,只有兩個固定組裝入口例外。
+    // 所有權方向:底座檔不得 import 專案來源,只有三個固定組裝入口例外。
     // 專案 fixture 只豁免這一條(它要以專案身分接進入口),裸查禁令照樣適用。
     files: ["src/**/*.ts"],
     ignores: [
       "src/project/**",
       "src/app.module.ts",
       "src/database/database.module.ts",
+      // 上傳用途的合成(底座登記 + project/upload-purposes.ts):路徑歸屬與規則是純常數,各模組靜態 import
+      "src/storage/upload-rules.ts",
       `${PROJECT_FIXTURE}/**`,
     ],
     rules: {
@@ -42,7 +44,7 @@ export default [
               target: "./src",
               from: "./src/project",
               message:
-                "底座不得 import 專案來源(src/project);只有 app.module.ts 與 database/database.module.ts 兩個組裝入口可以。",
+                "底座不得 import 專案來源(src/project);只有 app.module.ts、database/database.module.ts 與 storage/upload-rules.ts 三個組裝入口可以。",
             },
           ],
         },

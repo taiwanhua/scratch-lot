@@ -13,7 +13,8 @@ import {
 /**
  * 刮刮樂設定的**定義**(張數店規格第 4 節「第一批設定」、5.5):前後端共用同一份清單,設定頁依本清單順序一條一列。
  *
- * 每條設定都是「從幾個選項選一個」,存進 `lottery_settings.value` 的形狀一律 `{ option: string }`;
+ * 設定分兩種(`kind`):`option` 從幾個選項選一個;`amount` 填一個非負整數金額(例:開班預設零用金)。
+ * 存進 `lottery_settings.value` 的形狀一律 `{ option: string }`(金額型存十進位數字字串,例 `"3000"`);
  * `lottery_settings` 整張照抄 `schedule_settings`(`enabled` 一律 true、`level` null、`order` 0,這批設定沒有開關與等級)。
  * 生效值沿組織樹往上找:分店 → 區域 → 最上層組織 → 程式預設(共用的 `@repo/domain/project/org-setting-chain`)。
  */
@@ -23,6 +24,7 @@ export const LOTTERY_SETTING_KEYS = {
   renumberRequired: "renumber_required",
   renumberReminder: "renumber_reminder",
   transferGridPick: "transfer_grid_pick",
+  openingFloat: "opening_float",
 } as const;
 export type LotterySettingKey =
   (typeof LOTTERY_SETTING_KEYS)[keyof typeof LOTTERY_SETTING_KEYS];
@@ -41,11 +43,19 @@ export const COUNT_MODE_SETTINGS: readonly CountModeSetting[] = [
   COUNT_MODE.count,
 ];
 
+/** 設定的種類:`option` 選一個選項、`amount` 填非負整數金額。 */
+export const LOTTERY_SETTING_KINDS = ["option", "amount"] as const;
+export type LotterySettingKind = (typeof LOTTERY_SETTING_KINDS)[number];
+
+/** 金額型設定的上限(一千萬元;防止誤輸入過大的數字)。 */
+export const LOTTERY_SETTING_AMOUNT_MAX = 10_000_000;
+
 export interface LotterySettingDefinition {
   key: LotterySettingKey;
+  kind: LotterySettingKind;
   /** 規格名詞(api 端的稽核與錯誤訊息用;admin 的畫面文字在 i18n `lotterySettings.labels.<key>`) */
   label: string;
-  /** 可選的值,依畫面上的順序 */
+  /** 可選的值,依畫面上的順序;金額型為空 */
   options: readonly string[];
   /** 程式預設(整條鏈上都沒有設定時用它) */
   defaultOption: string;
@@ -56,27 +66,39 @@ export const LOTTERY_SETTING_DEFINITIONS: readonly LotterySettingDefinition[] =
   [
     {
       key: LOTTERY_SETTING_KEYS.countMode,
+      kind: "option",
       label: "盤點制度",
       options: COUNT_MODE_SETTINGS,
       defaultOption: COUNT_MODE.numbered,
     },
     {
       key: LOTTERY_SETTING_KEYS.renumberRequired,
+      kind: "option",
       label: "張數店補點編號",
       options: RENUMBER_REQUIREMENTS,
       defaultOption: "remind",
     },
     {
       key: LOTTERY_SETTING_KEYS.renumberReminder,
+      kind: "option",
       label: "補點編號提醒",
       options: RENUMBER_CYCLES,
       defaultOption: "monthly",
     },
     {
       key: LOTTERY_SETTING_KEYS.transferGridPick,
+      kind: "option",
       label: "調貨單可點格子選張",
       options: TRANSFER_GRID_PICK_OPTIONS,
       defaultOption: "on",
+    },
+    {
+      // 開班視窗第一班「從小金庫領零用金」的初值(客戶回饋 2026-12;0 = 不帶入)
+      key: LOTTERY_SETTING_KEYS.openingFloat,
+      kind: "amount",
+      label: "開班預設零用金",
+      options: [],
+      defaultOption: "0",
     },
   ];
 
@@ -86,6 +108,22 @@ export function lotterySettingDefinitionOf(
   return LOTTERY_SETTING_DEFINITIONS.find(
     (definition) => definition.key === key,
   );
+}
+
+/**
+ * 這個值是不是這條設定可以存的值:選項型要在選項裡;金額型要是 0 ~ 上限的整數(十進位字串、不帶正負號與前導 0)。
+ */
+export function isLotterySettingOption(
+  definition: LotterySettingDefinition,
+  option: string,
+): boolean {
+  if (definition.kind === "amount") {
+    return (
+      /^(0|[1-9]\d*)$/.test(option) &&
+      Number(option) <= LOTTERY_SETTING_AMOUNT_MAX
+    );
+  }
+  return definition.options.includes(option);
 }
 
 /** 存進 `value` 的形狀。 */
@@ -121,7 +159,8 @@ function optionOfRow(
   row: LotterySettingRow,
 ): string | undefined {
   const option = row.value.option;
-  return typeof option === "string" && definition.options.includes(option)
+  return typeof option === "string" &&
+    isLotterySettingOption(definition, option)
     ? option
     : undefined;
 }
@@ -214,4 +253,14 @@ export function renumberCycleOf(
     chain,
     rows,
   ) as RenumberCycle;
+}
+
+/** 開班預設零用金的生效值(元;0 = 不帶入)。 */
+export function openingFloatOf(
+  chain: readonly string[],
+  rows: readonly LotterySettingRow[],
+): number {
+  return Number(
+    lotterySettingOptionOf(LOTTERY_SETTING_KEYS.openingFloat, chain, rows),
+  );
 }

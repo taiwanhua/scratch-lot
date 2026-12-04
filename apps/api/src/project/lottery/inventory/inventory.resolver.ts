@@ -7,12 +7,14 @@ import { RequireTenant } from "../../tenant-scope/require-tenant.decorator";
 import {
   LotteryAllocationsInput,
   LotteryInventoryBooksInput,
+  LotteryInventoryGameStatsInput,
   LotteryStockOverviewInput,
   LotteryTicketLookupInput,
   MarkLotterySkippedTicketsInput,
   RecoverLotteryTicketsInput,
   ScrapLotteryTicketsInput,
   SetLotteryAllocationInput,
+  SkipLotteryNotPurchasedTicketsInput,
   SwapLotterySkippedTicketInput,
   UndoLotteryScrapInput,
 } from "./dto/lottery-inventory.input";
@@ -26,6 +28,7 @@ import {
   LotteryInventoryBookModel,
   LotteryInventoryBookPayload,
   LotteryInventoryBooksPayload,
+  LotteryInventoryGameStatsPayload,
   LotteryInventoryStoresPayload,
   LotteryInvestigationsPayload,
   LotteryStockOverviewPayload,
@@ -86,6 +89,16 @@ export class LotteryInventoryResolver {
     return this.stock.allocationsOf(operator, input);
   }
 
+  @Query(() => LotteryInventoryGameStatsPayload, {
+    name: "lotteryInventoryGameStats",
+  })
+  lotteryInventoryGameStats(
+    @Args("input") input: LotteryInventoryGameStatsInput,
+    @CurrentOperator() operator: OperatorContext,
+  ): Promise<LotteryInventoryGameStatsPayload> {
+    return this.stock.gameStats(operator, input);
+  }
+
   @Query(() => LotteryStockOverviewPayload, { name: "lotteryStockOverview" })
   lotteryStockOverview(
     @Args("input") input: LotteryStockOverviewInput,
@@ -129,6 +142,16 @@ export class LotteryInventoryResolver {
     @CurrentOperator() operator: OperatorContext,
   ): Promise<LotteryInventoryActionPayload> {
     return this.actions.markSkips(operator, input);
+  }
+
+  /** 改成跳號(零散本的未進貨張;2026-12 客戶回饋 M-4)。 */
+  @RequirePermission("inventory.mark-skipped")
+  @Mutation(() => LotteryInventoryActionPayload)
+  skipLotteryNotPurchasedTickets(
+    @Args("input") input: SkipLotteryNotPurchasedTicketsInput,
+    @CurrentOperator() operator: OperatorContext,
+  ): Promise<LotteryInventoryActionPayload> {
+    return this.actions.skipNotPurchased(operator, input);
   }
 
   /** 尋回:`inventory.recover` 或 `store.recover`(店員,張數店規格 7.9、12);守門在 service(任一即可)。 */

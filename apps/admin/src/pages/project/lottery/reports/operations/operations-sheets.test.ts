@@ -49,6 +49,10 @@ const context = (periodKind: "day" | "month" = "day") => ({
 
 const block = (key: string) => `lotteryReports.operations.blocks.${key}`;
 const item = (key: string) => `lotteryReports.operations.items.${key}`;
+const prizeItem = (key: string) =>
+  `lotteryReports.operations.unredeemedPrizes.${key}`;
+const declaredItem = (key: string) =>
+  `lotteryReports.operations.shiftDeclared.${key}`;
 
 const sectionOf = (
   sheet: ReportSheetBody | SheetData | undefined,
@@ -144,7 +148,7 @@ describe("營運報表的工作表(Excel 與預覽共用的分段表格)", () =>
     expect(sheets.extras).toEqual([]);
   });
 
-  it("區塊順序:1 銷售 → 依遊戲 → 2 毛利 → 3 → 4(+ 另外列的)→ 5a → 5b → 6 → 7 → 8", () => {
+  it("區塊順序:1 銷售 → 依遊戲 → 2 毛利 → 3 → 4(+ 另外列的)→ 5a → 5b → 6 → 6a 交班申報 → 6b 客戶代墊款 → 6c 銀未兌 → 7 → 8", () => {
     const sheets = buildOperationsSheets(
       dataOf([operationsStore("org-zhongshan", 0, DAY)]),
       context(),
@@ -165,9 +169,58 @@ describe("營運報表的工作表(Excel 與預覽共用的分段表格)", () =>
         "cashDifference",
         "cashMovement",
         "bank",
+        "shiftDeclared",
+        "customerAdvances",
+        "unredeemedPrizes",
         "outstanding",
         "notes",
       ].map((key) => block(key)),
+    );
+  });
+
+  it("6c 銀未兌(B9):登記 / 沖正 / 已領獎 / 期末未領獎的筆數與給客戶金額;合計各店相加", () => {
+    const sheets = buildOperationsSheets(
+      dataOf([
+        operationsStore("org-zhongshan", 0, DAY),
+        operationsStore("org-hsinchu", 1, DAY),
+      ]),
+      context(),
+    );
+    const prizes = sectionOf(sheets.branches[0], "unredeemedPrizes");
+    expect(prizes.rows.map((row) => [row.item, row.count, row.amount])).toEqual(
+      [
+        [prizeItem("registered"), 2, 15_960],
+        [prizeItem("reversed"), 0, 0],
+        [prizeItem("claimed"), 1, 7980],
+        [prizeItem("unclaimedAtEnd"), 1, 7980],
+      ],
+    );
+    const total = sectionOf(sheets.total, "unredeemedPrizes");
+    expect(total.rows.map((row) => row.amount)).toEqual([
+      15_960 + 7980,
+      0,
+      7980 + 3990,
+      7980 + 3990,
+    ]);
+  });
+
+  it("6a 交班申報(X7):電腦型銷售 − 兌獎、運彩結餘、− 代墊 + 應付客戶,合計 = 對應有現金的影響;說明寫張數(L-2 口徑)", () => {
+    const sheets = buildOperationsSheets(
+      dataOf([operationsStore("org-zhongshan", 0, DAY)]),
+      context(),
+    );
+    const declared = sectionOf(sheets.branches[0], "shiftDeclared");
+    expect(declared.rows.map((row) => [row.item, row.amount])).toEqual([
+      [declaredItem("computerSales"), 8000],
+      [declaredItem("computerRedemptions"), 0],
+      [declaredItem("computerNet"), 8000],
+      [declaredItem("sportsBalance"), 0],
+      [declaredItem("advance"), -3000],
+      [declaredItem("payable"), 0],
+      [declaredItem("total"), 5000],
+    ]);
+    expect(declared.description).toBe(
+      `lotteryReports.operations.descriptions.shiftDeclared${JSON.stringify({ count: 1 })}`,
     );
   });
 

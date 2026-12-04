@@ -1328,7 +1328,12 @@ describe("本狀態與再上檯面(GraphQL 端點 + 真 MongoDB)", () => {
     const listA = await listOf(managerA, storeA);
     expect(
       listA.find((item) => item.id === String(c13.bookId))?.holdings,
-    ).toEqual([{ org: { id: String(storeB), name: "新竹店" }, count: 20 }]);
+    ).toEqual([
+      expect.objectContaining({
+        org: { id: String(storeB), name: "新竹店" },
+        count: 20,
+      }),
+    ]);
     await sell(clerkB, storeB, pointB, c13.bookId, nos(81, 100));
     await expectState("C13e 兩店都賣完", c13.bookId, "sold_out");
 

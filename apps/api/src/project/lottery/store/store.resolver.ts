@@ -7,6 +7,7 @@ import { RequirePermission } from "../../../permission/require-permission.decora
 import { RequireTenant } from "../../tenant-scope/require-tenant.decorator";
 import {
   DepositLotteryShiftCashInput,
+  LotteryShiftCustomerCashInput,
   OpenLotteryShiftInput,
   ReassignLotteryShiftEntryInput,
   WithdrawLotteryShiftCashInput,
@@ -79,19 +80,26 @@ export class LotteryStoreResolver {
     return this.shifts.open(operator, input);
   }
 
-  /** 開班視窗的 [打卡](排班模組另查 `schedule.my.punch`)。 */
+  /** 開班視窗的 [打卡](排班模組另查 `schedule.my.punch`;`photoPath` = 打卡照片,該店規則開著時必填)。 */
   @RequirePermission("store.open-shift")
   @Mutation(() => LotteryStorePunchPayload)
   punchLotteryShiftStart(
     @Args("entryId", { type: () => ID }) entryId: string,
     @CurrentOperator() operator: OperatorContext,
     @Context() context: GraphqlContext,
+    @Args("photoPath", { type: () => String, nullable: true })
+    photoPath?: string | null,
   ): Promise<LotteryStorePunchPayload> {
     const userAgent = context.req.headers["user-agent"];
-    return this.shifts.punchStart(operator, entryId, {
-      ip: context.req.ip ?? null,
-      userAgent: typeof userAgent === "string" ? userAgent : null,
-    });
+    return this.shifts.punchStart(
+      operator,
+      entryId,
+      {
+        ip: context.req.ip ?? null,
+        userAgent: typeof userAgent === "string" ? userAgent : null,
+      },
+      photoPath ?? null,
+    );
   }
 
   @Query(() => LotteryShiftInfoPayload, { name: "lotteryShiftInfo" })
@@ -117,6 +125,24 @@ export class LotteryStoreResolver {
     @CurrentOperator() operator: OperatorContext,
   ): Promise<LotteryStoreShiftPayload> {
     return this.cash.deposit(operator, input);
+  }
+
+  @RequirePermission("store.customer-cash")
+  @Mutation(() => LotteryStoreShiftPayload)
+  async collectLotteryCustomerAdvance(
+    @Args("input") input: LotteryShiftCustomerCashInput,
+    @CurrentOperator() operator: OperatorContext,
+  ): Promise<LotteryStoreShiftPayload> {
+    return this.cash.collectCustomerAdvance(operator, input);
+  }
+
+  @RequirePermission("store.customer-cash")
+  @Mutation(() => LotteryStoreShiftPayload)
+  async payLotteryCustomer(
+    @Args("input") input: LotteryShiftCustomerCashInput,
+    @CurrentOperator() operator: OperatorContext,
+  ): Promise<LotteryStoreShiftPayload> {
+    return this.cash.payCustomer(operator, input);
   }
 
   @RequirePermission("store.withdraw")

@@ -5,6 +5,7 @@ import { FieldOptionsModule } from "../../fields/field-options.module";
 import { FormsCoreModule } from "../../forms/forms-core.module";
 import { NotificationsModule } from "../../notifications/notifications.module";
 import { ScheduledJobsModule } from "../../scheduled-jobs/scheduled-jobs.module";
+import { StorageModule } from "../../storage/storage.module";
 import { WorkflowEngineModule } from "../../workflows/workflow-engine/workflow-engine.module";
 import { ScheduleAttendanceResolver } from "./attendance/attendance.resolver";
 import { ScheduleAttendanceService } from "./attendance/attendance.service";
@@ -63,6 +64,8 @@ import { ScheduleTemplatesService } from "./templates/schedule-templates.service
     // 補打卡申請的審核畫面查詢:誰讀得到這筆申請(底座的唯一判準 SubmissionReadAccess)
     FormsCoreModule,
     WorkflowEngineModule,
+    // 打卡照片的讀取網址(出勤紀錄)
+    StorageModule,
   ],
   providers: [
     SchedulePermissions,

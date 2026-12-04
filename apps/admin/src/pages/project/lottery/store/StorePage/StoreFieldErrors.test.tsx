@@ -40,7 +40,9 @@ describe("店面管理:欄位下寫原因", () => {
     await user.type(amount, "20000");
     await user.click(within(dialog).getByRole("button", { name: "投庫" }));
     expect(
-      await within(dialog).findByText("投庫金額不能超過抽屜目前的應有現金"),
+      await within(dialog).findByText(
+        "投庫金額不能超過抽屜目前的應有現金;電腦型、運彩的錢交班後才算進應有,請交班後再投庫",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -74,6 +76,28 @@ describe("店面管理:欄位下寫原因", () => {
     await user.type(float, "1.5");
     await user.click(within(dialog).getByRole("button", { name: "仍要開班" }));
     expect(float).toHaveAccessibleDescription("要填 0 以上的整數");
+  });
+
+  it("開班:帶入的開班預設零用金超過小金庫 → 照樣帶入,[開班] 時欄位下寫原因、不改數字(F1)", async () => {
+    const { user } = renderStore({ world: { defaultFloat: 99_000 } });
+    const machine = await headerOf("彩券機旁");
+    await user.click(within(machine).getByRole("button", { name: "開班" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "開班 · 彩券機旁",
+    });
+    await within(dialog).findByRole("combobox", { name: /對應排班/ });
+    const float = within(dialog).getByRole("textbox", {
+      name: "從小金庫領零用金",
+    });
+    expect(float).toHaveValue("99000");
+    expect(float).toHaveAccessibleDescription(
+      /已帶入開班預設零用金 99,000 元/u,
+    );
+    await user.click(within(dialog).getByRole("button", { name: "仍要開班" }));
+    expect(
+      await within(dialog).findByText(/小金庫應有不足/u),
+    ).toBeInTheDocument();
+    expect(float).toHaveValue("99000");
   });
 
   it("班次資訊 → [改對應排班]:沒選原因 → 原因欄下寫「必填,請選擇原因」", async () => {

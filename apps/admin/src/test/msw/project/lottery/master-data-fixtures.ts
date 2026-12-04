@@ -43,6 +43,8 @@ export const game = (
     launchedAt: "2026-09-30T16:00:00.000Z",
     discontinuedAt: "2027-03-31T16:00:00.000Z",
     claimDeadline: "2027-06-30T16:00:00.000Z",
+    discontinuedState: "ok",
+    daysToDiscontinued: null,
     note: null,
     inUse: false,
     createdAt: now,

@@ -139,6 +139,13 @@ export class LotteryCheckoutWizardModel {
   @Field(() => Boolean)
   canSkipStocktake!: boolean;
 
+  /**
+   * 第 ② 步要填「兌獎合計」(台彩投注機的立即型遊戲兌獎金額總計):張數店與轉換中 = true、編號店 = false
+   * (客戶回饋 2026-12)。
+   */
+  @Field(() => Boolean)
+  requiresRedemptionTotal!: boolean;
+
   /** 可以沿用的盤點;沒有 = null */
   @Field(() => LotteryCheckoutReusableStocktakeModel, { nullable: true })
   reusableStocktake!: LotteryCheckoutReusableStocktakeModel | null;
@@ -147,6 +154,7 @@ export class LotteryCheckoutWizardModel {
   @Field(() => [LotteryRedemptionModel])
   redemptions!: LotteryRedemptionModel[];
 
+  /** 已刷條碼登記的兌獎合計(上面那些兌獎的獎金加總;不是交班時輸入的兌獎合計)。 */
   @Field(() => Int)
   redemptionTotal!: number;
 
@@ -249,6 +257,43 @@ export class LotteryCheckoutCoveredShiftModel {
  * 結帳確認申請檢視頁(交班 ST-28a / 日結 ST-28b):結帳單明細。日結時應有 / 實點 / 差額 / 面額 / 應有各項是**小金庫**,
  * 另有涵蓋計算期間、涵蓋的班與存入銀行。
  */
+/** 交班第 ③ 步的客戶代墊款一列(送出時的快照)。 */
+@ObjectType("LotteryCheckoutDeclaredAdvance")
+export class LotteryCheckoutDeclaredAdvanceModel {
+  @Field(() => ID)
+  accountId!: string;
+
+  /** 送出當下的帳戶名(客戶名稱) */
+  @Field(() => String)
+  accountName!: string;
+
+  /** `advance` 代墊 / `payable` 應付客戶 */
+  @Field(() => String)
+  direction!: string;
+
+  @Field(() => Int)
+  amount!: number;
+
+  @Field(() => String, { nullable: true })
+  note!: string | null;
+}
+
+/** 交班第 ③ 步申報(客戶回饋 2026-12):電腦型總銷售 / 總兌獎、運動彩券現金結餘(可負數)、客戶代墊款。 */
+@ObjectType("LotteryCheckoutDeclared")
+export class LotteryCheckoutDeclaredModel {
+  @Field(() => Int)
+  computerSales!: number;
+
+  @Field(() => Int)
+  computerRedemptions!: number;
+
+  @Field(() => Int)
+  sportsBalance!: number;
+
+  @Field(() => [LotteryCheckoutDeclaredAdvanceModel])
+  customerAdvances!: LotteryCheckoutDeclaredAdvanceModel[];
+}
+
 @ObjectType("LotteryCheckoutDetail")
 export class LotteryCheckoutDetailModel {
   @Field(() => ID)
@@ -305,6 +350,14 @@ export class LotteryCheckoutDetailModel {
 
   @Field(() => Int)
   expected!: number;
+
+  /** 交班時輸入的兌獎合計(張數店;編號店、日結、舊資料 = null;客戶回饋 2026-12)。 */
+  @Field(() => Int, { nullable: true })
+  declaredRedemptionTotal!: number | null;
+
+  /** 交班第 ③ 步申報;日結、舊資料 = null。 */
+  @Field(() => LotteryCheckoutDeclaredModel, { nullable: true })
+  declared!: LotteryCheckoutDeclaredModel | null;
 
   @Field(() => [LotteryCheckoutDenominationModel])
   denominations!: LotteryCheckoutDenominationModel[];

@@ -110,6 +110,10 @@ export class MySchedulePunchModel {
 
   @Field(() => Boolean)
   duplicate!: boolean;
+
+  /** 這張卡有沒有附照片(照片網址另用 `scheduleAttendancePunchPhotoUrl` 取) */
+  @Field(() => Boolean)
+  hasPhoto!: boolean;
 }
 
 /** 最近異動的一筆(發布後的排班異動,只列還沒到的班)。 */
@@ -194,6 +198,13 @@ export class MySchedulePayload {
   /** 打卡區:今天的班在前,再來是昨天未打下班卡的班 */
   @Field(() => [MySchedulePunchCardModel])
   punchCards!: MySchedulePunchCardModel[];
+
+  /**
+   * 規則「打卡需上傳照片」開著的分店(打卡區各班的店 + 當前組織;去支援的店也算):
+   * 在這些店打卡要先選照片
+   */
+  @Field(() => [ID])
+  punchPhotoOrgIds!: string[];
 
   /** 今天有沒有排班(「沒有排班」區塊:有班時收合成一行連結) */
   @Field(() => Boolean)

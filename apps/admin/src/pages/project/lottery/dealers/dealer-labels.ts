@@ -1,3 +1,4 @@
+import { EXPIRY_STATE_TONES } from "@repo/domain/project/lottery";
 import {
   LotteryContactRole,
   LotteryContactStatus,
@@ -89,10 +90,11 @@ export const SIGNIN_STATE_TONES: Record<LotterySigninState, TagTone> = {
   [LotterySigninState.NotStarted]: "grey",
 };
 
+/** 證照狀態的標籤色:和遊戲的即將停售 / 已過停售日共用 `@repo/domain` 的到期色調。 */
 export const LICENSE_TONES: Record<LotteryLicenseState, TagTone> = {
-  [LotteryLicenseState.Ok]: "grey",
-  [LotteryLicenseState.Expiring]: "warning",
-  [LotteryLicenseState.Expired]: "error",
+  [LotteryLicenseState.Ok]: EXPIRY_STATE_TONES.ok,
+  [LotteryLicenseState.Expiring]: EXPIRY_STATE_TONES.expiring,
+  [LotteryLicenseState.Expired]: EXPIRY_STATE_TONES.expired,
 };
 
 /** 距批購 N 天的標籤色:超過 150 天警告、超過 180 天錯誤;無紀錄一般色(規格 5.2;側欄數字也不算它)。 */

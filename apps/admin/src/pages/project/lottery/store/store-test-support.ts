@@ -8,6 +8,7 @@ import {
   printButtonWorld,
   printingModule,
 } from "@/test/msw/print-button-handlers";
+import { accountsModules } from "@/test/msw/project/lottery/accounts-fixtures";
 import {
   checkoutFormWorld,
   checkoutWorkflowWorld,
@@ -51,6 +52,7 @@ import {
   type StoreSalesWorldOptions,
   storeSalesWorld,
 } from "@/test/msw/project/lottery/store-sales-handlers";
+import { unredeemedPrizeWorld } from "@/test/msw/project/lottery/unredeemed-prize-handlers";
 import { scheduleSettingsWorld } from "@/test/msw/project/schedule-settings-handlers";
 import { server } from "@/test/msw/server";
 import { workflowRuntimeWorld } from "@/test/msw/workflow-runtime-handlers";
@@ -75,6 +77,7 @@ export const renderStore = ({
   dailyCloseOptions = {},
   printing,
   formRuntime = {},
+  accountsPermissions = [],
 }: {
   path?: string;
   permissions?: readonly string[];
@@ -96,6 +99,10 @@ export const renderStore = ({
    * 不給 = 沒有收據機的租戶,不自動列印、沒有 [列印]
    */
   printing?: PrintButtonWorldOptions & { permissions?: string[] };
+  /**
+   * 也有帳戶管理(這幾條權限;空 = 沒有):兌獎超過 5,000 的 [登記銀未兌] 帶到銀未兌分頁(客戶回饋 2026-12 B6)
+   */
+  accountsPermissions?: readonly string[];
   /** 表單執行端的覆寫(送出失敗、送出後的狀態);表單 / 版本 / 提交是附加在內建四張之後(租戶自己綁的表單) */
   formRuntime?: Pick<
     FormRuntimeWorldOptions,
@@ -169,6 +176,7 @@ export const renderStore = ({
     ...fake.handlers,
     ...salesFake.handlers,
     ...redemptions.handlers,
+    ...unredeemedPrizeWorld({ permissions: accountsPermissions }).handlers,
     ...inventoryWorld().handlers,
     ...scheduleSettingsWorld().handlers,
     ...masterDataSharedLookupHandlers(),
@@ -178,6 +186,9 @@ export const renderStore = ({
       modules: [
         overviewModule,
         ...storeModules(permissions),
+        ...(accountsPermissions.length === 0
+          ? []
+          : accountsModules({ permissions: accountsPermissions })),
         ...(printing === undefined
           ? []
           : [

@@ -6,6 +6,7 @@ import {
   openingFloatPlanOf,
   shiftLabelOf,
 } from "@repo/domain/project/lottery";
+import { LOTTERY_SETTING_KEYS } from "@repo/domain/project/lottery-settings";
 import { SCHEDULE_FIELD_CATEGORY_KEYS } from "@repo/domain/project/schedule-fields";
 
 import { AuditService } from "../../../audit/audit.service";
@@ -37,6 +38,7 @@ import type { PunchRequestMeta } from "../../schedule/my/my-schedule.service";
 import { isDuplicateKeyError } from "../accounts/accounts-error";
 import { PeriodLock } from "../accounts/period-lock";
 import { CashLedgerService } from "../cash/cash-ledger.service";
+import { StoreCountModeService } from "../settings/store-count-mode.service";
 import type {
   OpenLotteryShiftInput,
   ReassignLotteryShiftEntryInput,
@@ -153,6 +155,7 @@ export class StoreShiftsService {
     private readonly personLocks: StorePersonLocks,
     private readonly vault: StoreVaultGuard,
     private readonly periods: PeriodLock,
+    private readonly countModes: StoreCountModeService,
   ) {}
 
   /** 開班視窗:期初零用金的來源、可以選的排班(系統找到的預選)、打卡狀態。 */
@@ -175,6 +178,18 @@ export class StoreShiftsService {
         : await this.views.userNames(operator, point.tenantId, [
             previous.shift.openedBy,
           ]);
+    const canTakeFloat =
+      plan.kind === "first" && grant.has(STORE_PERMISSIONS.withdraw);
+    // 開班預設零用金(刮刮樂設定,沿組織樹);只帶入第一班「從小金庫領零用金」的初值,不檢查小金庫(送出時才擋,F1)
+    const defaultFloat = canTakeFloat
+      ? Number(
+          await this.countModes.settingOf(
+            operator,
+            point.orgId,
+            LOTTERY_SETTING_KEYS.openingFloat,
+          ),
+        )
+      : 0;
     return {
       cashPoint: { id: String(point._id), name: point.name },
       positionKey: point.positionKey,
@@ -189,10 +204,14 @@ export class StoreShiftsService {
           : null,
       previousClosedAt:
         plan.kind === "handover" ? (previous?.shift.closedAt ?? null) : null,
-      canTakeFloat:
-        plan.kind === "first" && grant.has(STORE_PERMISSIONS.withdraw),
+      canTakeFloat,
+      defaultFloat,
       suggestedEntryId: suggestedId,
       entries: await this.entryOptions(operator, point, entries),
+      punchPhotoRequired: await this.lookup.punchPhotoRequired(operator, {
+        tenantId: point.tenantId,
+        orgId: point.orgId,
+      }),
     };
   }
 
@@ -353,13 +372,14 @@ export class StoreShiftsService {
     operator: OperatorContext,
     entryIdText: string,
     meta: PunchRequestMeta,
+    photoPath: string | null = null,
   ): Promise<LotteryStorePunchPayload> {
     if (operator.actorId === null) {
       throw forbiddenError("operator required");
     }
     const punch = await this.lookup.punchStart(
       operator,
-      { userId: operator.actorId, entryId: entryIdText },
+      { userId: operator.actorId, entryId: entryIdText, photoPath },
       meta,
     );
     return { entryId: punch.entryId, at: punch.at };

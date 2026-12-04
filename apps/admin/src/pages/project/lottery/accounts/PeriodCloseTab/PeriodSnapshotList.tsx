@@ -28,7 +28,7 @@ const Line = ({ label, value }: { label: string; value: string }) => (
 
 /**
  * 關帳快照(Figma AC-07「快照預覽」):每個帳戶月底餘額;每家分店 小金庫 / 抽屜;沒有被日結涵蓋計算的班數;
- * 月底跨月的班(抽屜不計)另列一行。關帳彈窗與 [快照] 共用。
+ * 月底跨月的班(抽屜不計)另列一行;客戶代墊款帳戶月底餘額(不是 0 的)。關帳彈窗與 [快照] 共用。
  */
 export const PeriodSnapshotList = ({
   snapshot,
@@ -113,6 +113,24 @@ export const PeriodSnapshotList = ({
             )}
           </Stack>
         ))}
+        {/* 客戶代墊款(專案規格 10.5、L-1):月底餘額不是 0 的帳戶;正 = 客戶欠店、負 = 店欠客戶 */}
+        {snapshot.customerAdvances
+          .filter((account) => account.balance !== 0)
+          .map((account) => (
+            <Line
+              key={account.accountId}
+              label={t("customerAdvance", { name: account.name })}
+              value={moneyText(account.balance)}
+            />
+          ))}
+        {/* 銀未兌(客戶回饋 2026-12 B9):月底還沒領獎的筆數與給客戶的金額;舊快照沒有這一項 → 0 */}
+        <Line
+          label={t("unredeemedPrizes")}
+          value={t("unredeemedPrizesValue", {
+            count: snapshot.unredeemedPrizes.count,
+            amount: moneyText(snapshot.unredeemedPrizes.amount),
+          })}
+        />
       </Stack>
     </Box>
   );

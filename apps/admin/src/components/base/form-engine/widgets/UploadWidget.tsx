@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { uploadLimitsOf } from "@repo/domain/form";
-import { UploadPurpose, useCreateUploadUrlMutation } from "@repo/graphql";
+import { useCreateUploadUrlMutation } from "@repo/graphql";
 import { Button } from "@repo/ui/button";
 import { Stack } from "@repo/ui/stack";
 import { Typography } from "@repo/ui/typography";
@@ -11,6 +11,7 @@ import { UploadField } from "@repo/ui/upload-field";
 import { useSession } from "@/hooks/base/useSession";
 import { acceptedExtensionsText } from "@/lib/base/form-engine/upload-types";
 import { uploadNameOf } from "@/lib/base/form-engine/value-text";
+import { UploadPurpose } from "@/lib/base/upload-purpose";
 
 import type { WidgetProps } from "./widget-types";
 

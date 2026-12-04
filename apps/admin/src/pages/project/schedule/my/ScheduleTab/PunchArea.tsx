@@ -19,6 +19,7 @@ import { Typography } from "@repo/ui/typography";
 
 import { useMutationFeedback } from "@/hooks/base/useMutationFeedback";
 import { useSession } from "@/hooks/base/useSession";
+import { usePunchPhoto } from "@/hooks/project/schedule/usePunchPhoto/usePunchPhoto";
 
 import { scheduleErrorKey } from "../../schedule-error";
 import { type MyEntry, useMyEntryText } from "./useMyEntryText";
@@ -30,8 +31,17 @@ export const MY_SCHEDULE_QUERY_KEY = "MySchedule";
 
 type Punch = (type: "in" | "out", entryId: string | null) => void;
 
-/** 打卡:成功後重讀我的班表(打卡區、月曆的打卡紀錄一起更新)。 */
-const usePunch = (): { punch: Punch; isPending: boolean } => {
+/**
+ * 打卡:成功後重讀我的班表(打卡區、月曆的打卡紀錄一起更新)。打卡那家店(排班的店;沒有排班 = 當前組織)
+ * 的規則「打卡需上傳照片」開著(`punchPhotoOrgIds`)→ 先選照片、壓縮上傳,再帶 `photoPath` 打卡。
+ */
+const usePunch = (
+  page: Page,
+): {
+  punch: Punch;
+  isPending: boolean;
+  photoInput: ReturnType<typeof usePunchPhoto>["input"];
+} => {
   const t = useTranslations("admin.schedule.mySchedule.punch");
   const tErrors = useTranslations("admin.schedule.errors");
   const { session } = useSession();
@@ -51,11 +61,29 @@ const usePunch = (): { punch: Punch; isPending: boolean } => {
       },
     }),
   );
+  const photo = usePunchPhoto();
+  const orgOf = (entryId: string | null) =>
+    entryId === null
+      ? page.currentOrg.id
+      : (page.punchCards.find((card) => card.entry.id === entryId)?.entry
+          .orgId ?? page.currentOrg.id);
   return {
     punch: (type, entryId) => {
-      mutation.mutate({ input: { type, entryId } });
+      photo.request(
+        page.punchPhotoOrgIds.includes(orgOf(entryId)),
+        (picked) => {
+          mutation.mutate({
+            input: {
+              type,
+              entryId,
+              ...(picked === null ? {} : { photoPath: picked.path }),
+            },
+          });
+        },
+      );
     },
-    isPending: mutation.isPending,
+    isPending: mutation.isPending || photo.isUploading,
+    photoInput: photo.input,
   };
 };
 
@@ -292,13 +320,14 @@ const NoScheduleBlock = ({ page, onPunch, disabled }: NoScheduleBlockProps) => {
 /**
  * 班表分頁最上方的打卡區(SC-01 / SC-25 / SC-32;規格 14.6 打卡):今天的班 + 昨天未打下班卡的班的卡片,
  * 下面是「沒有排班」區塊。沒有 `schedule.my.punch` → 卡片照常顯示(班與打卡紀錄)但沒有 [打上班卡] [打下班卡],
- * 「沒有排班」區塊不顯示。
+ * 「沒有排班」區塊不顯示。打卡的店規則「打卡需上傳照片」開著時,按下先選照片(`usePunchPhoto`)。
  */
 export const PunchArea = ({ page }: { page: Page }) => {
   const t = useTranslations("admin.schedule.mySchedule.punch");
-  const { punch, isPending } = usePunch();
+  const { punch, isPending, photoInput } = usePunch(page);
   return (
     <Box component="section" aria-label={t("regionAria")}>
+      {photoInput}
       <Stack spacing={1.5}>
         {page.punchCards.map((card) => (
           <PunchCard

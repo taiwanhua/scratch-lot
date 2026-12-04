@@ -28,14 +28,14 @@ const EDIT_BIG_FORTUNE = `${WHOLESALE_CUSTOMER_TEST_ROUTES.editPage}/wholesale-2
 
 /** 批售客戶分頁(規格 21.2;Figma DE-09)。 */
 describe("批售客戶分頁", () => {
-  it("分頁順序 甲類 | 乙類 | 關係人 | 批售客戶;欄位與「無紀錄」", async () => {
+  it("分頁順序 甲類 | 乙類 | 關係人 | 批售客戶 | 農會;欄位與「無紀錄」", async () => {
     renderDealers({ path: LIST });
     const row = await screen.findByRole("row", { name: /大發彩券行/ });
     expect(
       within(screen.getByRole("tablist", { name: "經銷商管理分頁" }))
         .getAllByRole("tab")
         .map((tab) => tab.textContent),
-    ).toEqual(["甲類", "乙類", "關係人", "批售客戶"]);
+    ).toEqual(["甲類", "乙類", "關係人", "批售客戶", "農會"]);
     expect(
       screen.getAllByRole("columnheader").map((header) => header.textContent),
     ).toEqual(["店名", "證號", "聯絡人", "電話", "狀態", "最近一次批售日"]);

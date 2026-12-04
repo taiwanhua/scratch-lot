@@ -2,6 +2,7 @@
  * 出勤紀錄與補打卡申請的共用規則(規格 14.7、14.8;正本 `docs/modules/project/schedule.md`「出勤紀錄與補打卡」)。
  * 純函式與常數:api(出勤紀錄、補打卡的掛接點)、admin(補打卡新增頁、出勤紀錄 Excel)、受管表單的 seed 共用。
  */
+import { addLocalCalendar } from "../../form/temporal";
 
 const MS_PER_MINUTE = 60_000;
 
@@ -108,6 +109,32 @@ export function attendanceOf(
   };
 }
 
+// ---- 出勤紀錄的匯出 Excel(工時報表) ----
+
+/** 匯出期間最長 3 個月(起日 + 3 個月的前一天為止)。 */
+export const ATTENDANCE_EXPORT_MAX_MONTHS = 3;
+
+/** 匯出一次最多選 20 家分店(分店選擇器的上限)。 */
+export const ATTENDANCE_EXPORT_MAX_ORGS = 20;
+
+/**
+ * 匯出期間 `[from, to)`(兩個時點,租戶時區的 00:00)合不合格:迄晚於起,且迄不晚於「起 + 3 個月」
+ * (11/1 起最晚到 1/31;1/31 起最晚到 4/29,月底溢出取該月最後一天)。api 與 admin 共用。
+ */
+export function isAttendanceExportRangeAllowed(
+  from: number,
+  to: number,
+  timezone: string,
+): boolean {
+  if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) {
+    return false;
+  }
+  return (
+    to <=
+    addLocalCalendar(from, ATTENDANCE_EXPORT_MAX_MONTHS, "months", timezone)
+  );
+}
+
 // ---- 補打卡申請(受管表單 `seeds/project/revisions/makeup_punch.*.seed.ts`) ----
 
 /** 補打卡申請的表單代號(底線;規格 2.1 寫的 `makeup-punch`)。 */
@@ -132,6 +159,8 @@ export const MAKEUP_PUNCH_FIELD_KEYS = {
   reason: "reason",
   /** 說明(text;原因選「其他」必填) */
   note: "note",
+  /** 照片(upload,只收圖片;r5 起。分店規則「打卡需上傳照片」開著時必填,否則選填) */
+  photo: "photo",
 } as const;
 
 /** 「對應排班」選「沒有排班(臨時代班)」的存值。 */
@@ -192,6 +221,8 @@ export interface MakeupPunchValues {
   punchType: "in" | "out" | null;
   reasonKey: string | null;
   note: string | null;
+  /** 照片的物件路徑(上傳欄存值的 `path`);沒附 = null */
+  photoPath: string | null;
 }
 
 /** 表單存值 → 補打卡申請的欄位(掛接點與新增頁共用)。 */
@@ -210,5 +241,28 @@ export function makeupPunchValuesOf(
     punchType: type === "in" || type === "out" ? type : null,
     reasonKey: optionValueOf(values[keys.reason]),
     note: textOf(values[keys.note]),
+    photoPath: uploadPathOf(values[keys.photo]),
   };
 }
+
+/** 上傳欄的存值(`{ path, name, size, contentType }`)→ 物件路徑;沒有 = null。 */
+function uploadPathOf(value: unknown): string | null {
+  return isRecord(value) && typeof value.path === "string" && value.path !== ""
+    ? value.path
+    : null;
+}
+
+// ---- 打卡照片(規格 14.6「打卡照片」) ----
+
+/** 打卡照片的上傳用途(api `project/upload-purposes.ts` 登記;私有、只收圖片、2MB)。 */
+export const PUNCH_PHOTO_UPLOAD_PURPOSE = "PUNCH_PHOTO";
+
+/**
+ * 打卡照片上傳前的壓縮參數(admin 傳給底座 `compressImage`):最長邊 1600px 的 JPEG、品質 0.8、
+ * 上限 = 上傳用途的 2MB。實測 1200 萬畫素的照片壓完約 60–150KB。
+ */
+export const PUNCH_PHOTO_COMPRESS = {
+  maxEdge: 1600,
+  quality: 0.8,
+  maxBytes: 2 * 1024 * 1024,
+} as const;

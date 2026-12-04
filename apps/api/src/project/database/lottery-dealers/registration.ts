@@ -18,10 +18,22 @@ import {
   LotteryDealerContactsRepository,
   LotteryDealerSigninsRepository,
   LotteryDealersRepository,
+  LotteryFarmAssociationLocksRepository,
+  LotteryFarmAssociationsRepository,
   LotteryRelationshipsRepository,
   LotteryWholesaleCustomerLocksRepository,
   LotteryWholesaleCustomersRepository,
 } from "./lottery-dealers.repository";
+import {
+  LOTTERY_FARM_ASSOCIATION_LOCKS_COLLECTION,
+  LotteryFarmAssociationLock,
+  LotteryFarmAssociationLockSchema,
+} from "./lottery-farm-association-lock.schema";
+import {
+  LOTTERY_FARM_ASSOCIATIONS_COLLECTION,
+  LotteryFarmAssociation,
+  LotteryFarmAssociationSchema,
+} from "./lottery-farm-association.schema";
 import {
   LOTTERY_RELATIONSHIPS_COLLECTION,
   LotteryRelationship,
@@ -38,7 +50,7 @@ import {
   LotteryWholesaleCustomerSchema,
 } from "./lottery-wholesale-customer.schema";
 
-/** 經銷商管理的資料登記:六張租戶表、六個 BaseRepository、六項組織歸屬檢查。 */
+/** 經銷商管理的資料登記:八張租戶表、八個 BaseRepository、八項組織歸屬檢查。 */
 export const LOTTERY_DEALERS_REGISTRATION: DatabaseRegistration = {
   key: "lottery-dealers",
   models: [
@@ -72,6 +84,16 @@ export const LOTTERY_DEALERS_REGISTRATION: DatabaseRegistration = {
       collection: LOTTERY_WHOLESALE_CUSTOMER_LOCKS_COLLECTION,
       schema: LotteryWholesaleCustomerLockSchema,
     },
+    {
+      name: LotteryFarmAssociation.name,
+      collection: LOTTERY_FARM_ASSOCIATIONS_COLLECTION,
+      schema: LotteryFarmAssociationSchema,
+    },
+    {
+      name: LotteryFarmAssociationLock.name,
+      collection: LOTTERY_FARM_ASSOCIATION_LOCKS_COLLECTION,
+      schema: LotteryFarmAssociationLockSchema,
+    },
   ],
   repositories: [
     { modelName: LotteryDealer.name, provider: LotteryDealersRepository },
@@ -94,6 +116,14 @@ export const LOTTERY_DEALERS_REGISTRATION: DatabaseRegistration = {
     {
       modelName: LotteryWholesaleCustomerLock.name,
       provider: LotteryWholesaleCustomerLocksRepository,
+    },
+    {
+      modelName: LotteryFarmAssociation.name,
+      provider: LotteryFarmAssociationsRepository,
+    },
+    {
+      modelName: LotteryFarmAssociationLock.name,
+      provider: LotteryFarmAssociationLocksRepository,
     },
   ],
   orgDataChecks: [
@@ -131,6 +161,18 @@ export const LOTTERY_DEALERS_REGISTRATION: DatabaseRegistration = {
       key: "lottery-wholesale-customer-locks",
       modelName: LotteryWholesaleCustomerLock.name,
       repository: LotteryWholesaleCustomerLocksRepository,
+      ownerField: "orgId",
+    },
+    {
+      key: "lottery-farm-associations",
+      modelName: LotteryFarmAssociation.name,
+      repository: LotteryFarmAssociationsRepository,
+      ownerField: "orgId",
+    },
+    {
+      key: "lottery-farm-association-locks",
+      modelName: LotteryFarmAssociationLock.name,
+      repository: LotteryFarmAssociationLocksRepository,
       ownerField: "orgId",
     },
   ],

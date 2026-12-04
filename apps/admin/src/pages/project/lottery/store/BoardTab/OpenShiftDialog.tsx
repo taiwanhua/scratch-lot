@@ -21,6 +21,7 @@ import { Typography } from "@repo/ui/typography";
 import { useMutationFeedback } from "@/hooks/base/useMutationFeedback";
 import { usePermissions } from "@/hooks/base/usePermissions";
 import { useSession } from "@/hooks/base/useSession";
+import { usePunchPhoto } from "@/hooks/project/schedule/usePunchPhoto/usePunchPhoto";
 import {
   type FieldErrorTexts,
   withoutFieldError,
@@ -86,7 +87,14 @@ const FloatSection = ({
         <TextField
           label={t("floatFromVault")}
           value={float}
-          helperText={errorText ?? t("floatFromVaultHint")}
+          helperText={
+            errorText ??
+            (form.defaultFloat > 0
+              ? t("floatFromVaultDefaultHint", {
+                  amount: moneyText(form.defaultFloat),
+                })
+              : t("floatFromVaultHint"))
+          }
           error={errorText !== undefined}
           slotProps={{ htmlInput: { inputMode: "numeric" } }}
           onChange={(event) => {
@@ -114,6 +122,12 @@ const openingOf = (form: OpenShiftForm, float: number): number => {
   return form.canTakeFloat ? float : 0;
 };
 
+/** 「從小金庫領零用金」的初值:開班預設零用金(0 或不能領 = 空白)。 */
+const defaultFloatText = (form: OpenShiftForm | null): string =>
+  form !== null && form.canTakeFloat && form.defaultFloat > 0
+    ? String(form.defaultFloat)
+    : "";
+
 /** 崗位不一致的提醒(只提醒,照樣開班並記錄):這筆排班填進的是哪些崗位。 */
 const MismatchAlert = ({
   entry,
@@ -137,7 +151,7 @@ const MismatchAlert = ({
   );
 };
 
-/** 還沒打上班卡的提示卡 [打卡](打這一班的上班卡)。 */
+/** 還沒打上班卡的提示卡 [打卡](打這一班的上班卡;店的規則「打卡需上傳照片」開著時先選照片)。 */
 const PunchCard = ({
   isPending,
   onPunch,
@@ -217,7 +231,9 @@ export const OpenShiftDialog = ({
   const entry =
     chosenEntry ??
     (form === null ? null : (form.suggestedEntryId ?? TEMPORARY));
-  const [float, setFloat] = useState("");
+  // 第一班的初值 = 開班預設零用金(刮刮樂設定;0 = 不帶入);超過小金庫照樣帶入,[開班] 時 api 擋下並寫在欄位下(F1)
+  const [typedFloat, setFloat] = useState<string | null>(null);
+  const float = typedFloat ?? defaultFloatText(form);
   // 欄位錯了就在欄位正下方寫原因(REACT-18);上方提示只放通用句
   const [fieldErrors, setFieldErrors] = useState<
     FieldErrorTexts<(typeof FIELDS)[number]>
@@ -259,6 +275,9 @@ export const OpenShiftDialog = ({
       },
     }),
   );
+
+  // 這家店的排班規則「打卡需上傳照片」開著:[打卡] 先選照片再打(客戶回饋 2026-12 W3)
+  const photo = usePunchPhoto();
 
   const selected = form?.entries.find((option) => option.id === entry) ?? null;
   const isMismatch = selected !== null && selected.snapshot == null;
@@ -328,13 +347,19 @@ export const OpenShiftDialog = ({
             }}
           />
         )}
+        {photo.input}
         {selected !== null &&
         !selected.hasStartPunch &&
         hasPermission(MY_PUNCH) ? (
           <PunchCard
-            isPending={punch.isPending}
+            isPending={punch.isPending || photo.isUploading}
             onPunch={() => {
-              punch.mutate({ entryId: selected.id });
+              photo.request(form?.punchPhotoRequired === true, (picked) => {
+                punch.mutate({
+                  entryId: selected.id,
+                  ...(picked === null ? {} : { photoPath: picked.path }),
+                });
+              });
             }}
           />
         ) : null}

@@ -15,6 +15,7 @@ import {
   CashPointHeader,
   type CashPointHeaderAction,
 } from "@/components/project/lottery/CashPointHeader/CashPointHeader";
+import { SaleEligibilityTag } from "@/components/project/lottery/SaleEligibilityTag/SaleEligibilityTag";
 import { useTenantTimezone } from "@/hooks/base/useTenantTimezone";
 import { localPartsOf } from "@/lib/project/schedule-roster";
 
@@ -68,6 +69,13 @@ export const CashPointSection = ({
   const t = useTranslations("admin.lotteryStore");
   const timezone = useTenantTimezone() ?? DEFAULT_TENANT_TIMEZONE;
   const shift = point.shift ?? null;
+  // 批購甲類:沒有 = 導入前既有(期初建檔沒填)、空字串 = 看不到的甲類(E1)
+  const dealerTextOf = (name: string | null | undefined): string => {
+    if (name == null) {
+      return t("card.dealerPreExisting");
+    }
+    return name === "" ? t("card.dealerHidden") : name;
+  };
   const renderCard = (book: BoardCashPoint["books"][number]) => (
     <BoardBookCard
       key={book.bookId}
@@ -91,6 +99,8 @@ export const CashPointSection = ({
       lowStockLabel={book.isLowStock ? t("card.lowStock") : null}
       estimateLabel={countBoard ? t("card.estimate") : null}
       stripeColor={stripeOf(book.color)}
+      dealerText={dealerTextOf(book.purchaseDealerName)}
+      dealerTag={<SaleEligibilityTag eligibility={book.saleEligibility} />}
       expanded={expandedBookId === book.bookId}
       {...(onBookClick !== undefined && {
         onClick: () => {
@@ -141,6 +151,10 @@ export const CashPointSection = ({
                   key: "expected",
                   label: t("header.expected"),
                   value: moneyText(shift.expectedCash),
+                  // 張數店:交班時兌獎以台彩投注機的合計為準(客戶回饋 2026-12 X3)
+                  ...(countBoard
+                    ? { hint: t("header.expectedCountHint") }
+                    : {}),
                 },
               ]
         }

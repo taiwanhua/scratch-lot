@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslations } from "use-intl";
 
@@ -33,7 +33,19 @@ export interface ExpectedCashListProps {
   labelOf?: (item: ExpectedCashItem) => string | null;
   /** 合計那一列的標籤;不給 = 「應有現金」 */
   totalLabel?: string;
+  /**
+   * 交班第 ③ 步的輸入欄(Figma ST-18-2):放在紀錄算的項目之後、申報那幾項(電腦型、運彩、客戶代墊款)之前;
+   * 不給 = 不顯示
+   */
+  inputs?: ReactNode;
 }
+
+/** 交班第 ③ 步申報的項(`withDeclaredCashItems` 放在最後)。 */
+const STEP3_KINDS = new Set([
+  "computer_lottery",
+  "sports_lottery",
+  "customer_advances",
+]);
 
 /** 一項裡的一筆紀錄(時間、單號 / 張編號、金額、[點開單據])。 */
 const EntryRow = ({
@@ -154,6 +166,7 @@ export const ExpectedCashList = ({
   hint = null,
   labelOf,
   totalLabel,
+  inputs = null,
 }: ExpectedCashListProps) => {
   const t = useTranslations("admin.lotteryStore.checkout.drawer");
   const navigate = useNavigate();
@@ -169,20 +182,27 @@ export const ExpectedCashList = ({
       );
     }
   };
+  const renderItem = (item: ExpectedCashItem) => (
+    <ItemRow
+      key={item.kind}
+      item={item}
+      customLabel={labelOf?.(item) ?? null}
+      expanded={open === item.kind}
+      onToggle={() => {
+        setOpen((before) => (before === item.kind ? null : item.kind));
+      }}
+      onOpenEntry={openEntry}
+    />
+  );
   return (
     <Stack spacing={0.5}>
-      {items.map((item) => (
-        <ItemRow
-          key={item.kind}
-          item={item}
-          customLabel={labelOf?.(item) ?? null}
-          expanded={open === item.kind}
-          onToggle={() => {
-            setOpen((before) => (before === item.kind ? null : item.kind));
-          }}
-          onOpenEntry={openEntry}
-        />
-      ))}
+      {items
+        .filter((item) => !STEP3_KINDS.has(item.kind))
+        .map((item) => renderItem(item))}
+      {inputs}
+      {items
+        .filter((item) => STEP3_KINDS.has(item.kind))
+        .map((item) => renderItem(item))}
       <Stack
         direction="row"
         sx={{

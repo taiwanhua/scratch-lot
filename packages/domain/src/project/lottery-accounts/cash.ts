@@ -39,6 +39,10 @@ export const CASH_MOVEMENT_TYPE = {
   correctionIncrease: "correction_increase",
   /** 現金更正(減少):抽屜或小金庫 → 外部 */
   correctionDecrease: "correction_decrease",
+  /** 客戶代墊款收回:外部 → 抽屜(看板;同一個交易記客戶帳戶「收回」) */
+  customerAdvanceCollect: "customer_advance_collect",
+  /** 支付客戶運動彩金:抽屜 → 外部(看板;同一個交易記客戶帳戶「支付客戶」) */
+  customerPayout: "customer_payout",
 } as const;
 
 export type CashMovementType =
@@ -63,6 +67,8 @@ const ROUTES: Record<
   refund: { from: ["drawer"], to: ["external"] },
   correction_increase: { from: ["external"], to: ["drawer", "vault"] },
   correction_decrease: { from: ["drawer", "vault"], to: ["external"] },
+  customer_advance_collect: { from: ["external"], to: ["drawer"] },
+  customer_payout: { from: ["drawer"], to: ["external"] },
 };
 
 export function isCashRouteAllowed(

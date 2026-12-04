@@ -25,4 +25,10 @@ export class PunchMyScheduleInput {
 
   @Field(() => ID, { nullable: true })
   entryId?: string | null;
+
+  /**
+   * 打卡照片:先以上傳用途 `PUNCH_PHOTO` 上傳拿到的物件路徑。該店規則「打卡需上傳照片」開著時必填
+   */
+  @Field(() => String, { nullable: true })
+  photoPath?: string | null;
 }

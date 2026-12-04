@@ -9,8 +9,11 @@ import {
   type CheckoutStocktakeMode,
   checkoutHandoverProblemOf,
   countedTotalOf,
+  expectedCashTotalOf,
   isDiffReasonRequired,
+  redemptionTotalProblemOf,
   serializeCheckoutDraft,
+  withDeclaredCashItems,
 } from "@repo/domain/project/lottery";
 import type { LotteryCheckoutWizardQuery as WizardQuery } from "@repo/graphql";
 
@@ -25,11 +28,23 @@ import { lostChoicesReady, unhandledOf } from "../stocktake/stocktake-model";
 import { useStocktakeFlow } from "../stocktake/useStocktakeFlow";
 import { useStocktakeFlowSession } from "../stocktake/useStocktakeSession";
 import { CHECKOUT_STEPS, type CheckoutStep } from "./checkout-keys";
+import { useCheckoutDeclared } from "./useCheckoutDeclared";
 
 export type CheckoutWizardData = WizardQuery["lotteryCheckoutWizard"];
 
 /** 差額原因「審核中的單據」的選項代碼(欄位管理「結帳差額原因」的種子;自動帶入用)。 */
 export const PENDING_DOCUMENTS_REASON_KEY = "pending-documents";
+
+/**
+ * 兌獎合計輸入框的文字 → 數字:編號店、空白 = null;不是數字照原樣交給檢查(`redemptionTotalProblemOf` 會說「必填」)。
+ */
+const redemptionTotalOf = (requires: boolean, text: string): number | null => {
+  if (!requires || text.trim() === "") {
+    return null;
+  }
+  const value = Number(text);
+  return Number.isFinite(value) ? value : Number.NaN;
+};
 
 export interface CheckoutWizardInput {
   wizard: CheckoutWizardData;
@@ -82,6 +97,14 @@ export const useCheckoutWizard = ({
   const [successorId, setSuccessorId] = useState(
     initialDraft?.successorId ?? "",
   );
+  // 張數店第 ② 步的兌獎合計(台彩投注機的立即型遊戲兌獎金額總計;客戶回饋 2026-12)
+  const [redemptionTotal, setRedemptionTotal] = useState(
+    initialDraft?.redemptionTotal == null
+      ? ""
+      : String(initialDraft.redemptionTotal),
+  );
+  // 第 ③ 步申報:電腦型、運彩、客戶代墊款(客戶回饋 2026-12;兩種店都有)
+  const declared = useCheckoutDeclared(initialDraft?.declared);
   const stocktake = useStocktakeFlow({
     orgId: wizard.shift.orgId,
     scopeCashPointId: wizard.shift.cashPoint.id,
@@ -100,8 +123,24 @@ export const useCheckoutWizard = ({
     value,
     count: counts[value] ?? 0,
   }));
+  const declaredRedemptionTotal = redemptionTotalOf(
+    wizard.requiresRedemptionTotal,
+    redemptionTotal,
+  );
+  const redemptionProblem = redemptionTotalProblemOf({
+    requiresTotal: wizard.requiresRedemptionTotal,
+    total: declaredRedemptionTotal,
+    registered: wizard.redemptionTotal,
+  });
+  // 應有現金各項 + 交班時輸入的項(張數店:未逐張登記的兌獎);和送出時的快照同一套(`withDeclaredCashItems`)
+  const expectedItems = withDeclaredCashItems(wizard.expectedItems, {
+    redemptionTotal:
+      redemptionProblem === null ? declaredRedemptionTotal : null,
+    declared: declared.preview,
+  });
+  const expected = expectedCashTotalOf(expectedItems);
   const counted = countedTotalOf(denominations);
-  const difference = counted - wizard.expected;
+  const difference = counted - expected;
   const left = leftForNext.trim() === "" ? 0 : Number(leftForNext);
   const handoverProblem = checkoutHandoverProblemOf({
     leftForNext: left,
@@ -136,8 +175,9 @@ export const useCheckoutWizard = ({
     }
   })();
   const drawerReady =
-    !isDiffReasonRequired(difference) ||
-    missingReasonFields(diffReason).length === 0;
+    declared.ready &&
+    (!isDiffReasonRequired(difference) ||
+      missingReasonFields(diffReason).length === 0);
   const confirmReady = handoverProblem === null;
 
   const canContinue = (() => {
@@ -146,7 +186,7 @@ export const useCheckoutWizard = ({
         return stocktakeReady;
       }
       case "redemption": {
-        return true;
+        return redemptionProblem === null;
       }
       case "drawer": {
         return drawerReady;
@@ -214,6 +254,10 @@ export const useCheckoutWizard = ({
       diffReasonNote: reason.reasonNote,
       leftForNext: left,
       successorId: successorId === "" ? null : successorId,
+      ...(declaredRedemptionTotal === null
+        ? {}
+        : { redemptionTotal: declaredRedemptionTotal }),
+      declared: declared.value,
     };
   };
 
@@ -234,7 +278,7 @@ export const useCheckoutWizard = ({
         successor === undefined
           ? null
           : { id: successor.id, label: successor.name },
-      [CHECKOUT_FIELD_KEYS.expected]: wizard.expected,
+      [CHECKOUT_FIELD_KEYS.expected]: expected,
       [CHECKOUT_FIELD_KEYS.counted]: counted,
       [CHECKOUT_FIELD_KEYS.difference]: difference,
       [CHECKOUT_FIELD_KEYS.leftForNext]: left,
@@ -271,6 +315,12 @@ export const useCheckoutWizard = ({
     successorId,
     setSuccessorId,
     handoverProblem,
+    redemptionTotal,
+    setRedemptionTotal,
+    redemptionProblem,
+    declared,
+    expectedItems,
+    expected,
     valuesOf,
   };
 };

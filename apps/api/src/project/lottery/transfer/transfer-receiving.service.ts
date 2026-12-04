@@ -5,7 +5,6 @@ import { COLLATION_LOCALE } from "@repo/domain/collation";
 import {
   TICKET_EVENT_TYPE,
   TICKET_LOCATION_KIND,
-  TICKET_STATUS,
   TRANSFER_FIELD_KEYS,
   TRANSFER_FORM_KEY,
   TRANSFER_MODE,
@@ -13,6 +12,7 @@ import {
   type TransferLineValue,
   type TransferScan,
   displayBookNo,
+  isAbsentTicketStatus,
   matchTransferScan,
   receivedLineAmountOf,
   transferHeaderOf,
@@ -690,7 +690,7 @@ export class TransferReceivingService {
         ticketNos:
           line.mode === TRANSFER_MODE.whole
             ? rowTickets
-                .filter((ticket) => ticket.status !== TICKET_STATUS.skipped)
+                .filter((ticket) => !isAbsentTicketStatus(ticket.status))
                 .map((ticket) => ticket.ticketNo)
             : line.ticketNos,
         tickets: line.tickets,

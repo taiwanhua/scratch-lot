@@ -15,6 +15,8 @@ import {
   splitAssignmentsOf,
 } from "@/components/project/lottery/SplitSteps/split-place";
 
+import type { PurchaseInfoValue } from "../PurchaseInfoFields/PurchaseInfoFields";
+
 export type OpeningScan = LotteryOpeningScanQuery["lotteryOpeningScan"];
 export type OpeningCandidate = OpeningScan["candidates"][number];
 
@@ -39,6 +41,8 @@ export interface OpeningCard {
   place: SplitPlaceState;
   /** 批購金額率(整數 %) */
   rate: number;
+  /** ③ 選填的批購甲類、批購日(沒填 = 導入前既有,合格銷售不確定) */
+  purchase: PurchaseInfoValue;
   step: OpeningStep;
 }
 
@@ -58,6 +62,7 @@ export const openingCardOf = (
   skipped: [],
   place: { mode: "all", allTo: "", assigned: {}, selected: [] },
   rate: game.defaultRate,
+  purchase: { dealerId: "", purchasedAt: "" },
   step: "sold",
 });
 

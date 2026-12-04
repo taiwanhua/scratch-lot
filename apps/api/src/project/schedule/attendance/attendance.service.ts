@@ -5,9 +5,13 @@ import { COLLATION_LOCALE, compareDisplayName } from "@repo/domain/collation";
 import { requiresReasonNote } from "@repo/domain/project/reason-note";
 import { SCHEDULE_FIELD_CATEGORY_KEYS } from "@repo/domain/project/schedule-fields";
 import {
+  ATTENDANCE_EXPORT_MAX_MONTHS,
+  ATTENDANCE_EXPORT_MAX_ORGS,
   type AttendanceGrace,
   DEFAULT_ATTENDANCE_GRACE,
+  PUNCH_PHOTO_UPLOAD_PURPOSE,
   attendanceOf,
+  isAttendanceExportRangeAllowed,
 } from "@repo/domain/project/schedule-settings";
 
 import { AuditService } from "../../../audit/audit.service";
@@ -19,6 +23,7 @@ import {
 import { tenantBoundaryContext } from "../../../database/tenant-boundary-context";
 import { tenantTimezoneOf } from "../../../database/tenant-timezone";
 import { TransactionService } from "../../../database/transaction";
+import { isUploadPathOf } from "../../../storage/upload-rules";
 import {
   ScheduleAttendancePunchesRepository,
   ScheduleEntriesRepository,
@@ -39,6 +44,7 @@ import {
   monthKeyRange,
   monthOfWholeMonthRange,
   normalizedDay,
+  normalizedDayRange,
 } from "../shared/schedule-dates";
 import {
   SCHEDULE_REASONS,
@@ -47,6 +53,7 @@ import {
   validationError,
 } from "../shared/schedule-error";
 import {
+  type ScheduleOrg,
   loadOrgNames,
   parseObjectId,
   resolveScheduleOrg,
@@ -239,14 +246,36 @@ export class ScheduleAttendanceService {
   }
 
   /**
-   * Excel 的資料(`export`):一家分店一個工作表 —— 選的組織與它看得到的下層分店,這個月的班;
+   * 匯出 Excel 的資料(`export`;工時報表):選的分店(含各自看得到的下層分店)、起迄日期內的班,一家分店一組;
    * 給 `userId` = 只有這個人(看別人要 `view-all`);沒給 = 全部的人(沒有 `view-all` 時只有自己)。
+   * 勾「含員工支援其他分店的時數」(`includeSupport`):這些班的人在沒選到的分店的班也列(`isSupport`),
+   * 以租戶為邊界讀(用途「以人為準的資料」;支援的店不一定在操作者的可見範圍內)。
    */
   async exportRows(
     operator: OperatorContext,
     input: ScheduleAttendanceExportInput,
   ): Promise<ScheduleAttendanceExportPayload> {
-    const org = await resolveScheduleOrg(operator, this.orgs, input.orgId);
+    const orgIdTexts = [...new Set(input.orgIds)];
+    if (
+      orgIdTexts.length === 0 ||
+      orgIdTexts.length > ATTENDANCE_EXPORT_MAX_ORGS
+    ) {
+      throw validationError(
+        `pick 1–${String(ATTENDANCE_EXPORT_MAX_ORGS)} orgs`,
+        ["orgIds"],
+      );
+    }
+    const picked: ScheduleOrg[] = [];
+    for (const orgId of orgIdTexts) {
+      picked.push(await resolveScheduleOrg(operator, this.orgs, orgId));
+    }
+    const [first] = picked;
+    if (
+      first === undefined ||
+      picked.some((org) => !org.tenantId.equals(first.tenantId))
+    ) {
+      throw notFoundError("orgs must belong to one tenant");
+    }
     const abilities = await this.abilitiesOf(operator);
     const self = this.selfOf(operator);
     let userId: Types.ObjectId | null =
@@ -264,19 +293,28 @@ export class ScheduleAttendanceService {
     }
     const scope: ReadScope = {
       reader: operator,
-      tenantId: org.tenantId,
-      timezone: await tenantTimezoneOf(this.orgs, operator, org.tenantId),
+      tenantId: first.tenantId,
+      timezone: await tenantTimezoneOf(this.orgs, operator, first.tenantId),
     };
-    const month = this.wholeMonthOf(input, scope.timezone);
-    const range = monthKeyRange(month, scope.timezone);
+    const range = normalizedDayRange(input.from, input.to, scope.timezone);
+    if (!isAttendanceExportRangeAllowed(range.from, range.to, scope.timezone)) {
+      throw validationError(
+        `the range is longer than ${String(ATTENDANCE_EXPORT_MAX_MONTHS)} months`,
+        ["from", "to"],
+      );
+    }
     const descendants = await this.orgs.findMany(scheduleOrgReader(operator), {
-      ancestors: org.id,
+      ancestors: { $in: picked.map((org) => org.id) },
     });
     const orgIds = [
-      org.id,
-      ...descendants
-        .map((item) => item._id)
-        .filter((id) => isOrgVisible(operator, id)),
+      ...new Map(
+        [
+          ...picked.map((org) => org.id),
+          ...descendants
+            .map((item) => item._id)
+            .filter((id) => isOrgVisible(operator, id)),
+        ].map((id) => [String(id), id]),
+      ).values(),
     ];
     const entries = await this.publishedEntries(scope, {
       ...(userId === null ? {} : { userId }),
@@ -285,24 +323,117 @@ export class ScheduleAttendanceService {
     });
     const punches = await this.punchesOf(scope, entries, null);
     const { rows } = await this.build(operator, scope, entries, punches);
-    const byOrg = new Map<string, ScheduleAttendanceRowModel[]>();
-    for (const row of rows) {
-      const list = byOrg.get(row.orgId) ?? [];
-      list.push(row);
-      byOrg.set(row.orgId, list);
+
+    let supportRows: ScheduleAttendanceRowModel[] = [];
+    const people = [
+      ...new Map(
+        entries.map((entry) => [String(entry.userId), entry.userId]),
+      ).values(),
+    ];
+    if (input.includeSupport === true && people.length > 0) {
+      // 支援的店不一定看得到:這些人的班以租戶為邊界讀
+      const boundary: ReadScope = {
+        ...scope,
+        reader: await tenantBoundaryContext(
+          this.orgs,
+          operator,
+          scope.tenantId,
+        ),
+      };
+      const supportEntries = await this.publishedEntries(boundary, {
+        userId: { $in: people },
+        orgId: { $nin: orgIds },
+        date: instantRangeFilter(range),
+      });
+      const supportPunches = await this.punchesOf(
+        boundary,
+        supportEntries,
+        null,
+      );
+      const built = await this.build(
+        operator,
+        boundary,
+        supportEntries,
+        supportPunches,
+      );
+      supportRows = built.rows;
     }
-    return {
-      month,
-      sheets: [...byOrg.entries()]
-        .map(([orgId, list]) => ({
+
+    const groupsOf = (
+      list: readonly ScheduleAttendanceRowModel[],
+      isSupport: boolean,
+    ) => {
+      const byOrg = new Map<string, ScheduleAttendanceRowModel[]>();
+      for (const row of list) {
+        byOrg.set(row.orgId, [...(byOrg.get(row.orgId) ?? []), row]);
+      }
+      return [...byOrg.entries()]
+        .map(([orgId, orgRows]) => ({
           orgId,
-          orgName: list[0]?.orgName ?? "",
-          rows: list,
+          orgName: orgRows[0]?.orgName ?? "",
+          isSupport,
+          rows: orgRows,
         }))
         .toSorted((left, right) =>
           compareDisplayName(left.orgName, right.orgName),
-        ),
+        );
     };
+    return { orgs: [...groupsOf(rows, false), ...groupsOf(supportRows, true)] };
+  }
+
+  /**
+   * 打卡照片(出勤紀錄上、下班時間旁的圖示):找得到這張卡的人才拿得到讀取網址,範圍同出勤紀錄——
+   * 自己的卡(以租戶為邊界,支援別家店的也算)、有 `view-all` 時可見範圍內別人的卡;其他 → `NOT_FOUND`。
+   * 照片兩種來源各自驗:按鈕打卡 = 上傳用途 `PUNCH_PHOTO` 的路徑;補打卡 = 申請單附件(`form/`),
+   * 另要讀得到那筆申請(`MakeupPunchService.canReadRequest`,由呼叫端傳入)。沒有照片 → null。
+   */
+  async punchPhotoPathOf(
+    operator: OperatorContext,
+    punchId: string,
+    canReadRequest: (submissionId: Types.ObjectId) => Promise<boolean>,
+  ): Promise<string | null> {
+    const id = parseObjectId(punchId, "punchId");
+    const notFound = notFoundError(`punch not found: ${punchId}`);
+    const self = this.selfOf(operator);
+    let punch = await this.punches.findById(operator, id);
+    if (punch === null) {
+      // 支援別家店打的卡不在自己的可見範圍:以當前組織的租戶為邊界找,只認自己的
+      const org = await resolveScheduleOrg(operator, this.orgs, null);
+      const reader = await tenantBoundaryContext(
+        this.orgs,
+        operator,
+        org.tenantId,
+      );
+      const own = await this.punches.findOne(reader, {
+        _id: id,
+        tenantId: org.tenantId,
+        userId: self,
+      });
+      punch = own ?? null;
+    }
+    if (punch === null) {
+      throw notFound;
+    }
+    if (!punch.userId.equals(self)) {
+      const abilities = await this.abilitiesOf(operator);
+      if (!abilities.canViewAll) {
+        throw notFound;
+      }
+    }
+    const path = punch.photoPath ?? null;
+    if (path === null || path === "") {
+      return null;
+    }
+    const fromMakeup = punch.source === "makeup";
+    const allowed = fromMakeup
+      ? isUploadPathOf("FORM_ATTACHMENT", path) &&
+        punch.makeupRequestId !== null &&
+        (await canReadRequest(punch.makeupRequestId))
+      : isUploadPathOf(PUNCH_PHOTO_UPLOAD_PURPOSE, path);
+    if (!allowed) {
+      throw notFound;
+    }
+    return path;
   }
 
   /** [改對應排班] 可以選的排班:這個人打卡那天前後各一天、看得到的已發布排班。 */
@@ -561,6 +692,8 @@ export class ScheduleAttendanceService {
       entryId: record.entryId === null ? null : String(record.entryId),
       source: record.source,
       duplicate: record.duplicate,
+      hasPhoto: typeof record.photoPath === "string" && record.photoPath !== "",
+      photoUploadedAt: record.photoUploadedAt ?? null,
     }));
   }
 

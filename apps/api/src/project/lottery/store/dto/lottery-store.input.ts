@@ -52,6 +52,25 @@ export class DepositLotteryShiftCashInput {
   note?: string | null;
 }
 
+/**
+ * 看板 [客戶代墊款 ▾](規格 6.7、10.5):客戶代墊款收回(外部 → 抽屜)、支付客戶運動彩金(抽屜 → 外部)。
+ * 金額正整數;支付不能超過抽屜目前的應有,也不能超過這位客戶目前「店欠客戶」的金額(M-2)。
+ */
+@InputType()
+export class LotteryShiftCustomerCashInput {
+  @Field(() => ID)
+  shiftId!: string;
+
+  @Field(() => ID)
+  accountId!: string;
+
+  @Field(() => Int)
+  amount!: number;
+
+  @Field(() => String, { nullable: true })
+  note?: string | null;
+}
+
 /** 出庫(小金庫 → 抽屜;規格 6.7):原因必填(欄位管理「出庫原因」)。 */
 @InputType()
 export class WithdrawLotteryShiftCashInput {

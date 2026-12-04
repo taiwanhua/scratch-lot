@@ -43,6 +43,14 @@ export class ScheduleAttendancePunchModel {
   /** 重複打卡 */
   @Field(() => Boolean)
   duplicate!: boolean;
+
+  /** 有照片(點開用 `scheduleAttendancePunchPhotoUrl` 取讀取網址) */
+  @Field(() => Boolean)
+  hasPhoto!: boolean;
+
+  /** 照片的上傳時間(按鈕打卡 = 打卡寫入時間;補打卡 = 申請送出時間);沒照片 null */
+  @Field(() => GraphQLISODateTime, { nullable: true })
+  photoUploadedAt!: Date | null;
 }
 
 /** 一筆排班的出勤(規格 14.7)。 */
@@ -221,14 +229,18 @@ export class ScheduleAttendanceByStorePayload {
   abilities!: ScheduleAttendanceAbilitiesModel;
 }
 
-/** Excel 的一個工作表 = 一家分店。 */
-@ObjectType("ScheduleAttendanceExportSheet")
-export class ScheduleAttendanceExportSheetModel {
+/** 匯出的一家分店(總表的一欄、明細的那幾列)。 */
+@ObjectType("ScheduleAttendanceExportOrg")
+export class ScheduleAttendanceExportOrgModel {
   @Field(() => ID)
   orgId!: string;
 
   @Field(() => String)
   orgName!: string;
+
+  /** 支援的分店:不在選的範圍,勾了「含員工支援其他分店的時數」才列 */
+  @Field(() => Boolean)
+  isSupport!: boolean;
 
   @Field(() => [ScheduleAttendanceRowModel])
   rows!: ScheduleAttendanceRowModel[];
@@ -236,13 +248,9 @@ export class ScheduleAttendanceExportSheetModel {
 
 @ObjectType("ScheduleAttendanceExportPayload")
 export class ScheduleAttendanceExportPayload {
-  /** `YYYY-MM` */
-  @Field(() => String)
-  month!: string;
-
-  /** 一家分店一個(依分店名稱排序;沒有排班的分店不列) */
-  @Field(() => [ScheduleAttendanceExportSheetModel])
-  sheets!: ScheduleAttendanceExportSheetModel[];
+  /** 有班的分店:選的範圍在前、支援的在後,各自依分店名稱排序(沒有班的分店不列) */
+  @Field(() => [ScheduleAttendanceExportOrgModel])
+  orgs!: ScheduleAttendanceExportOrgModel[];
 }
 
 /** [改對應排班] 可以選的排班(這個人打卡那天前後各一天的班)。 */

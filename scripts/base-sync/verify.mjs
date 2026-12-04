@@ -84,6 +84,7 @@ const PAIRED_PROJECT_SOURCES = new Set([
   "apps/api/src/project/user-preferences.ts",
   "apps/api/src/project/form-lifecycles.ts",
   "apps/api/src/project/notifications.ts",
+  "apps/api/src/project/upload-purposes.ts",
   "apps/admin/src/app/project/url-state-inventory.ts",
   "apps/admin/src/mock/project/mock-world.ts",
   "packages/i18n/src/project/dynamic-keys.ts",

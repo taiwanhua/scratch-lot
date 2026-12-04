@@ -6,6 +6,7 @@ import {
   type OperatorContext,
   isOrgVisible,
 } from "../../../database/operator-context";
+import { tenantBoundaryContext } from "../../../database/tenant-boundary-context";
 import { tenantTimezoneOf } from "../../../database/tenant-timezone";
 import {
   ScheduleAttendancePunchesRepository,
@@ -220,6 +221,8 @@ export class ScheduleEntryLookup {
     input: {
       userId: Types.ObjectId | string;
       entryId: Types.ObjectId | string;
+      /** 打卡照片(上傳用途 `PUNCH_PHOTO` 的路徑);該店規則「打卡需上傳照片」開著時必填 */
+      photoPath?: string | null;
     },
     meta: PunchRequestMeta,
   ): Promise<MySchedulePunchModel> {
@@ -240,6 +243,32 @@ export class ScheduleEntryLookup {
       operator,
       String(idOf(input.entryId, "entryId")),
       meta,
+      input.photoPath ?? null,
+    );
+  }
+
+  /**
+   * 開班彈窗 [打卡] 要不要先選照片:這家店的規則「打卡需上傳照片」開著嗎。
+   * 以租戶為邊界讀規則(開班的人不一定看得到排班設定);沒有租戶 → false。
+   */
+  async punchPhotoRequired(
+    operator: OperatorContext,
+    input: {
+      tenantId: Types.ObjectId | string | null;
+      orgId: Types.ObjectId | string;
+    },
+  ): Promise<boolean> {
+    if (input.tenantId === null) {
+      return false;
+    }
+    const reader = await tenantBoundaryContext(
+      this.orgs,
+      operator,
+      idOf(input.tenantId, "tenantId"),
+    );
+    return this.mySchedule.isPunchPhotoRequired(
+      reader,
+      idOf(input.orgId, "orgId"),
     );
   }
 

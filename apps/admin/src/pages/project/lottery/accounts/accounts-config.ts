@@ -23,6 +23,9 @@ export const CASH_TABLE_MIN_WIDTH = 760;
 /** 待結清款項的最小寬度。 */
 export const OUTSTANDING_TABLE_MIN_WIDTH = 940;
 
+/** 銀未兌列表的最小寬度(八欄)。 */
+export const UNREDEEMED_PRIZES_TABLE_MIN_WIDTH = 960;
+
 /** 關帳月份列表的最小寬度。 */
 export const PERIOD_TABLE_MIN_WIDTH = 640;
 

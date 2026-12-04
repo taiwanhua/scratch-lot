@@ -43,6 +43,24 @@ export class LotteryInventoryBooksInput {
   /** 來源(`purchase` 進貨 / `opening` 期初建檔;不給 = 全部;期初建檔規格 5.3)。 */
   @Field(() => String, { nullable: true })
   source?: string | null;
+
+  /**
+   * 合格銷售(`qualified` / `unqualified` / `unknown`):只列有未售張的本;看多家分店時有一家符合就列(E3)。
+   * 以持有分店(`holderOrgIds`)判斷,其他值不篩。
+   */
+  @Field(() => String, { nullable: true })
+  saleEligibility?: string | null;
+
+  /** 停售日(`expiring` 30 天內停售 / `expired` 已過停售日;只算販售中的遊戲)。其他值不篩。 */
+  @Field(() => String, { nullable: true })
+  discontinued?: string | null;
+}
+
+/** 依遊戲統計(庫存分頁 [依遊戲統計]):分店選擇器選的組織(含下層分店);缺席 = 看得到的全部。 */
+@InputType()
+export class LotteryInventoryGameStatsInput {
+  @Field(() => ID, { nullable: true })
+  orgId?: string | null;
 }
 
 /** 查刮刮樂:解析後的編號(`parseTicketInput`);沒有遊戲代號時列出本號對到的每一款。 */
@@ -111,6 +129,26 @@ export class SwapLotterySkippedTicketInput {
  */
 @InputType()
 export class MarkLotterySkippedTicketsInput {
+  @Field(() => ID)
+  bookId!: string;
+
+  @Field(() => [LotteryTicketVersionInput])
+  tickets!: LotteryTicketVersionInput[];
+
+  /** 欄位管理「更正跳號原因」;選「其他」要填說明。 */
+  @Field(() => String)
+  reasonKey!: string;
+
+  @Field(() => String, { nullable: true })
+  reasonNote?: string | null;
+}
+
+/**
+ * 改成跳號(`inventory.mark-skipped`;2026-12 客戶回饋 M-4):零散本的「未進貨」張其實是這本不存在的號碼
+ * (例 印錯、跳號),改成跳號;本的迄號往後加同樣張數。原因必填(欄位管理「更正跳號原因」)。
+ */
+@InputType()
+export class SkipLotteryNotPurchasedTicketsInput {
   @Field(() => ID)
   bookId!: string;
 

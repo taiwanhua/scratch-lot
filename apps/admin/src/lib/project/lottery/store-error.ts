@@ -19,6 +19,8 @@ export type StoreErrorCode =
   | "BANK_DEPOSIT_NO_ACCOUNT"
   | "BANK_ACCOUNT_NOT_USABLE"
   | "PERIOD_CLOSED"
+  | "CUSTOMER_PAYOUT_EXCEEDS_PAYABLE"
+  | "CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE"
   | "UNEXPECTED";
 
 export type StoreError = AdminError<StoreErrorCode, never>;
@@ -39,6 +41,9 @@ const REASON_CODES: readonly StoreErrorCode[] = [
   "BANK_ACCOUNT_NOT_USABLE",
   // 開班 / 改對應排班選到已關帳月份的排班(規格 6.6、10.4)
   "PERIOD_CLOSED",
+  // 看板 [客戶代墊款 ▾](規格 10.5):支付超過店欠客戶(M-2)、帳戶停用 / 不是這家店的
+  "CUSTOMER_PAYOUT_EXCEEDS_PAYABLE",
+  "CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE",
 ];
 
 export const storeErrorOf = (error: unknown): StoreError =>

@@ -8,6 +8,7 @@ import { SCHEDULE_FIELD_CATEGORY_KEYS } from "@repo/domain/project/schedule-fiel
 import {
   FormSubmissionStatus,
   useMakeupPunchEntryOptionsQuery,
+  useMakeupPunchPhotoRequiredQuery,
 } from "@repo/graphql";
 import { Alert } from "@repo/ui/alert";
 import { Card } from "@repo/ui/card";
@@ -45,6 +46,7 @@ import {
   MAKEUP_PUNCH_NO_ENTRY,
 } from "../attendance-keys";
 import { useAttendanceText } from "../useAttendanceText";
+import { MakeupPunchPhotoField } from "./MakeupPunchPhotoField";
 import {
   EMPTY_MAKEUP_PUNCH,
   type MakeupPunchField,
@@ -130,6 +132,14 @@ const MakeupPunchFormBody = ({
     ? state.entry
     : "";
   // 欄位錯了就在欄位正下方寫原因(REACT-18);「說明」的規則同原因欄的說明
+  // 那家店的規則「打卡需上傳照片」開著 → 照片必填(M-7);照片存成申請單的附件,核准後打卡指向同一個檔(W2)
+  const photoRequiredQuery = useMakeupPunchPhotoRequiredQuery(
+    session.client,
+    { orgId: state.orgId },
+    { enabled: state.orgId !== "" },
+  );
+  const photoRequired =
+    photoRequiredQuery.data?.makeupPunchPhotoRequired === true;
   const fieldErrorOf = (field: MakeupPunchField) => {
     if (!invalid.includes(field)) {
       return;
@@ -147,7 +157,7 @@ const MakeupPunchFormBody = ({
     const entryLabel =
       entryOptions.find((option) => option.value === entryValue)?.label ?? "";
     const next = { ...state, entry: entryValue, entryLabel };
-    const missing = invalidFieldsOf(next);
+    const missing = invalidFieldsOf(next, photoRequired);
     setInvalid(missing);
     if (missing.length === 0) {
       onSubmit(next);
@@ -278,6 +288,15 @@ const MakeupPunchFormBody = ({
           onChange={(event) => {
             setState((current) => ({ ...current, note: event.target.value }));
             clear("note");
+          }}
+        />
+        <MakeupPunchPhotoField
+          photo={state.photo}
+          required={photoRequired}
+          hasError={invalid.includes("photo")}
+          onChange={(next) => {
+            setState((current) => ({ ...current, photo: next }));
+            clear("photo");
           }}
         />
         {errorText !== null && <Alert severity="error">{errorText}</Alert>}

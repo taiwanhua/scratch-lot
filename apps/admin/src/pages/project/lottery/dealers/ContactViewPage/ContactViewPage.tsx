@@ -127,12 +127,6 @@ const ContactView = ({
             <DealerInfoField label={t("fields.name")}>
               {contact.name}
             </DealerInfoField>
-            <DealerInfoField label={t("fields.nationalId")}>
-              {contact.nationalId}
-            </DealerInfoField>
-            <DealerInfoField label={t("fields.birthday")}>
-              {date(contact.birthday)}
-            </DealerInfoField>
             <DealerInfoField label={t("fields.roles")}>
               <Stack direction="row" sx={{ gap: 0.5, flexWrap: "wrap" }}>
                 {contact.roles.map((role) => (
@@ -143,29 +137,38 @@ const ContactView = ({
           </FieldGrid>
         </Section>
 
-        <Section
-          pageId={pageId}
-          sectionKey="contact"
-          title={t("sections.contactInfo")}
-        >
-          <FieldGrid>
-            <DealerInfoField label={t("fields.phone")}>
-              {contact.phone ?? none}
-            </DealerInfoField>
-            <DealerInfoField label={t("fields.mobile")}>
-              {contact.mobile ?? none}
-            </DealerInfoField>
-            <DealerInfoField label={t("fields.email")}>
-              {contact.email ?? none}
-            </DealerInfoField>
-            <DealerInfoField label={t("fields.mailingAddress")}>
-              {contact.mailingAddress ?? none}
-            </DealerInfoField>
-            <DealerInfoField label={t("fields.residentialAddress")}>
-              {contact.residentialAddress ?? none}
-            </DealerInfoField>
-          </FieldGrid>
-        </Section>
+        {/* 聯絡資訊(個資,含身分證字號、生日):沒有 `show-contact-info` 整塊不顯示(Figma DE-08-3) */}
+        {access.canSeeContactInfo && (
+          <Section
+            pageId={pageId}
+            sectionKey="contact"
+            title={t("sections.contactInfo")}
+          >
+            <FieldGrid>
+              <DealerInfoField label={t("fields.nationalId")}>
+                {contact.nationalId ?? none}
+              </DealerInfoField>
+              <DealerInfoField label={t("fields.birthday")}>
+                {date(contact.birthday)}
+              </DealerInfoField>
+              <DealerInfoField label={t("fields.phone")}>
+                {contact.phone ?? none}
+              </DealerInfoField>
+              <DealerInfoField label={t("fields.mobile")}>
+                {contact.mobile ?? none}
+              </DealerInfoField>
+              <DealerInfoField label={t("fields.email")}>
+                {contact.email ?? none}
+              </DealerInfoField>
+              <DealerInfoField label={t("fields.mailingAddress")}>
+                {contact.mailingAddress ?? none}
+              </DealerInfoField>
+              <DealerInfoField label={t("fields.residentialAddress")}>
+                {contact.residentialAddress ?? none}
+              </DealerInfoField>
+            </FieldGrid>
+          </Section>
+        )}
 
         <Section pageId={pageId} sectionKey="note" title={t("sections.note")}>
           <Typography variant="body2">{contact.note ?? none}</Typography>

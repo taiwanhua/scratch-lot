@@ -78,6 +78,7 @@ query LotteryOperationsReport($input: LotteryOperationsReportInput!) {
         revoked {
           ...LotteryReportQtyFields
         }
+        unregisteredAmount
       }
       inventory {
         openingTickets
@@ -158,6 +159,44 @@ query LotteryOperationsReport($input: LotteryOperationsReportInput!) {
           reversalCount
         }
         endingBalance
+      }
+      customerAdvances {
+        types {
+          type
+          count
+          amount
+          reversalCount
+        }
+        customerOwes
+        storeOwes
+      }
+      unredeemedPrizes {
+        registered {
+          count
+          amount
+        }
+        reversed {
+          count
+          amount
+        }
+        claimed {
+          count
+          amount
+        }
+        unclaimedAtEnd {
+          count
+          amount
+        }
+      }
+      shiftDeclared {
+        checkoutCount
+        computerSales
+        computerRedemptions
+        sportsBalance
+        advanceCount
+        advanceAmount
+        payableCount
+        payableAmount
       }
       outstanding {
         items {
@@ -258,6 +297,10 @@ query LotteryShiftCheckoutsReport($input: LotteryShiftCheckoutsReportInput!) {
       taskRole
       taskPosition
       taskName
+      redemptions
+      computerNet
+      sportsBalance
+      advanceNet
       expected
       counted
       difference

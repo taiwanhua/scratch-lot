@@ -61,7 +61,7 @@ export class LotteryTicket {
   @Prop({ type: String, required: true })
   ticketKey!: string;
 
-  /** 狀態:未售 / 已售 / 跳號 / 報廢 / 待查 / 遺失 / 已批售。 */
+  /** 狀態:未售 / 已售 / 跳號 / 報廢 / 待查 / 遺失 / 已批售 / 未進貨。 */
   @Prop({ type: String, enum: TICKET_STATUSES, required: true })
   status!: TicketStatus;
 
@@ -120,6 +120,13 @@ export class LotteryTicket {
    */
   @Prop({ type: String, default: null })
   saleEventId!: string | null;
+
+  /**
+   * 從「未進貨」改成跳號的張(本的詳情 [改成跳號],零散本實際不存在的號碼):從沒進貨過,預計要給本數
+   * 扣跳號時不扣它(它沒有進貨事件)。只在改成跳號時寫 true,之後不再改。
+   */
+  @Prop({ type: Boolean, default: false })
+  skippedUnpurchased!: boolean;
 
   /** 樂觀鎖:每次變動 +1;張數事件 id = `<ticketId>:<變動後的版本>`。 */
   @Prop({ type: Number, required: true, default: 1 })

@@ -69,6 +69,26 @@ export class LotteryShiftCheckoutRowModel {
   @Field(() => String, { nullable: true })
   taskName!: string | null;
 
+  /**
+   * 兌獎(結帳快照;客戶回饋 2026-12 X2):張數店 = 交班時輸入的兌獎合計(已刷條碼登記 + 未逐張登記);
+   * 編號店 = 已刷條碼登記的兌獎合計。正數。
+   */
+  @Field(() => Float)
+  redemptions!: number;
+
+  /**
+   * 交班第 ③ 步申報(客戶回饋 2026-12 X7;舊資料 = null):電腦型淨額 = 總銷售 − 總兌獎、運動彩券現金結餘(可負)、
+   * 客戶代墊款淨額 = − 代墊 + 應付客戶(對抽屜的影響)。三個都已含在應有裡。
+   */
+  @Field(() => Float, { nullable: true })
+  computerNet!: number | null;
+
+  @Field(() => Float, { nullable: true })
+  sportsBalance!: number | null;
+
+  @Field(() => Float, { nullable: true })
+  advanceNet!: number | null;
+
   @Field(() => Float)
   expected!: number;
 

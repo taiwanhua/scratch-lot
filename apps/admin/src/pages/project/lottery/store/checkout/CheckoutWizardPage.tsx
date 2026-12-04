@@ -174,7 +174,11 @@ const WizardBody = ({
         />
       ) : null}
       {flow.step === "redemption" ? (
-        <CheckoutRedemptionStep wizard={wizard} redemption={redemption} />
+        <CheckoutRedemptionStep
+          wizard={wizard}
+          flow={flow}
+          redemption={redemption}
+        />
       ) : null}
       {flow.step === "drawer" ? (
         <CheckoutDrawerStep

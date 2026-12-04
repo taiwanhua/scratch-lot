@@ -20,6 +20,7 @@ fragment LotteryRedemptionFields on LotteryRedemption {
     }
     openedAt
     closed
+    redemptionTotalDeclared
   }
   redeemedAt
   redeemedBy {
@@ -58,6 +59,7 @@ query LotteryRedemptionPreview($input: LotteryRedemptionPreviewInput!) {
         redeemedAt
         cashPointName
       }
+      isUnredeemedPrize
     }
   }
 }

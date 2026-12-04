@@ -29,11 +29,13 @@ import { useSession } from "@/hooks/base/useSession";
 import { useTenantToday } from "@/hooks/base/useTenantToday";
 import { useUrlState } from "@/hooks/base/useUrlState";
 import { LIST_PAGE_ASIDE_SX } from "@/lib/base/list-page-layout";
+import { monthDaysOf } from "@/lib/project/schedule-attendance";
 import { monthRangeOf } from "@/lib/project/schedule-day-offs";
 import { shiftMonthOf } from "@/lib/project/schedule-roster";
 
 import { scheduleErrorOf } from "../schedule-error";
 import { AttendanceActions } from "./AttendanceActions";
+import { PunchPhotosButton } from "./PunchPhotoButton";
 import { ReassignPunchDialog } from "./ReassignPunchDialog";
 import { ATTENDANCE_URL_KEYS } from "./attendance-keys";
 import { useAttendanceText } from "./useAttendanceText";
@@ -102,6 +104,7 @@ export const ByPersonTab = () => {
 
   const actions = (row: Row) => (
     <Stack direction="row" spacing={0.5}>
+      <PunchPhotosButton row={row} />
       {makeupButton(row)}
       {canReassign && row.punches.length > 0 && (
         <Button
@@ -121,15 +124,18 @@ export const ByPersonTab = () => {
     row: Row,
     value: string | null | undefined,
     type: "in" | "out",
-  ) =>
-    text.time(value) ??
-    (row.missing.includes(type) ? (
-      <Typography component="span" variant="body2" color="error">
-        {t("missing")}
-      </Typography>
-    ) : (
-      t("none")
-    ));
+  ) => (
+    <>
+      {text.time(value) ??
+        (row.missing.includes(type) ? (
+          <Typography component="span" variant="body2" color="error">
+            {t("missing")}
+          </Typography>
+        ) : (
+          t("none")
+        ))}
+    </>
+  );
 
   const columns: TableColumn<Row>[] = [
     {
@@ -239,7 +245,14 @@ export const ByPersonTab = () => {
       {data !== undefined && (
         <AttendanceActions
           canExport={data.abilities.canExport}
-          exportInput={{ ...range, orgId: data.orgId, userId: data.userId }}
+          exportDefaults={{
+            ...(monthDaysOf(month) ?? { fromDate: today, toDate: today }),
+            orgId: data.orgId,
+            userId: data.userId,
+            userName:
+              data.people.find((item) => item.userId === data.userId)?.name ??
+              "",
+          }}
         />
       )}
     </Stack>

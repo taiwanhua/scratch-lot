@@ -4,15 +4,25 @@ import { type ClientSession, Types } from "mongoose";
 import {
   PURCHASE_FIELD_KEYS,
   PURCHASE_FORM_KEY,
+  PURCHASE_MODE,
   PURCHASE_MODULE_KEY,
   type PurchaseLineValue,
+  TICKET_EVENT_TYPE,
+  TICKET_LOCATION_KIND,
+  TICKET_STATUS,
+  bookKeyOf,
   displayBookNo,
   groupPurchaseLines,
+  isScatteredBook,
   matchReceiveScan,
+  normalizeBookNo,
   parseTicketInput,
   purchaseHeaderOf,
   purchaseLinesOf,
   purchaseRedemptionsOf,
+  receivingSummaryOf,
+  scatteredEndsOf,
+  ticketNosText,
 } from "@repo/domain/project/lottery";
 
 import {
@@ -25,6 +35,10 @@ import { TransactionService } from "../../../database/transaction";
 import { WorkflowTasksRepository } from "../../../database/workflow-tasks.repository";
 import { isDuplicateKeyError } from "../../../forms/forms-error";
 import { NotificationService } from "../../../notifications/notification.service";
+import {
+  LotteryBooksRepository,
+  LotteryTicketsRepository,
+} from "../../database/lottery-inventory/lottery-inventory.repository";
 import { LotteryPurchaseReceiptsRepository } from "../../database/lottery-purchases/lottery-purchase-receipts.repository";
 import { LotteryRedemptionsRepository } from "../../database/lottery-redemptions/lottery-redemptions.repository";
 import { LotteryRequisitionLinesRepository } from "../../database/lottery-requisitions/lottery-requisition-lines.repository";
@@ -37,7 +51,12 @@ import { receivingBatchesOf } from "../receiving-batches";
 import type { LotteryRedemptionModel } from "../redemption/models/redemption.model";
 import { RedemptionViews } from "../redemption/redemption-views";
 import type { StoreGrant } from "../store/store-access";
-import { LotteryBooksService } from "../tickets/books.service";
+import {
+  type CreateBookInput,
+  LotteryBooksService,
+  countsOfBook,
+} from "../tickets/books.service";
+import { TicketLedgerService } from "../tickets/ticket-ledger.service";
 import type {
   CompleteLotteryPurchaseReceivingPayload,
   LotteryPurchaseReceivingGroupModel,
@@ -115,6 +134,9 @@ export class PurchaseReceivingService {
     private readonly tx: TransactionService,
     private readonly redemptions: LotteryRedemptionsRepository,
     private readonly redemptionViews: RedemptionViews,
+    private readonly bookRecords: LotteryBooksRepository,
+    private readonly ticketRecords: LotteryTicketsRepository,
+    private readonly ledger: TicketLedgerService,
   ) {}
 
   /**
@@ -163,14 +185,14 @@ export class PurchaseReceivingService {
     submissionIdText: string,
     code: string,
     gameId: string | null = null,
+    pairCode: string | null = null,
   ): Promise<ReceiveLotteryPurchaseBookPayload> {
     const submission = await this.readable(operator, submissionIdText);
-    const rowId = await this.receiveInTransaction(
-      operator,
-      submission,
+    const rowId = await this.receiveInTransaction(operator, submission, {
       code,
       gameId,
-    );
+      pairCode,
+    });
     return {
       rowId,
       receiving: await this.toModel(
@@ -187,9 +209,9 @@ export class PurchaseReceivingService {
   private async receiveInTransaction(
     operator: OperatorContext,
     submission: SubmissionDoc,
-    code: string,
-    gameId: string | null,
+    scan: { code: string; gameId: string | null; pairCode: string | null },
   ): Promise<string> {
+    const { code, gameId } = scan;
     try {
       return await this.tx.withTransaction(async (session) => {
         if (!(await this.canReceive(operator, submission))) {
@@ -217,6 +239,7 @@ export class PurchaseReceivingService {
           code,
           (lineGameId) => games.get(lineGameId)?.gameCode,
           gameId,
+          scan.pairCode,
         );
         if (result.kind === "invalid") {
           throw validationError(
@@ -247,7 +270,33 @@ export class PurchaseReceivingService {
             { rowId: result.row.rowId },
           );
         }
-        await this.receiveRow(operator, session, submission, result.row);
+        if (result.kind === "scattered_end") {
+          throw validationError(
+            "Scan the other end of this segment",
+            ["code"],
+            PURCHASE_REASONS.scatteredEnd,
+            {
+              rowId: result.row.rowId,
+              ticketNo: result.ticketNo,
+              otherEnd: result.otherEnd,
+            },
+          );
+        }
+        if (result.kind === "scattered_not_end") {
+          throw validationError(
+            "Scan the first or last ticket of this segment",
+            ["code"],
+            PURCHASE_REASONS.scatteredNotEnd,
+            { rowId: result.row.rowId },
+          );
+        }
+        await this.receiveRow(
+          operator,
+          session,
+          submission,
+          result.row,
+          games.get(result.row.gameId),
+        );
         return result.row.rowId;
       });
     } catch (error) {
@@ -418,12 +467,16 @@ export class PurchaseReceivingService {
     return task !== null;
   }
 
-  /** 點收一列:先建本(本號重複等由 `createBook` 擋),再寫點收紀錄(唯一 `(submissionId, rowId)`)。 */
+  /**
+   * 點收一列:先建本(本號重複等由 `createBook` 擋;零散列見 `receiveScatteredRow`),再寫點收紀錄
+   * (唯一 `(submissionId, rowId)`;零散列另記這一批的張號、率與金額)。
+   */
   private async receiveRow(
     operator: OperatorContext,
     session: ClientSession,
     submission: SubmissionDoc,
     row: PurchaseLineValue,
+    game: PurchaseGameFacts | undefined,
   ): Promise<void> {
     const header = purchaseHeaderOf(submission.values);
     const branchId = toObjectId(header.branchId);
@@ -438,30 +491,165 @@ export class PurchaseReceivingService {
       throw validationError("Purchase line is invalid", ["code"]);
     }
     const at = new Date();
-    const { book } = await this.books.createBook(session, operator, {
+    const isScattered = row.mode === PURCHASE_MODE.scattered;
+    const snapshot = {
       orgId: branchId,
       gameId,
       bookNo: row.bookNo,
-      lastTicketNo: row.lastTicketNo,
       rate: row.rate,
       cost: row.amount,
       purchaseSubmissionId: submission._id,
       purchasedAt: header.purchaseDate,
       purchaseDealerId: toObjectId(header.dealerId),
       at,
-    });
+    };
+    const bookId = isScattered
+      ? await this.receiveScatteredRow(operator, session, {
+          submission,
+          row,
+          game,
+          snapshot,
+        })
+      : await this.createWholeBook(operator, session, {
+          ...snapshot,
+          lastTicketNo: row.lastTicketNo,
+        });
     await this.receipts.create(
       operator,
       {
         orgId: branchId,
         submissionId: submission._id,
         rowId: row.rowId,
-        bookId: book._id,
+        bookId,
+        ...(isScattered
+          ? {
+              ticketNos: [...row.ticketNos],
+              rate: Math.round(row.rate),
+              amount: Math.round(row.amount),
+            }
+          : {}),
         receivedBy: actorId,
         receivedAt: at,
       },
       { session },
     );
+  }
+
+  /** 點收整本列:建本(本、張、「進貨」事件)。 */
+  private async createWholeBook(
+    operator: OperatorContext,
+    session: ClientSession,
+    input: CreateBookInput,
+  ): Promise<Types.ObjectId> {
+    const { book } = await this.books.createBook(session, operator, input);
+    return book._id;
+  }
+
+  /**
+   * 點收一段零散列(2026-12 客戶回饋 P11 / H-2):
+   *
+   * - 系統裡還沒有這本 → 建本(起號 001、迄號 = max(標準張數, 這段的最後一張)),只有這段是未售、在庫存、
+   *   寫「進貨」事件,其他張「未進貨」;本上的進貨快照 = 這一批(第一批)
+   * - 已有這本(零散本)→ 這段超過迄號先延長(`extendBook`),再把這段從「未進貨」改成未售、在庫存、
+   *   換到這次的進貨分店(帳本寫「進貨」事件,單張成本 = 這一批的金額 ÷ 張數);本上的快照不動
+   * - 這本已整本在系統、或這段有張已不是未進貨(送出後才被別張單點收)→ 擋下
+   */
+  private async receiveScatteredRow(
+    operator: OperatorContext,
+    session: ClientSession,
+    input: {
+      submission: SubmissionDoc;
+      row: PurchaseLineValue;
+      game: PurchaseGameFacts | undefined;
+      snapshot: Omit<CreateBookInput, "lastTicketNo">;
+    },
+  ): Promise<Types.ObjectId> {
+    const { submission, row, game, snapshot } = input;
+    const bookNo = row.bookNo === null ? null : normalizeBookNo(row.bookNo);
+    const ends = scatteredEndsOf(row);
+    if (
+      game === undefined ||
+      bookNo === null ||
+      ends === null ||
+      submission.tenantId === null
+    ) {
+      throw validationError("Purchase line is invalid", ["code"]);
+    }
+    const unitCost = row.amount / row.ticketNos.length;
+    const reader = await tenantBoundaryContext(
+      this.orgs,
+      null,
+      submission.tenantId,
+    );
+    const existing = await this.bookRecords.findOne(
+      reader,
+      { bookKey: bookKeyOf(game.gameCode, bookNo) },
+      { session },
+    );
+    if (existing === null) {
+      const { book } = await this.books.createBook(session, operator, {
+        ...snapshot,
+        lastTicketNo: Math.max(game.ticketsPerBook, ends.last),
+        purchasedTicketNos: row.ticketNos,
+        unitCost,
+      });
+      return book._id;
+    }
+    if (
+      existing.status === "revoked" ||
+      !isScatteredBook(countsOfBook(existing))
+    ) {
+      throw validationError(
+        "Book is already in the system as a whole book",
+        ["code"],
+        PURCHASE_REASONS.scatteredWholeExists,
+        { rowId: row.rowId },
+      );
+    }
+    await this.books.extendBook(
+      session,
+      operator,
+      existing,
+      ends.last,
+      snapshot.orgId,
+    );
+    const tickets = await this.ticketRecords.findMany(
+      reader,
+      { bookId: existing._id, ticketNo: { $in: [...row.ticketNos] } },
+      { select: "_id version status", session },
+    );
+    if (
+      tickets.length !== row.ticketNos.length ||
+      tickets.some((ticket) => ticket.status !== TICKET_STATUS.notPurchased)
+    ) {
+      throw validationError(
+        "Some tickets of this segment are already purchased",
+        ["code"],
+        PURCHASE_REASONS.scatteredOverlap,
+        { rowId: row.rowId },
+      );
+    }
+    await this.ledger.applyTicketEvents(
+      session,
+      { operator, crossStoreTenantId: submission.tenantId },
+      tickets.map((ticket) => ({
+        ticketId: ticket._id,
+        expectedVersion: ticket.version,
+        expectedStatuses: [TICKET_STATUS.notPurchased],
+        type: TICKET_EVENT_TYPE.purchase,
+        at: snapshot.at,
+        patch: {
+          status: TICKET_STATUS.unsold,
+          location: { kind: TICKET_LOCATION_KIND.stock, cashPointId: null },
+          orgId: snapshot.orgId,
+          unitCost,
+        },
+        cost: unitCost,
+        refType: "purchase",
+        refId: submission._id,
+      })),
+    );
+    return existing._id;
   }
 
   private async notOnPurchaseError(submission: SubmissionDoc, code: string) {
@@ -576,8 +764,13 @@ export class PurchaseReceivingService {
           subtotal: group.subtotal,
           rows: group.rows.map((row) => ({
             rowId: row.rowId,
+            mode: row.mode,
             bookNo: row.bookNo ?? "",
             lastTicketNo: row.lastTicketNo,
+            ticketNos:
+              row.mode === PURCHASE_MODE.scattered
+                ? ticketNosText(row.ticketNos)
+                : null,
             tickets: row.tickets,
             bookPrice: row.bookPrice,
             rate: row.rate,
@@ -589,11 +782,20 @@ export class PurchaseReceivingService {
         };
       },
     );
+    const summary = receivingSummaryOf(
+      lines,
+      new Set(receivedAt.keys()),
+      new Set(),
+    );
     return {
       submissionId: String(submission._id),
       canReceive: await this.canReceive(operator, submission),
       receivedCount: lines.filter((line) => receivedAt.has(line.rowId)).length,
       totalCount: lines.length,
+      wholeReceivedCount: summary.wholeReceivedCount,
+      wholeTotalCount: summary.wholeTotalCount,
+      scatteredReceivedTickets: summary.scatteredReceivedTickets,
+      scatteredTotalTickets: summary.scatteredTotalTickets,
       groups,
       batches: receivingBatchesOf(receipts),
     };

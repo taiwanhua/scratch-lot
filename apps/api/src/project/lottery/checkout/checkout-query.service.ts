@@ -17,6 +17,7 @@ import {
   TICKET_EVENT_TYPE,
   expectedCashTotalOf,
   isStocktakeReusable,
+  requiresRedemptionTotal,
   serializeCheckoutDraft,
   serializeDailyCloseDraft,
 } from "@repo/domain/project/lottery";
@@ -49,6 +50,7 @@ import {
 } from "../../database/lottery-stocktakes/lottery-stocktakes.repository";
 import { LotteryShiftsRepository } from "../../database/lottery-store/lottery-shifts.repository";
 import { RedemptionViews } from "../redemption/redemption-views";
+import { StoreCountModeService } from "../settings/store-count-mode.service";
 import { draftOfStocktake } from "../stocktake/stocktake-query.service";
 import {
   type ShiftRecord,
@@ -142,6 +144,7 @@ export class CheckoutQueryService {
     private readonly access: StoreAccess,
     private readonly clock: StoreClock,
     private readonly events: LotteryTicketEventsRepository,
+    private readonly countModes: StoreCountModeService,
   ) {}
 
   // ---- 交班精靈 ----
@@ -204,6 +207,9 @@ export class CheckoutQueryService {
         operator,
         grant,
         shift.orgId,
+      ),
+      requiresRedemptionTotal: requiresRedemptionTotal(
+        await this.countModes.modeOf(operator, shift.orgId),
       ),
       reusableStocktake: reusable,
       redemptions,
@@ -558,6 +564,23 @@ export class CheckoutQueryService {
       skipReasonNote: record.skipReasonNote,
       expectedItems: record.expectedItems.map((item) => itemModelOf(item)),
       expected: record.expected,
+      declaredRedemptionTotal: record.redemptionTotal ?? null,
+      // 逐欄取值:`record` 是 hydrated document,`declared` 與代墊款列是子文件,展開(`...`)拿不到欄位
+      declared:
+        record.declared == null
+          ? null
+          : {
+              computerSales: record.declared.computerSales,
+              computerRedemptions: record.declared.computerRedemptions,
+              sportsBalance: record.declared.sportsBalance,
+              customerAdvances: record.declared.customerAdvances.map((row) => ({
+                accountId: String(row.accountId),
+                accountName: row.accountName,
+                direction: row.direction,
+                amount: row.amount,
+                note: row.note,
+              })),
+            },
       denominations: record.denominations.map((row) => ({
         value: row.value,
         count: row.count,
@@ -678,6 +701,26 @@ export class CheckoutQueryService {
       leftForNext: record.leftForNext,
       successorId:
         record.successorId === null ? null : String(record.successorId),
+      // 舊結帳單沒有這個欄位(讀回 undefined)也當作沒填
+      ...(record.redemptionTotal == null
+        ? {}
+        : { redemptionTotal: record.redemptionTotal }),
+      // 第 ③ 步申報(舊結帳單沒有 → 不帶)
+      ...(record.declared == null
+        ? {}
+        : {
+            declared: {
+              computerSales: record.declared.computerSales,
+              computerRedemptions: record.declared.computerRedemptions,
+              sportsBalance: record.declared.sportsBalance,
+              customerAdvances: record.declared.customerAdvances.map((row) => ({
+                accountId: String(row.accountId),
+                direction: row.direction,
+                amount: row.amount,
+                note: row.note,
+              })),
+            },
+          }),
     };
     if (record.stocktakeMode === "skip") {
       return {

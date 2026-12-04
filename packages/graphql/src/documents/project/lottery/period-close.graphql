@@ -4,6 +4,16 @@ fragment LotteryPeriodSnapshotFields on LotteryPeriodSnapshot {
     label
     balance
   }
+  customerAdvances {
+    accountId
+    orgId
+    name
+    balance
+  }
+  unredeemedPrizes {
+    count
+    amount
+  }
   stores {
     orgId
     name

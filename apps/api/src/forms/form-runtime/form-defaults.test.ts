@@ -24,8 +24,8 @@ import { createOrg } from "../../auth/test-support/fixtures";
 import { HOOK_TIMEOUT_MS } from "../../database/test-support/mongo-connection";
 import {
   MAX_ATTACHMENT_UPLOAD_BYTES,
-  UPLOAD_RULES,
   UploadPurpose,
+  uploadRuleOf,
 } from "../../storage/upload-rules";
 import {
   CREATE_DRAFT,
@@ -563,7 +563,7 @@ describe("表單預設值、日期時間、上傳上限、型別檢查、刪除�
     }, HOOK_TIMEOUT_MS);
 
     it("平台清單與 domain 常數一致", () => {
-      const rule = UPLOAD_RULES[UploadPurpose.FORM_ATTACHMENT];
+      const rule = uploadRuleOf(UploadPurpose.FORM_ATTACHMENT);
       expect(new Set(Object.keys(rule.extensions))).toEqual(
         new Set(FORM_UPLOAD_CONTENT_TYPES),
       );
