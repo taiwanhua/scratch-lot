@@ -27,6 +27,8 @@ export interface StoreWorldOptions {
   board?: StoreBoard;
   /** 開班預設零用金(刮刮樂設定;第一班「從小金庫領零用金」的初值),預設 0 = 不帶入 */
   defaultFloat?: number;
+  /** 這家店的排班規則「打卡需上傳照片」開著(開班視窗 [打卡] 先選照片),預設關 */
+  punchPhotoRequired?: boolean;
 }
 
 export interface StoreWorld {
@@ -41,6 +43,8 @@ export interface StoreWorld {
     /** 看板 [客戶代墊款 ▾] 的收回 / 支付(同一個 input 型別) */
     customerCollect: CollectLotteryCustomerAdvanceMutationVariables["input"][];
     customerPayout: CollectLotteryCustomerAdvanceMutationVariables["input"][];
+    /** 開班視窗 [打卡] 送出的變數(排班 + 照片路徑) */
+    punch: { entryId: string; photoPath?: string | null }[];
   };
 }
 
@@ -56,6 +60,7 @@ const validation = (reason: string, fields: string[]) =>
 export const storeWorld = ({
   board = sampleStoreBoard(),
   defaultFloat = 0,
+  punchPhotoRequired = false,
 }: StoreWorldOptions = {}): StoreWorld => {
   const state = structuredClone(board);
   const inputs: StoreWorld["inputs"] = {
@@ -65,6 +70,7 @@ export const storeWorld = ({
     reassign: [],
     customerCollect: [],
     customerPayout: [],
+    punch: [],
   };
   const customers = [
     { id: "ca-1", name: "陳先生", balance: 1000 },
@@ -121,6 +127,7 @@ export const storeWorld = ({
             item: {
               ...sampleOpenShiftForm(point.id, point.name, point.positionKey),
               defaultFloat,
+              punchPhotoRequired,
             },
           },
         },
@@ -162,16 +169,19 @@ export const storeWorld = ({
         data: { openLotteryShift: shiftPayload(shift.id, float > 0) },
       });
     }),
-    api.mutation("PunchLotteryShiftStart", ({ variables }) =>
-      HttpResponse.json({
+    api.mutation("PunchLotteryShiftStart", ({ variables }) => {
+      inputs.punch.push(
+        variables as { entryId: string; photoPath?: string | null },
+      );
+      return HttpResponse.json({
         data: {
           punchLotteryShiftStart: {
             entryId: String(variables.entryId),
             at: new Date().toISOString(),
           },
         },
-      }),
-    ),
+      });
+    }),
     api.query("LotteryShiftInfo", ({ variables }) => {
       const { id } = variables as LotteryShiftInfoQueryVariables;
       const shift = shiftById(id);

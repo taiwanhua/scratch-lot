@@ -11,6 +11,7 @@ import {
   duplicatePunchIdsOfDay,
   hoursOf,
   monthDaysOf,
+  photoPunchOf,
   punchSpanOf,
   unmatchedCountsByDate,
 } from "./schedule-attendance";
@@ -295,5 +296,29 @@ describe("排班對話框的未對應排班的打卡(規格 14.5)", () => {
         ["2026-11-04", 1],
       ]),
     );
+  });
+});
+
+describe("photoPunchOf(出勤列的上 / 下班時間是哪張卡、有沒有照片)", () => {
+  const punch = (
+    id: string,
+    type: string,
+    at: string,
+    hasPhoto: boolean,
+    duplicate = false,
+  ) => ({ id, type, at, hasPhoto, duplicate });
+  const punches = [
+    punch("a", "in", "2026-11-04T06:22:00.000Z", true),
+    punch("b", "in", "2026-11-04T06:22:00Z", false, true),
+    punch("c", "out", "2026-11-04T14:01:00.000Z", false),
+  ];
+
+  it("同類型、時間相同(寫法不同也算)、沒標重複、有照片的那一張", () => {
+    expect(photoPunchOf(punches, "in", "2026-11-04T06:22:00Z")?.id).toBe("a");
+  });
+
+  it("那張卡沒照片、沒有時間 → null", () => {
+    expect(photoPunchOf(punches, "out", "2026-11-04T14:01:00.000Z")).toBeNull();
+    expect(photoPunchOf(punches, "in", null)).toBeNull();
   });
 });

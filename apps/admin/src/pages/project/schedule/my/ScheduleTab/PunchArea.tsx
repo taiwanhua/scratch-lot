@@ -73,7 +73,11 @@ const usePunch = (
         page.punchPhotoOrgIds.includes(orgOf(entryId)),
         (picked) => {
           mutation.mutate({
-            input: { type, entryId, photoPath: picked?.path ?? null },
+            input: {
+              type,
+              entryId,
+              ...(picked === null ? {} : { photoPath: picked.path }),
+            },
           });
         },
       );

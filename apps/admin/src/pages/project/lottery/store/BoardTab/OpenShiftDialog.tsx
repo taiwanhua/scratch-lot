@@ -357,7 +357,7 @@ export const OpenShiftDialog = ({
               photo.request(form?.punchPhotoRequired === true, (picked) => {
                 punch.mutate({
                   entryId: selected.id,
-                  photoPath: picked?.path ?? null,
+                  ...(picked === null ? {} : { photoPath: picked.path }),
                 });
               });
             }}
