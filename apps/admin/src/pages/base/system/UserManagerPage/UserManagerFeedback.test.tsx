@@ -1,19 +1,27 @@
-import { describe, expect, it } from "@jest/globals";
+import { beforeAll, describe, expect, it } from "@jest/globals";
 import { screen, waitFor, within } from "@testing-library/react";
 
 import { findSnackbarAlert, querySnackbar } from "@/test/snackbar";
 
-import { renderPage, rowOf } from "./user-manager-test-support";
+import {
+  findListedUser,
+  renderPage,
+  rowOf,
+  warmUpUserManagerPage,
+} from "./user-manager-test-support";
 
 /**
  * 操作結果提示:使用者管理頁的成功與失敗各一案。
  * 「一律跳一則」的規則在 `docs/standards/react/data-fetching.md` DATA-06。
  */
+// 殼與頁面第一次渲染的暖機不算進第一個測試(TEST-08)
+beforeAll(warmUpUserManagerPage);
+
 describe("使用者管理頁的操作結果提示", () => {
   it("停用成功 → 跳「已停用這位使用者。」", async () => {
     const { user: actor, fake } = renderPage();
 
-    await screen.findByText("王小明");
+    await findListedUser("王小明");
     await actor.click(
       within(rowOf("王小明")).getByRole("button", { name: "停用" }),
     );
@@ -39,7 +47,7 @@ describe("使用者管理頁的操作結果提示", () => {
   it("新增成功 → 跳「已新增使用者。」", async () => {
     const { user: actor, fake } = renderPage();
 
-    await screen.findByText("何家華");
+    await findListedUser("何家華");
     await actor.click(screen.getByRole("button", { name: "新增使用者" }));
     await actor.click(
       await screen.findByRole("radio", { name: /直接設定初始密碼/ }),
@@ -67,7 +75,7 @@ describe("使用者管理頁的操作結果提示", () => {
       world: { failures: { SetUserEnabled: "OWNER_PROTECTED" } },
     });
 
-    await screen.findByText("王小明");
+    await findListedUser("王小明");
     await actor.click(
       within(rowOf("王小明")).getByRole("button", { name: "停用" }),
     );
