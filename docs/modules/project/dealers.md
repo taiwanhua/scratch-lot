@@ -220,6 +220,13 @@ pnpm --filter @repo/db-migrator import-dealers --api-url=<api 網址> --tenant=<
 - 身分證字號已被其他經銷商(含乙類)使用、或 api 擋下的那一筆記為失敗並繼續下一筆,最後列出;身分證衝突的訊息不印身分證字號。有失敗時指令以非 0 結束。
 - 建立的資料歸屬登入者當時的組織(可見範圍,ADR-0005)。
 
+**批次設定共用給**:`share-dealers` 把登入者可見範圍內的全部甲類「共用給」**加上**「租戶與下層組織」(`{ orgId: 租戶, includeDescendants: true }`),原本的其他共用對象保留;`unshare-dealers` 是反向,只**拿掉**這一筆。兩支都只送 `updateLotteryDealer` 的 `id`、`shareOrgs`(其他欄位不動、照常寫操作紀錄),要 `dealers.edit`;已經是目標狀態的跳過,可來回重跑;共用進來的(只能看)跳過並列出;不加 `--apply` 是試跑。api 沒有批次更新,指令一次並行 10 支。
+
+```
+pnpm --filter @repo/db-migrator share-dealers   --api-url=<api 網址> --tenant=<租戶短碼> --account=<帳號> [--apply]
+pnpm --filter @repo/db-migrator unshare-dealers --api-url=<api 網址> --tenant=<租戶短碼> --account=<帳號> [--apply]
+```
+
 正本:`apps/db-migrator/seeds/project/dealer-import/`
 
 ## 測試
@@ -228,7 +235,7 @@ pnpm --filter @repo/db-migrator import-dealers --api-url=<api 網址> --tenant=<
 - api(批售客戶):`wholesale-customers.test.ts`(CRUD、稽核、證號唯一、同名、清單、權限、可見範圍與共用、引用檢查接點)、`wholesale-customer-lookup.test.ts`(選項文字、只列往來中、共用)
 - api(農會):`farm-associations.test.ts`(CRUD、稽核、同名、清單、甲類綁定(乙類 `NOT_FOR_TYPE`、停用不能新選)、被綁定不能刪(含看不到的甲類)、守門文件版本號、刪除與綁定同時發生、索引、權限、共用)
 - domain:`packages/domain/src/project/lottery/wholesale-customer.test.ts`
-- db-migrator:`apps/db-migrator/seeds/project/dealers.test.ts`(模組宣告、開通時建立的角色)、`seeds/project/dealer-import/dealer-import.test.ts`(匯入資料檔的格式、試跑只讀、冪等重跑、試跑列出全部欄位、身分證衝突不印值、租戶短碼與個資權限檢查;假 api)、`src/project/farm-association-role-grants-migration.test.ts`(既有租戶補授權)
+- db-migrator:`apps/db-migrator/seeds/project/dealers.test.ts`(模組宣告、開通時建立的角色)、`seeds/project/dealer-import/dealer-import.test.ts`(匯入資料檔的格式、試跑只讀、冪等重跑、試跑列出全部欄位、身分證衝突不印值、租戶短碼與個資權限檢查;假 api)、`dealer-share.test.ts`(共用給加上 / 拿掉的計算、share 再 unshare 回原狀、共用進來跳過、失敗繼續)、`src/project/farm-association-role-grants-migration.test.ts`(既有租戶補授權)
 - admin:`apps/admin/src/pages/project/lottery/dealers/**/*.test.tsx`(按鈕依權限、欄位級權限的顯示 / 唯讀、確認框、見簽登記);假 api `apps/admin/src/test/msw/project/dealers-handlers.ts`、`wholesale-customers-handlers.ts`、`farm-associations-handlers.ts`
 
 ## 使用者說明(help.md)
