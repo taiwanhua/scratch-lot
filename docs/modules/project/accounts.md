@@ -111,7 +111,7 @@
 - 現金流水多兩種:`customer_advance_collect` 客戶代墊款收回(外部 → 抽屜)、`customer_payout` 支付客戶運動彩金(抽屜 → 外部);`payee` = 客戶名稱。
 - 關帳快照多 `snapshot.customerAdvances[]`(每個月底前有交易的帳戶:`accountId`、`orgId`、`name`、月底餘額;L-1 / C4);舊快照讀成空陣列。
 
-**`lottery_unredeemed_prizes`**(銀未兌;不刪除,repository 擋刪除):`orgId`(分店)、`occurredAt`(日期 = 租戶時區當天 00:00)、`photoPath`(上傳用途 `UNREDEEMED_PRIZE_PHOTO`)、`prizeAmount`、`incomeTax` / `stampTax` / `payoutAmount`(實際的,可改)、`systemIncomeTax` / `systemStampTax` / `systemPayoutAmount`(系統算的,B5)、`gameCode` / `bookNo` / `ticketNo` / `ticketLabel`(選填的刮刮樂)、`debitAccountId` / `debitTransactionId`(選填的扣款)、`status`(`unclaimed` / `claimed` / `reversed`)、`claimedAt` / `claimAmount` / `claimAccountId` / `claimTransactionId`、`reversedAt` / `reversedBy` / `reverseReason`、`note`、`version`。
+**`lottery_unredeemed_prizes`**(銀未兌;不刪除,repository 擋刪除):`orgId`(分店)、`occurredAt`(日期 = 租戶時區當天 00:00)、`photoPath`(上傳用途 `UNREDEEMED_PRIZE_PHOTO`)、`prizeAmount`、`incomeTax` / `stampTax` / `payoutAmount`(實際的,可改)、`systemIncomeTax` / `systemStampTax` / `systemPayoutAmount`(系統算的,B5)、`gameCode` / `bookNo` / `ticketNo` / `ticketLabel`(選填的刮刮樂)、`isOwnStore`(登記當下那家分店持有這張;false = 外店,沒填編號 null)、`debitAccountId` / `debitAmount` / `debitTransactionId`(選填的扣款;扣款金額 ≤ 給客戶金額,舊資料 null 讀成給客戶金額)、`status`(`unclaimed` / `claimed` / `reversed`)、`claimedAt` / `claimAmount` / `claimAccountId` / `claimTransactionId`、`reversedAt` / `reversedBy` / `reverseReason`、`note`、`version`。
 
 - 銀行交易類型多一種 `unredeemed_prize` 銀未兌(支,固定方向;`MANUAL_BANK_TRANSACTION_TYPES` 不含它,[登記交易] 選不到),`refType = unredeemed-prize`、`refId` = 那筆銀未兌。[已領獎] 的入帳是 `redemption_income` 兌獎入帳(同樣 `refType = unredeemed-prize`)。
 - 票號鎖 `lottery_ticket_locks`(店面兌獎與銀未兌共用,B7 / M-3)見 `store.md`「兌獎」。
@@ -132,11 +132,11 @@
 ### 銀未兌(客戶回饋 2026-12 B5–B9;M-3)
 
 - **稅額**(B5):超過 5,000 才扣;所得稅 20%、印花稅 0.4% **各自**四捨五入到元;給客戶金額 = 中獎金額 − 兩項稅額(`unredeemedPrizeAmountsOf`)。實際值可改(給客戶金額 1 ~ 中獎金額、稅額 ≥ 0),系統值另存。
-- **登記**:分店在可見範圍內(看不到 → `VALIDATION_FAILED`,欄位 `orgId`);日期不能在已關帳的月份(`PERIOD_CLOSED`,欄位 `occurredAt`);照片必填且要是 `UNREDEEMED_PRIZE_PHOTO` 的路徑(`UNREDEEMED_PRIZE_PHOTO_INVALID`);刮刮樂編號選填,解析同店面兌獎(`TICKET_CODE_INVALID` / `TICKET_CODE_NEEDS_BACK`),同一張在租戶已被兌獎或登記 → `TICKET_ALREADY_REDEEMED`;扣款帳戶選填,要使用中且使用組織含那家分店(與付款同一判準)。一個交易內寫票號鎖、銀行「銀未兌」支出(金額 = 給客戶金額,摘要「銀未兌 <刮刮樂>」)、銀未兌與稽核。
+- **登記**:分店在可見範圍內(看不到 → `VALIDATION_FAILED`,欄位 `orgId`);日期不能在已關帳的月份(`PERIOD_CLOSED`,欄位 `occurredAt`);照片必填且要是 `UNREDEEMED_PRIZE_PHOTO` 的路徑(`UNREDEEMED_PRIZE_PHOTO_INVALID`);刮刮樂編號選填,解析同店面兌獎(`TICKET_CODE_INVALID` / `TICKET_CODE_NEEDS_BACK`),同一張在租戶已被兌獎或登記 → `TICKET_ALREADY_REDEEMED`;扣款帳戶選填,要使用中且使用組織含那家分店(與付款同一判準);扣款金額(`debitAmount`,使用者 2026-12-04 定)缺席 = 給客戶金額,給了要是 1 ~ 給客戶金額的整數,沒選扣款帳戶卻給了也擋(`VALIDATION_FAILED`,欄位 `debitAmount`),剩下的是店外帶來的現金、不記帳。一個交易內寫票號鎖、銀行「銀未兌」支出(金額 = 扣款金額,摘要「銀未兌 <刮刮樂>」)、銀未兌與稽核。刮刮樂編號以租戶為邊界、釘登記分店查庫存(登記的人不一定看得到庫存):正面編號找唯一的遊戲、對到那家店持有的張 → `isOwnStore`。
 - **[已領獎]**:只限未領獎;領獎日期不能在已關帳月份;入帳金額預設 = 中獎金額 − 實際稅額(`unredeemedPrizeClaimDefaultOf`);記一筆「兌獎入帳」,狀態改已領獎。
-- **沖正銀未兌**:只限未領獎(已領獎 → `UNREDEEMED_PRIZE_NOT_UNCLAIMED`);原因必填;狀態改已沖正、放開票號鎖、有扣款的那一筆一起沖正。只要 `reverse-unredeemed-prize`。
+- **沖正銀未兌**:只限未領獎(已領獎 → `UNREDEEMED_PRIZE_NOT_UNCLAIMED`);原因必填;狀態改已沖正、放開票號鎖、有扣款的那一筆一起沖正(反向的是實際扣款金額)。只要 `reverse-unredeemed-prize`。
 - **銀行端沖正的連動**(`UnredeemedPrizeLinks.onBankReversal`):沖正 [已領獎] 的入帳 → 回到未領獎;沖正登記的扣款 → 未領獎時整筆改已沖正(放開鎖),已領獎時擋下(`UNREDEEMED_PRIZE_CLAIMED`,要先沖正入帳)。
-- **期末未領獎**(報表、關帳快照):依日期重算 —— 登記在期末前、沒在期末前沖正,而且期末那一刻沒有有效的兌獎入帳(入帳之後被沖正的算回未領獎)。登記、沖正、期末未領獎的金額是給客戶金額;已領獎是入帳金額(扣掉期間內被沖正的)。
+- **期末未領獎**(報表、關帳快照):依日期重算 —— 登記在期末前、沒在期末前沖正,而且期末那一刻沒有有效的兌獎入帳(入帳之後被沖正的算回未領獎)。登記、沖正、期末未領獎的金額是給客戶金額(扣款金額改小也不變);已領獎是入帳金額(扣掉期間內被沖正的)。
 
 ### 可見範圍
 
@@ -292,7 +292,7 @@
 - `OutstandingTab`:每列按鈕(`canSettle`)開 `SettlementDialog`。
 - `CustomerAdvancesTab`(`view-customer-advances`;AC-08):客戶、分店、餘額 + 客戶欠店 / 店欠客戶標籤、最近一筆、狀態;右上 [+ 新增客戶帳戶](`edit-customer-advance-account`,`CustomerAdvanceAccountDialog`)。
 - `CustomerAdvancePage`(AC-09):頂部列 [← 返回列表] …… [停用帳戶] / [刪除帳戶](`canEdit`);餘額 / 期間增加 / 期間減少;期間與類型篩選沿用 `TransactionFiltersBar`(網址 `?transactions=`);交易清單每列 [沖正] / 已沖正 / 交班後;帳戶設定(客戶名稱、電話、備註)。
-- `UnredeemedPrizesTab`(`view-unredeemed-prizes`;AC-10):日期、分店、刮刮樂、中獎金額、稅額、給客戶、扣款帳戶、狀態;狀態篩選與未領獎合計;右上 [+ 登記銀未兌](`record-unredeemed-prize`,`RecordUnredeemedPrizeDialog`:照片先壓縮成最長邊 1600px、品質 0.8、上限 2MB 再上傳;編號欄可刷)。點列開詳情 `UnredeemedPrizeDetailDialog`(Figma 沒有詳情畫面):照片、改過的稅額並列系統值、[已領獎](AC-11b)/ [沖正] 看 `abilities`。網址狀態 `prizes`(狀態篩選)、`prize`(打開的那一筆;銀行帳戶交易摘要的連結)、`register`(店面兌獎帶入的分店、編號、金額)。
+- `UnredeemedPrizesTab`(`view-unredeemed-prizes`;AC-10):日期、分店、刮刮樂(外店的張前面標「外店」,`useTicketText`)、中獎金額、稅額、給客戶、扣款帳戶、狀態;狀態篩選與未領獎合計;右上 [+ 登記銀未兌](`record-unredeemed-prize`,`RecordUnredeemedPrizeDialog`,AC-11a:照片 `UnredeemedPrizePhotoField` 還沒選是 [拍照] / [選照片]、選了是縮圖 + [重拍] / [換一張],先壓縮成最長邊 1600px、品質 0.8、上限 2MB 再上傳;編號欄可刷;`UnredeemedPrizeDebitFields` 選了扣款帳戶才出現扣款金額,沒手動改過就跟著給客戶金額)。點列開詳情 `UnredeemedPrizeDetailDialog`(AC-11c):照片、改過的稅額並列系統值、扣款帳戶與扣款金額、[已領獎](AC-11b)/ [沖正] 看 `abilities`。網址狀態 `prizes`(狀態篩選)、`prize`(打開的那一筆;銀行帳戶交易摘要的連結)、`register`(店面兌獎帶入的分店、編號、金額)。
 - `PeriodCloseTab`(`accounts.close-period`):月份列表(月份、狀態、關帳時間、關帳人);[關帳] 只在 `canClose` 那一列,開 `PeriodCloseDialog`(檢查清單:✓ 通過 / ✕ 擋下 / ! 只警告、快照預覽、輸入月份確認;輸入相同且 `canClose` 才能按);已關帳的 [快照] 開 `PeriodSnapshotDialog`。兩個彈窗在手機全螢幕。
 - 三尺寸:平板 / 手機照規則(Figma 標「規則」,RW-01);手機(< `sm`)交易清單與現金流水的篩選是 [篩選] + 底部抽屜(`FilterDrawer`;Figma AC-02b / AC-04b,改草稿、按 [套用] 才寫回網址),平板以上攤開一列、改了立刻套用;彈窗在手機全螢幕,`SettlementPanel` 的收付歷程在手機改成清單。五個清單(銀行帳戶、交易清單、現金流水、待結清款項、關帳月份)都經 `AccountsList`:平板以上是表格(以最小寬度橫向捲動),手機(< `sm`)每列一張卡片 —— 標題列(銀行帳戶 = 戶名 + 狀態;交易 / 現金流水 = 時間 · 類型;待結清 = 單據 + 差額;關帳 = 月份 + 狀態)、其餘欄位一行一個「欄名 … 值」(值靠右)、列內按鈕([沖正]、[付款] 等、[關帳] / [快照])在卡片底部;按鈕條件與表格相同。
 
