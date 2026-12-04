@@ -247,6 +247,7 @@ describe("匯入流程(假 api)", () => {
     expect(api.mutations).toEqual([]);
     expect(summary).toMatchObject({ farmsCreated: 2, dealersCreated: 2 });
     expect(lines.at(-1)).toMatch(/加 --apply 再跑一次/);
+    expect(lines).toContain("    備註:編號 01");
   });
 
   it("寫入:先建農會再建甲類並綁定;日期以租戶時區 00:00 送", async () => {

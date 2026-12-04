@@ -263,6 +263,9 @@ async function importDealer(
   if (!apply) {
     summary.dealersCreated += 1;
     print(`  會建立:${label}${farmText}`);
+    if (dealer.note !== null) {
+      print(`    備註:${dealer.note}`);
+    }
     return;
   }
   try {
