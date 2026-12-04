@@ -75,7 +75,7 @@ const PHOTO_PURPOSE = UNREDEEMED_PRIZE_PHOTO_UPLOAD_PURPOSE;
 /** 刷到的刮刮樂編號(檢查過)。 */
 interface ParsedTicket extends LockedTicket {
   ticketLabel: string;
-  /** 登記分店持有這一張(`lottery_tickets` 在那家店有這張) */
+  /** 登記分店持有這一張(那家店的庫存有這張) */
   isOwnStore: boolean;
 }
 
