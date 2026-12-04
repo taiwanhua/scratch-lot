@@ -17,13 +17,15 @@ import {
 import { setupReactFlowEnvironment } from "@/test/react-flow";
 import { findSnackbarAlert } from "@/test/snackbar";
 
-import { renderWorkflows } from "./workflows-page-test-support";
+import {
+  renderWorkflows,
+  warmUpWorkflowsPage,
+} from "./workflows-page-test-support";
 
 setupReactFlowEnvironment();
 
-beforeAll(async () => {
-  await import("./WorkflowsPage");
-});
+// 先把頁面完整渲染一次再歸零:懶載入、Suspense 節流與第一次渲染的暖機不算進第一個測試(TEST-08)
+beforeAll(warmUpWorkflowsPage);
 
 const downloads = captureDownloads();
 

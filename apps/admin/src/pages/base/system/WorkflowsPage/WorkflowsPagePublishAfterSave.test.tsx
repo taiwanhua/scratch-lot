@@ -10,13 +10,13 @@ import {
   findCanvas,
   propertiesPanel,
   renderWorkflows,
+  warmUpWorkflowsPage,
 } from "./workflows-page-test-support";
 
 setupReactFlowEnvironment();
 
-beforeAll(async () => {
-  await import("./WorkflowsPage");
-});
+// 先把頁面完整渲染一次再歸零:懶載入、Suspense 節流與第一次渲染的暖機不算進第一個測試(TEST-08)
+beforeAll(warmUpWorkflowsPage);
 
 describe("流程管理:存完草稿馬上發布", () => {
   it("版本清單的重查還沒回來也帶新的修訂號(不被擋成「已被別人更新」)", async () => {

@@ -16,14 +16,13 @@ import {
   findCanvas,
   propertiesPanel,
   renderWorkflows,
+  warmUpWorkflowsPage,
 } from "./workflows-page-test-support";
 
 setupReactFlowEnvironment();
 
-beforeAll(async () => {
-  // 懶載入頁面的依賴鏈(React Flow、dagre、檢查器)先載好,不算進 findBy* 的等待(TEST-08)
-  await import("./WorkflowsPage");
-});
+// 先把頁面完整渲染一次再歸零:懶載入、Suspense 節流與第一次渲染的暖機不算進第一個測試(TEST-08)
+beforeAll(warmUpWorkflowsPage);
 
 describe("流程管理:清單與設計器", () => {
   it("左欄列出流程(客製 / 版本 / 綁定表單);右欄的流程圖畫出每一關", async () => {
