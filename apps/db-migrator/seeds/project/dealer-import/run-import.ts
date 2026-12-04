@@ -8,7 +8,7 @@
  * - **冪等**:農會以名稱找回(已存在就沿用,不改);甲類以證號找回(已存在就跳過,不改它的資料)。重跑只補缺的。
  * - **試跑**(`apply: false`):只讀,列出每一筆會怎麼處理,一筆都不寫。
  * - 某一筆被 api 擋下 → 記下原因、繼續下一筆,最後列出全部失敗的;補好資料檔後重跑即可。
- * - 輸出不印身分證字號(個資):身分證衝突只說「已被證號 N 使用」。
+ * - 試跑會列出每位要建立的甲類的全部欄位(含個資,供操作者逐筆核對);身分證衝突只說「已被證號 N 使用」,不印對方的身分證字號。
  */
 import {
   type GraphqlClient,
@@ -235,6 +235,22 @@ async function loadDealerIndex(
   };
 }
 
+function show(value: string | null): string {
+  return value ?? "(空)";
+}
+
+/** 試跑時列出會寫入的每一欄(操作者自己的終端機,供逐筆核對;含個資)。 */
+function previewLines(dealer: DealerImportClassADealer): string[] {
+  return [
+    `身分證字號:${dealer.nationalId}`,
+    `證照核准日:${dealer.licenseApprovedOn};證照到期日:${dealer.licenseExpiresOn}`,
+    `生日:${show(dealer.birthday)};電話:${show(dealer.phone)};手機:${show(dealer.mobile)}`,
+    `通訊地址:${show(dealer.mailingAddress)}`,
+    `農會:${show(dealer.farmAssociation)}`,
+    `備註:${show(dealer.note)}`,
+  ];
+}
+
 /** 一位甲類:證號已存在就跳過;身分證字號被別的證號用了就記為失敗(不印身分證字號)。 */
 async function importDealer(
   context: ImportContext,
@@ -263,8 +279,8 @@ async function importDealer(
   if (!apply) {
     summary.dealersCreated += 1;
     print(`  會建立:${label}${farmText}`);
-    if (dealer.note !== null) {
-      print(`    備註:${dealer.note}`);
+    for (const line of previewLines(dealer)) {
+      print(`    ${line}`);
     }
     return;
   }

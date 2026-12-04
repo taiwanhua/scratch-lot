@@ -247,7 +247,18 @@ describe("匯入流程(假 api)", () => {
     expect(api.mutations).toEqual([]);
     expect(summary).toMatchObject({ farmsCreated: 2, dealersCreated: 2 });
     expect(lines.at(-1)).toMatch(/加 --apply 再跑一次/);
-    expect(lines).toContain("    備註:編號 01");
+    expect(lines).toEqual(
+      expect.arrayContaining([
+        "  會建立:15100001 測試甲,農會「農會-測試」",
+        "    身分證字號:A000000001",
+        "    證照核准日:2026-12-04;證照到期日:2036-12-04",
+        "    生日:1995-03-26;電話:039000000;手機:0900000000",
+        "    通訊地址:宜蘭縣測試路 1 號",
+        "    農會:農會-測試",
+        "    備註:編號 01",
+        "    生日:(空);電話:039000000;手機:0900000000",
+      ]),
+    );
   });
 
   it("寫入:先建農會再建甲類並綁定;日期以租戶時區 00:00 送", async () => {
@@ -287,7 +298,7 @@ describe("匯入流程(假 api)", () => {
     });
   });
 
-  it("身分證字號已被別的經銷商(含乙類)使用:記為失敗,輸出不印身分證字號", async () => {
+  it("身分證字號已被別的經銷商(含乙類)使用:記為失敗,不印身分證字號", async () => {
     const api = fakeApi({
       dealers: [
         {
