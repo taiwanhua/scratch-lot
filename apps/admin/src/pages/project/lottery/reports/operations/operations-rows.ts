@@ -20,6 +20,7 @@ import {
 import {
   customerAdvanceSection,
   shiftDeclaredSection,
+  unredeemedPrizeSection,
 } from "./operations-rows-customer";
 import { inventoryInfoSection } from "./operations-rows-inventory-info";
 import {
@@ -377,6 +378,7 @@ export const operationsSectionsOf = (
     bankSection(store, t),
     shiftDeclaredSection(store, t),
     customerAdvanceSection(store, t),
+    unredeemedPrizeSection(store, t),
     outstandingSection(store, t),
     notesSection(store, t, options),
   ].filter((section): section is SheetSection => section !== null);

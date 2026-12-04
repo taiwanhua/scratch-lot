@@ -581,9 +581,8 @@ describe("兌獎(GraphQL 端點 + 真 MongoDB)", () => {
       releasedAt: null,
     });
     await ok(clerk, REVOKE, { input: { id: row.id } });
-    expect(
-      (await locks.findOne({ _id: lock?._id }))?.releasedAt,
-    ).toBeInstanceOf(Date);
+    const released = await locks.findOne({ _id: lock?._id });
+    expect(released?.releasedAt).toBeInstanceOf(Date);
 
     // 帳戶管理已把 #061 登記成銀未兌(同一個租戶的鎖)
     await locks.insertOne({

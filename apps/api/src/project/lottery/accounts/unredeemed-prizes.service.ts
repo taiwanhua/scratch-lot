@@ -9,6 +9,7 @@ import {
   ACCOUNTS_PERMISSIONS,
   BANK_TRANSACTION_TYPE,
   UNREDEEMED_PRIZE_LIMITS as LIMITS,
+  UNREDEEMED_PRIZE_PHOTO_UPLOAD_PURPOSE,
   UNREDEEMED_PRIZE_REF_TYPE,
   UNREDEEMED_PRIZE_STATUS,
   UNREDEEMED_PRIZE_STATUSES,
@@ -68,7 +69,7 @@ import {
 } from "./unredeemed-prize-links";
 
 /** 上傳用途:銀未兌照片(`project/upload-purposes.ts`)。 */
-const PHOTO_PURPOSE = "UNREDEEMED_PRIZE_PHOTO";
+const PHOTO_PURPOSE = UNREDEEMED_PRIZE_PHOTO_UPLOAD_PURPOSE;
 
 /** 刷到的刮刮樂編號(檢查過)。 */
 interface ParsedTicket extends LockedTicket {

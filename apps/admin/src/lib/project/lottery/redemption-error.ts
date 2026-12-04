@@ -18,6 +18,7 @@ export type RedemptionErrorCode =
   | "SHIFT_CLOSED"
   | "REDEMPTION_SENT"
   | "REDEMPTION_ALREADY_REVOKED"
+  | "REDEMPTION_UNREDEEMED_PRIZE"
   | "UNEXPECTED";
 
 export type RedemptionError = AdminError<RedemptionErrorCode, never>;
@@ -33,6 +34,8 @@ const REASON_CODES: readonly RedemptionErrorCode[] = [
   "SHIFT_CLOSED",
   "REDEMPTION_SENT",
   "REDEMPTION_ALREADY_REVOKED",
+  // 已登記成銀未兌的那一張(客戶回饋 2026-12 B7;票號鎖)
+  "REDEMPTION_UNREDEEMED_PRIZE",
 ];
 
 export const redemptionErrorOf = (error: unknown): RedemptionError =>

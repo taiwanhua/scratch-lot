@@ -542,6 +542,11 @@ export const PROJECT_DYNAMIC_KEYS: readonly DynamicKey[] = [
       "客戶代墊款交易來源 `t(`customerAdvances.sources.${source}`)`,source 是 api 回的 `CUSTOMER_ADVANCE_SOURCE`(`CustomerAdvancePage`)",
   },
   {
+    key: "admin.lotteryAccounts.unredeemedPrizes.statuses.",
+    reason:
+      "銀未兌狀態 `t(`statuses.${status}`)`,status 是 api 回的 `UNREDEEMED_PRIZE_STATUSES`(`UnredeemedPrizeStatusTag`、`UnredeemedPrizesTab` 的篩選)",
+  },
+  {
     key: "admin.lotteryAccounts.customerAdvances.sides.",
     reason:
       "客戶代墊款帳戶的欠款方向 `t(`customerAdvances.sides.${side}`)`,side 由餘額正負換算(`CustomerAdvancesTab`)",

@@ -48,6 +48,11 @@ export const samplePeriodSnapshot =
   (): LotteryPeriodSnapshotFieldsFragment => ({
     __typename: "LotteryPeriodSnapshot",
     customerAdvances: [],
+    unredeemedPrizes: {
+      __typename: "LotteryPeriodUnredeemedPrizesSnapshot",
+      count: 1,
+      amount: 7980,
+    },
     bankAccounts: [
       {
         __typename: "LotteryPeriodBankAccountSnapshot",

@@ -3,8 +3,8 @@ import { useTranslations } from "use-intl";
 
 import { DEFAULT_TENANT_TIMEZONE } from "@repo/domain/form";
 import {
-  BANK_TRANSACTION_TYPES,
   type BankTransactionType,
+  MANUAL_BANK_TRANSACTION_TYPES,
   documentRequirementOf,
   fixedDirectionOf,
   requiresBranch,
@@ -234,7 +234,7 @@ export const RecordTransactionDialog = ({
         <SelectField
           label={t("recordForm.fields.type")}
           value={type}
-          options={BANK_TRANSACTION_TYPES.map((value) => ({
+          options={MANUAL_BANK_TRANSACTION_TYPES.map((value) => ({
             value,
             label: t(`transactionTypes.${value}`),
           }))}

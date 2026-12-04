@@ -42,6 +42,16 @@ export const UNREDEEMED_PRIZE_LIMITS = {
   reason: 200,
 } as const;
 
+/** 銀未兌照片的上傳用途(api `project/upload-purposes.ts` 登記)。 */
+export const UNREDEEMED_PRIZE_PHOTO_UPLOAD_PURPOSE = "UNREDEEMED_PRIZE_PHOTO";
+
+/** 銀未兌照片上傳前的壓縮參數(同打卡照片:最長邊 1600px 的 JPEG、品質 0.8、上限 2MB)。 */
+export const UNREDEEMED_PRIZE_PHOTO_COMPRESS = {
+  maxEdge: 1600,
+  quality: 0.8,
+  maxBytes: 2 * 1024 * 1024,
+} as const;
+
 /** 系統算的稅額與給客戶金額。 */
 export interface UnredeemedPrizeAmounts {
   incomeTax: number;

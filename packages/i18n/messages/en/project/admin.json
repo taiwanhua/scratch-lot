@@ -1128,6 +1128,7 @@
         "compare": "Branch comparison",
         "profitEstimated": "2 Gross profit (estimated)",
         "customerAdvances": "6b Customer advances",
+        "unredeemedPrizes": "6c Unclaimed bank prizes",
         "shiftDeclared": "6a Handover declarations (computer lottery, sports lottery, customer advances)"
       },
       "descriptions": {
@@ -1149,12 +1150,14 @@
         "estimated": "This period has ticket numbers assigned by the system: game totals are exact; per-book sales, cost of sales, gross profit and ending stock cost are estimates. ",
         "gamesCount": "Sold = scanned + marked manually + marked by count + stocktake backfill; sorted by game code. Margin = gross profit ÷ net sales.",
         "customerAdvances": "Grouped by transaction time (advances and payables from shift checkout use the submit time); reversals are subtracted in the period they happen. Customer owes / store owes at period end are account balances at that moment, not period activity.",
+        "unredeemedPrizes": "Prizes registered, reversed and claimed in this period (count and amount paid), and those still unclaimed at the end.",
         "shiftDeclared": "Shift checkouts first submitted in the period ({count} with declarations), using the submission in effect at the period end (same basis as the 5a shift difference). Daily closes and older checkouts have no declarations."
       },
       "footnotes": {
         "cashMovement": "5b is not a full cash book: cash from sales is in 1 Sales and prize payouts in 3 Prize redemption. See the live cash book in Accounts for the expected drawer and vault amounts.",
         "bank": "Each type is one row, reversals included. Ending balance = opening balance + all transactions up to the end, including other branches.",
         "customerAdvances": "Collections and payouts also appear in 5b cash movement; advance and payable cash is part of checkout expected cash and isn't listed separately in 5b.",
+        "unredeemedPrizes": "The debit at registration is also in the Bank block as an unclaimed bank prize; claims are redemption income.",
         "shiftDeclared": "These amounts are already in each shift's expected cash and are not listed again in 5b; advances and payables are posted to customer accounts after approval, and 6b shows the account view — do not add the two."
       },
       "columns": {
@@ -1215,6 +1218,7 @@
         "wholesale_income": "Wholesale income",
         "wholesale_expense": "Wholesale expense",
         "license_rent": "License rent",
+        "unredeemed_prize": "Unclaimed bank prize",
         "adjustment": "Adjustment",
         "other": "Other"
       },
@@ -1390,6 +1394,12 @@
         "payout": "Paid to customers",
         "customerOwes": "Customers owe at period end",
         "storeOwes": "Store owes at period end"
+      },
+      "unredeemedPrizes": {
+        "registered": "Registered",
+        "reversed": "Reversed",
+        "claimed": "Claimed",
+        "unclaimedAtEnd": "Unclaimed at end"
       },
       "shiftDeclared": {
         "computerSales": "Computer lottery sales",
@@ -2625,7 +2635,10 @@
       "positiveInteger": "Enter a whole number greater than 0",
       "requiredDate": "Required; choose a date",
       "requiredTime": "Required; choose a time",
-      "summary": "Up to {max} characters; required for adjustments and others"
+      "summary": "Up to {max} characters; required for adjustments and others",
+      "photo": "Required. Choose a photo",
+      "nonNegativeInteger": "Enter an integer of 0 or more",
+      "payout": "Enter an integer above 0 and not over the prize"
     },
     "badgeDescription": "Number of outstanding settlements (documents to pay, refund or receive)",
     "tabs": {
@@ -2634,7 +2647,8 @@
       "cash": "Cash ledger",
       "outstanding": "Outstanding",
       "close": "Period close",
-      "customerAdvances": "Customer advances"
+      "customerAdvances": "Customer advances",
+      "unredeemedPrizes": "Unclaimed bank prizes"
     },
     "status": {
       "active": "Active",
@@ -2652,6 +2666,7 @@
       "wholesale_income": "Wholesale income",
       "withdrawal": "Withdrawal",
       "license_rent": "License rent",
+      "unredeemed_prize": "Unclaimed bank prize",
       "purchase_expense": "Purchase expense",
       "transfer_expense": "Transfer expense",
       "wholesale_expense": "Wholesale expense",
@@ -2958,7 +2973,9 @@
         "confirmHelper": "Type {month}",
         "cancel": "Cancel",
         "submit": "Close",
-        "customerAdvance": "Customer advance {name} (positive = customer owes)"
+        "customerAdvance": "Customer advance {name} (positive = customer owes)",
+        "unredeemedPrizes": "Unclaimed bank prizes at month end",
+        "unredeemedPrizesValue": "{count} / {amount}"
       },
       "documentKinds": {
         "sale_reversal": "Sale reversal",
@@ -3008,7 +3025,14 @@
       "PERIOD_PENDING_DOCUMENTS": "Some documents of that month are under review; handle them first",
       "RENUMBER_REQUIRED": "A count store set to \"required\" was not renumbered before the month's last daily close; the period cannot be closed",
       "CUSTOMER_ADVANCE_ACCOUNT_DUPLICATE": "This store already has a customer account with this name",
-      "CUSTOMER_ADVANCE_ACCOUNT_HAS_TRANSACTIONS": "This customer account has transactions; deactivate it instead of deleting"
+      "CUSTOMER_ADVANCE_ACCOUNT_HAS_TRANSACTIONS": "This customer account has transactions; deactivate it instead of deleting",
+      "UNREDEEMED_PRIZE_CLAIMED": "This prize has been claimed: reverse its redemption income on the bank account first",
+      "UNREDEEMED_PRIZE_NOT_UNCLAIMED": "This prize is no longer unclaimed. Please refresh",
+      "UNREDEEMED_PRIZE_PHOTO_INVALID": "The photo was not uploaded. Please choose it again",
+      "TICKET_CODE_INVALID": "Cannot read this code. Please scan the back code",
+      "TICKET_CODE_NEEDS_BACK": "No matching ticket in this store. Please scan the back code",
+      "TICKET_ALREADY_REDEEMED": "This ticket has already been redeemed or registered",
+      "PERIOD_CLOSED": "That month is closed"
     },
     "customerAdvances": {
       "new": "+ New customer account",
@@ -3063,6 +3087,85 @@
         "balanceHint": "A positive balance means the customer owes the store; negative means the store owes the customer. Only reversals can be made here; advances and payables come from shift checkout, collections and payouts from the board.",
         "reverseHint": "Writes an opposite transaction and keeps the original. If the original moved cash (collect / payout), that cash entry is reversed too. If the shift has already checked out, it's recorded as a post-close correction for that shift.",
         "deleteHint": "Accounts with transactions can only be deactivated"
+      }
+    },
+    "unredeemedPrizes": {
+      "new": "+ Register prize",
+      "listAria": "Unclaimed bank prizes",
+      "empty": "No unclaimed bank prizes",
+      "summary": "{count} unclaimed, {amount} paid to customers",
+      "columns": {
+        "date": "Date",
+        "org": "Branch",
+        "ticket": "Ticket",
+        "prize": "Prize",
+        "tax": "Tax",
+        "payout": "Paid",
+        "account": "Debit account",
+        "status": "Status"
+      },
+      "filters": {
+        "status": "Status",
+        "all": "All"
+      },
+      "statuses": {
+        "unclaimed": "Unclaimed",
+        "claimed": "Claimed",
+        "reversed": "Reversed"
+      },
+      "fields": {
+        "org": "Branch",
+        "occurredAt": "Date",
+        "photo": "Photo",
+        "prizeAmount": "Prize",
+        "incomeTax": "Income tax",
+        "stampTax": "Stamp tax",
+        "payoutAmount": "Paid to customer",
+        "ticketCode": "Ticket code",
+        "debitAccount": "Debit account",
+        "note": "Note",
+        "claimedAt": "Claim date",
+        "claimAmount": "Amount received",
+        "claimAccount": "Deposit account",
+        "reason": "Reason"
+      },
+      "photo": {
+        "hint": "Photo of the winning ticket (compressed before upload)",
+        "decodeFailed": "Cannot read this image",
+        "tooLarge": "The photo is still over 2MB after compression",
+        "uploadFailed": "Upload failed. Please try again"
+      },
+      "taxHint": "Taxed only above {threshold}: income tax 20%, stamp tax 0.4%, each rounded to the dollar. Editable.",
+      "ticketCodeHint": "Optional. Scan the back code. A ticket can be redeemed only once",
+      "noDebit": "No debit",
+      "debitHint": "Records an expense on this account (amount = paid to customer)",
+      "recordTitle": "Register unclaimed bank prize",
+      "record": "Register",
+      "cancel": "Cancel",
+      "claimTitle": "Claimed",
+      "claimSubmit": "Mark claimed",
+      "claimSuccess": "Marked as claimed",
+      "claimHint": "Records redemption income on the account. Reverse that transaction to undo.",
+      "reverseTitle": "Reverse unclaimed bank prize",
+      "reverseSubmit": "Reverse",
+      "reverseTarget": "{ticket}, paid {amount}",
+      "reverseHint": "Only unclaimed prizes can be reversed. The debit is reversed too, and the ticket is released.",
+      "detail": {
+        "title": "Unclaimed bank prize",
+        "close": "Close",
+        "claim": "Claimed",
+        "reverse": "Reverse",
+        "notFound": "Not found",
+        "noTicket": "(No ticket code)",
+        "photoAlt": "Winning ticket photo",
+        "withSystem": "{value} (system {system})",
+        "claimed": "Claim",
+        "claimedValue": "{date}, {amount} ({account})",
+        "reversed": "Reversal",
+        "reversedValue": "{date}: {reason}",
+        "createdBy": "Registered",
+        "createdByValue": "{name} on {date}",
+        "unclaimHint": "To undo the claim, reverse its redemption income on the bank account."
       }
     }
   },
@@ -4425,6 +4528,9 @@
       "prize": "Prize",
       "rule": "Prizes over 5,000 are redeemed at the bank; prizes over the drawer's expected cash ({expected}) are blocked.",
       "overLimit": "Over 5,000: ask the customer to redeem at the bank",
+      "unredeemedPrize": "This ticket is registered as an unclaimed bank prize",
+      "registerUnredeemed": "Register prize",
+      "registerUnredeemedHint": "Paying the customer before the bank does? Register it as an unclaimed bank prize",
       "overDrawer": "Over the drawer's expected cash {expected}",
       "prizeInvalid": "Enter a whole number greater than 0",
       "cancel": "Cancel",
@@ -4512,6 +4618,7 @@
         "SHIFT_CLOSED": "This shift has been checked out",
         "REDEMPTION_SENT": "Sent; withdraw or return the purchase before revoking",
         "REDEMPTION_ALREADY_REVOKED": "This redemption has been revoked",
+        "REDEMPTION_UNREDEEMED_PRIZE": "This ticket is registered as an unclaimed bank prize",
         "UNEXPECTED": "Something went wrong; try again later"
       },
       "closedDeclaredHint": "This shift is checked out and its redemptions follow the Taiwan Lottery terminal total entered at checkout: revoking does not change that shift's expected cash; only registered redemptions above that total count as a post-close correction."
