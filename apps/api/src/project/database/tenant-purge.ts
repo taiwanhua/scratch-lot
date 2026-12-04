@@ -6,6 +6,7 @@ import { LOTTERY_CUSTOMER_ADVANCE_ACCOUNTS_COLLECTION } from "./lottery-accounts
 import { LOTTERY_CUSTOMER_ADVANCE_TRANSACTIONS_COLLECTION } from "./lottery-accounts/lottery-customer-advance-transaction.schema";
 import { LOTTERY_PERIOD_CLOSES_COLLECTION } from "./lottery-accounts/lottery-period-close.schema";
 import { LOTTERY_SETTLEMENT_MARKS_COLLECTION } from "./lottery-accounts/lottery-settlement-mark.schema";
+import { LOTTERY_UNREDEEMED_PRIZES_COLLECTION } from "./lottery-accounts/lottery-unredeemed-prize.schema";
 import { LOTTERY_CASH_POINTS_COLLECTION } from "./lottery-cash-points/lottery-cash-point.schema";
 import { LOTTERY_CHECKOUTS_COLLECTION } from "./lottery-checkouts/lottery-checkout.schema";
 import { LOTTERY_DEALER_CONTACTS_COLLECTION } from "./lottery-dealers/lottery-dealer-contact.schema";
@@ -24,6 +25,7 @@ import { LOTTERY_TICKET_EVENTS_COLLECTION } from "./lottery-inventory/lottery-ti
 import { LOTTERY_TICKETS_COLLECTION } from "./lottery-inventory/lottery-ticket.schema";
 import { LOTTERY_PURCHASE_RECEIPTS_COLLECTION } from "./lottery-purchases/lottery-purchase-receipt.schema";
 import { LOTTERY_REDEMPTIONS_COLLECTION } from "./lottery-redemptions/lottery-redemption.schema";
+import { LOTTERY_TICKET_LOCKS_COLLECTION } from "./lottery-redemptions/lottery-ticket-lock.schema";
 import { LOTTERY_REQUISITION_LINES_COLLECTION } from "./lottery-requisitions/lottery-requisition-line.schema";
 import { LOTTERY_SETTINGS_COLLECTION } from "./lottery-settings/lottery-setting.schema";
 import { LOTTERY_STORE_COUNT_MODES_COLLECTION } from "./lottery-settings/lottery-store-count-mode.schema";
@@ -83,6 +85,7 @@ export const PROJECT_TENANT_PURGE_REGISTRATIONS: readonly TenantPurgeRegistratio
     LOTTERY_CASH_MOVEMENTS_COLLECTION,
     LOTTERY_CUSTOMER_ADVANCE_ACCOUNTS_COLLECTION,
     LOTTERY_CUSTOMER_ADVANCE_TRANSACTIONS_COLLECTION,
+    LOTTERY_UNREDEEMED_PRIZES_COLLECTION,
     LOTTERY_REQUISITION_LINES_COLLECTION,
     LOTTERY_PURCHASE_RECEIPTS_COLLECTION,
     LOTTERY_TRANSFER_RECEIPTS_COLLECTION,
@@ -92,6 +95,7 @@ export const PROJECT_TENANT_PURGE_REGISTRATIONS: readonly TenantPurgeRegistratio
     LOTTERY_SETTINGS_COLLECTION,
     LOTTERY_STORE_COUNT_MODES_COLLECTION,
     LOTTERY_REDEMPTIONS_COLLECTION,
+    LOTTERY_TICKET_LOCKS_COLLECTION,
     LOTTERY_STOCKTAKES_COLLECTION,
     LOTTERY_CHECKOUTS_COLLECTION,
     LOTTERY_PERIOD_CLOSES_COLLECTION,

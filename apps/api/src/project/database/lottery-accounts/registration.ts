@@ -7,6 +7,7 @@ import {
   LotteryCustomerAdvanceTransactionsRepository,
   LotteryPeriodClosesRepository,
   LotterySettlementMarksRepository,
+  LotteryUnredeemedPrizesRepository,
 } from "./lottery-accounts.repositories";
 import {
   LOTTERY_BANK_ACCOUNTS_COLLECTION,
@@ -43,8 +44,13 @@ import {
   LotterySettlementMark,
   LotterySettlementMarkSchema,
 } from "./lottery-settlement-mark.schema";
+import {
+  LOTTERY_UNREDEEMED_PRIZES_COLLECTION,
+  LotteryUnredeemedPrize,
+  LotteryUnredeemedPrizeSchema,
+} from "./lottery-unredeemed-prize.schema";
 
-/** 帳戶管理的資料登記:銀行帳戶、銀行交易、現金流水、關帳、結清標記、客戶代墊款帳戶與交易七張模組資料表。 */
+/** 帳戶管理的資料登記:銀行帳戶、銀行交易、現金流水、關帳、結清標記、客戶代墊款帳戶與交易、銀未兌八張模組資料表。 */
 export const LOTTERY_ACCOUNTS_REGISTRATION: DatabaseRegistration = {
   key: "lottery-accounts",
   models: [
@@ -83,6 +89,11 @@ export const LOTTERY_ACCOUNTS_REGISTRATION: DatabaseRegistration = {
       collection: LOTTERY_CUSTOMER_ADVANCE_TRANSACTIONS_COLLECTION,
       schema: LotteryCustomerAdvanceTransactionSchema,
     },
+    {
+      name: LotteryUnredeemedPrize.name,
+      collection: LOTTERY_UNREDEEMED_PRIZES_COLLECTION,
+      schema: LotteryUnredeemedPrizeSchema,
+    },
   ],
   repositories: [
     {
@@ -112,6 +123,10 @@ export const LOTTERY_ACCOUNTS_REGISTRATION: DatabaseRegistration = {
     {
       modelName: LotteryCustomerAdvanceTransaction.name,
       provider: LotteryCustomerAdvanceTransactionsRepository,
+    },
+    {
+      modelName: LotteryUnredeemedPrize.name,
+      provider: LotteryUnredeemedPrizesRepository,
     },
   ],
   orgDataChecks: [
@@ -155,6 +170,12 @@ export const LOTTERY_ACCOUNTS_REGISTRATION: DatabaseRegistration = {
       key: "lottery-customer-advance-transactions",
       modelName: LotteryCustomerAdvanceTransaction.name,
       repository: LotteryCustomerAdvanceTransactionsRepository,
+      ownerField: "orgId",
+    },
+    {
+      key: "lottery-unredeemed-prizes",
+      modelName: LotteryUnredeemedPrize.name,
+      repository: LotteryUnredeemedPrizesRepository,
       ownerField: "orgId",
     },
   ],
