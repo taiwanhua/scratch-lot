@@ -163,6 +163,8 @@ export interface ReassignOrgManyResult {
  * 個別功能不自己寫、也繞不過(api 內裸 `Model.xxx()` 由 ESLint 規則 `@repo/no-raw-model-query` 擋下)。
  * 刪除一律走 `softDeleteById` / `softDeleteMany`(ADR-0007);硬刪除只有 `hardDeleteById`(撤銷開通、退役權限清理)與
  * `hardDeleteDraft`(從未對外生效的版本草稿,見該方法)。
+ * 讀取方法回傳 hydrated document:子文件(單一巢狀、子文件陣列元素)不可用 `{ ...doc.sub }` 複製,
+ * 只會拿到 Mongoose 內部屬性;改逐欄組或 `toObject()`(DATA-02)。
  */
 export class BaseRepository<TSchema, TDocument extends RepositoryDocument> {
   constructor(protected readonly model: RepositoryModel<TSchema, TDocument>) {

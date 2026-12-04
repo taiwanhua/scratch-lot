@@ -17,3 +17,23 @@
 - 由 ESLint `no-restricted-imports` 擋下(`apps/api/eslint.config.mjs`),對注入的 Model 直接查詢另由 `@repo/no-raw-model-query` 擋(ADR-0005)。測試檔不在範圍內。
 
 正本:`apps/api/eslint.config.mjs`、`apps/api/src/database/database.module.ts`、`apps/api/src/database/tenant-purge.store.ts`
+
+## DATA-02 hydrated document 的子文件不可用物件展開複製
+
+repository 讀出的是 hydrated document;schema 裡的**子文件**(`type: { … }` 單一巢狀、`new Schema(…)`、`[{ … }]` / `[SubSchema]` 子文件陣列的元素)是 Mongoose 的子文件物件,欄位值存在內部的 `_doc`、靠原型上的 getter 讀。物件展開(`{ ...doc.sub }`)只複製自有屬性,拿到的是 `$__parent`、`$__`、`$isNew`、`_doc`,**真正的欄位全丟**,型別上卻看不出來:回給 GraphQL 的 non-null 欄位變成 `null`、寫回資料庫的值變成空殼。要複製或改寫子文件時改用下列任一種:
+
+- **逐欄組**(首選,形狀與 GraphQL model 對齊):`{ computerSales: record.declared.computerSales, … }`
+- **`toObject()`**:先轉成純物件再展開
+- **`.lean()` 的結果**:讀出來就是純物件,可以展開(底座只在 BaseRepository 內部使用)
+
+```ts
+✅ declared: { computerSales: record.declared.computerSales, sportsBalance: record.declared.sportsBalance }
+✅ rows: record.lines.map((line) => ({ count: line.count, amount: line.amount }))
+❌ declared: { ...record.declared, customerAdvances: [] }   // 只剩 $__parent、_doc…
+❌ first: { ...record.lines[0] }
+```
+
+- 不受影響:Mixed 欄位(`Schema.Types.Mixed`,讀出來就是純物件)、巢狀純物件路徑(`{ a: String }` 沒有 `type`)、`.lean()` / `toObject()` 結果與其他純物件。陣列展開(`[...doc.lines]`)元素仍是完整子文件,不在禁止之列。整份 document 的展開(`{ ...doc }`)同樣只拿到內部屬性,一樣不可用。
+- 由 `apps/api/src/database/subdocument-spread.test.ts` 擋下:子文件欄位清單從資料層組裝的全部 model(底座與專案登記)推得,掃 api 正式程式碼的物件展開,展開對象是 `x.<子文件欄位>` 或其陣列元素、且取值鏈起點型別是 Mongoose `Document` 就紅。展開「拿到子文件的變數」(`rows.map((row) => ({ ...row }))`)或參數型別寫成 schema class 時看不出來,review 時照本條檢查。
+
+正本:`apps/api/src/database/subdocument-spread.test.ts`、`apps/api/src/database/base.repository.ts`
