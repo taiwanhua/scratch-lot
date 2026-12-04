@@ -7,6 +7,7 @@ import { LotteryFieldOptionsModule } from "../field-options/lottery-field-option
 import { LotterySettingsModule } from "../settings/lottery-settings.module";
 import { LotteryStoreModule } from "../store/store.module";
 import { LotteryWholesaleModule } from "../wholesale/wholesale.module";
+import { OperationsCustomerCash } from "./operations-customer-cash";
 import { OperationsInventory } from "./operations-inventory";
 import { OperationsReportService } from "./operations-report.service";
 import { OperationsWholesale } from "./operations-wholesale";
@@ -41,6 +42,7 @@ import { ShiftCheckoutsReportService } from "./shift-checkouts-report.service";
     ReportStock,
     OperationsInventory,
     OperationsWholesale,
+    OperationsCustomerCash,
     OperationsReportService,
     ShiftCheckoutsReportService,
     LotteryReportsResolver,

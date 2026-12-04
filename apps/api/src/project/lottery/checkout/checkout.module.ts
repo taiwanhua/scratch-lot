@@ -4,6 +4,7 @@ import { DatabaseModule } from "../../../database/database.module";
 import { FormsCoreModule } from "../../../forms/forms-core.module";
 import { RealtimeModule } from "../../../realtime/realtime.module";
 import { WorkflowEngineModule } from "../../../workflows/workflow-engine/workflow-engine.module";
+import { LotteryAccountsModule } from "../accounts/accounts.module";
 import { LotteryFieldOptionsModule } from "../field-options/lottery-field-options.module";
 import { LotteryRedemptionModule } from "../redemption/redemption.module";
 import { LotterySettingsModule } from "../settings/lottery-settings.module";
@@ -33,6 +34,7 @@ import { ExpectedCashItems } from "./expected-cash";
     LotteryStocktakeModule,
     LotteryRedemptionModule,
     LotterySettingsModule,
+    LotteryAccountsModule,
   ],
   providers: [
     ExpectedCashItems,

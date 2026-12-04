@@ -86,7 +86,14 @@ const FloatSection = ({
         <TextField
           label={t("floatFromVault")}
           value={float}
-          helperText={errorText ?? t("floatFromVaultHint")}
+          helperText={
+            errorText ??
+            (form.defaultFloat > 0
+              ? t("floatFromVaultDefaultHint", {
+                  amount: moneyText(form.defaultFloat),
+                })
+              : t("floatFromVaultHint"))
+          }
           error={errorText !== undefined}
           slotProps={{ htmlInput: { inputMode: "numeric" } }}
           onChange={(event) => {
@@ -113,6 +120,12 @@ const openingOf = (form: OpenShiftForm, float: number): number => {
   }
   return form.canTakeFloat ? float : 0;
 };
+
+/** 「從小金庫領零用金」的初值:開班預設零用金(0 或不能領 = 空白)。 */
+const defaultFloatText = (form: OpenShiftForm | null): string =>
+  form !== null && form.canTakeFloat && form.defaultFloat > 0
+    ? String(form.defaultFloat)
+    : "";
 
 /** 崗位不一致的提醒(只提醒,照樣開班並記錄):這筆排班填進的是哪些崗位。 */
 const MismatchAlert = ({
@@ -217,7 +230,9 @@ export const OpenShiftDialog = ({
   const entry =
     chosenEntry ??
     (form === null ? null : (form.suggestedEntryId ?? TEMPORARY));
-  const [float, setFloat] = useState("");
+  // 第一班的初值 = 開班預設零用金(刮刮樂設定;0 = 不帶入);超過小金庫照樣帶入,[開班] 時 api 擋下並寫在欄位下(F1)
+  const [typedFloat, setFloat] = useState<string | null>(null);
+  const float = typedFloat ?? defaultFloatText(form);
   // 欄位錯了就在欄位正下方寫原因(REACT-18);上方提示只放通用句
   const [fieldErrors, setFieldErrors] = useState<
     FieldErrorTexts<(typeof FIELDS)[number]>

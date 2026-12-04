@@ -47,6 +47,7 @@ export const samplePeriodRows = (): PeriodRowFixture[] => [
 export const samplePeriodSnapshot =
   (): LotteryPeriodSnapshotFieldsFragment => ({
     __typename: "LotteryPeriodSnapshot",
+    customerAdvances: [],
     bankAccounts: [
       {
         __typename: "LotteryPeriodBankAccountSnapshot",

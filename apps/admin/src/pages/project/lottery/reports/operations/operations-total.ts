@@ -122,6 +122,11 @@ const latestOf = (stores: readonly OperationsStore[]) => {
   return latest;
 };
 
+const sumOf = (
+  stores: readonly OperationsStore[],
+  pick: (store: OperationsStore) => number,
+): number => stores.reduce((sum, store) => sum + pick(store), 0);
+
 /** 全部分店合計(每家店的數字加總;成本是 null 的(沒有 show-cost)維持 null)。 */
 export const totalStoreOf = (
   stores: readonly OperationsStore[],
@@ -174,6 +179,10 @@ export const totalStoreOf = (
       inStore: sumQty(redemption.map((item) => item.inStore)),
       sent: sumQty(redemption.map((item) => item.sent)),
       revoked: sumQty(redemption.map((item) => item.revoked)),
+      unregisteredAmount: redemption.reduce(
+        (sum, item) => sum + item.unregisteredAmount,
+        0,
+      ),
     },
     inventory: totalInventoryOf(stores.map((store) => store.inventory)),
     // 2b:各店相加、依客戶合併(專案規格 21.7)
@@ -228,6 +237,56 @@ export const totalStoreOf = (
           (item) => item.accountId === account.accountId,
         )?.endingBalance ?? account.endingBalance,
     })),
+    // 交班申報:各店相加
+    shiftDeclared: {
+      checkoutCount: sumOf(
+        stores,
+        (store) => store.shiftDeclared.checkoutCount,
+      ),
+      computerSales: sumOf(
+        stores,
+        (store) => store.shiftDeclared.computerSales,
+      ),
+      computerRedemptions: sumOf(
+        stores,
+        (store) => store.shiftDeclared.computerRedemptions,
+      ),
+      sportsBalance: sumOf(
+        stores,
+        (store) => store.shiftDeclared.sportsBalance,
+      ),
+      advanceCount: sumOf(stores, (store) => store.shiftDeclared.advanceCount),
+      advanceAmount: sumOf(
+        stores,
+        (store) => store.shiftDeclared.advanceAmount,
+      ),
+      payableCount: sumOf(stores, (store) => store.shiftDeclared.payableCount),
+      payableAmount: sumOf(
+        stores,
+        (store) => store.shiftDeclared.payableAmount,
+      ),
+    },
+    // 客戶代墊款:帳戶歸屬一家分店(C1),各店相加
+    customerAdvances: {
+      types: mergeBy(
+        stores.map((store) => store.customerAdvances.types),
+        (item) => item.type,
+        (left, right) => ({
+          ...left,
+          count: left.count + right.count,
+          amount: left.amount + right.amount,
+          reversalCount: left.reversalCount + right.reversalCount,
+        }),
+      ),
+      customerOwes: stores.reduce(
+        (sum, store) => sum + store.customerAdvances.customerOwes,
+        0,
+      ),
+      storeOwes: stores.reduce(
+        (sum, store) => sum + store.customerAdvances.storeOwes,
+        0,
+      ),
+    },
     outstanding: {
       items: mergeBy(
         stores.map((store) => store.outstanding.items),

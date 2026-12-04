@@ -12,9 +12,13 @@ import {
   countModeChangeProblemsOf,
 } from "./count-mode-change";
 import {
+  LOTTERY_SETTING_AMOUNT_MAX,
   LOTTERY_SETTING_DEFINITIONS,
   countModeSettingOf,
+  isLotterySettingOption,
+  lotterySettingDefinitionOf,
   lotterySettingOptionOf,
+  openingFloatOf,
   renumberCycleOf,
   resolveLotterySettings,
 } from "./settings";
@@ -28,23 +32,62 @@ const row = (orgId: string, key: string, option: unknown) => ({
 const CHAIN = ["store", "region", "tenant"];
 
 describe("刮刮樂設定的定義(規格第 4 節第一批設定)", () => {
-  it("四條設定、依表的順序,程式預設照規格", () => {
+  it("五條設定、依表的順序,程式預設照規格", () => {
     expect(
       LOTTERY_SETTING_DEFINITIONS.map((definition) => [
         definition.key,
+        definition.kind,
         definition.defaultOption,
         definition.options,
       ]),
     ).toEqual([
-      ["count_mode", "numbered", ["numbered", "count"]],
-      ["renumber_required", "remind", ["remind", "required"]],
+      ["count_mode", "option", "numbered", ["numbered", "count"]],
+      ["renumber_required", "option", "remind", ["remind", "required"]],
       [
         "renumber_reminder",
+        "option",
         "monthly",
         ["none", "weekly", "biweekly", "monthly"],
       ],
-      ["transfer_grid_pick", "on", ["on", "off"]],
+      ["transfer_grid_pick", "option", "on", ["on", "off"]],
+      ["opening_float", "amount", "0", []],
     ]);
+  });
+
+  it("金額型:非負整數字串才算數,超過上限或格式不對都不收", () => {
+    const definition = lotterySettingDefinitionOf("opening_float");
+    if (definition === undefined) {
+      throw new Error("missing opening_float");
+    }
+    expect(isLotterySettingOption(definition, "0")).toBe(true);
+    expect(isLotterySettingOption(definition, "3000")).toBe(true);
+    expect(
+      isLotterySettingOption(definition, String(LOTTERY_SETTING_AMOUNT_MAX)),
+    ).toBe(true);
+    for (const bad of ["", "-1", "1.5", "03000", "abc", "10000001"]) {
+      expect(isLotterySettingOption(definition, bad)).toBe(false);
+    }
+  });
+});
+
+describe("開班預設零用金(客戶回饋 2026-12)", () => {
+  it("沒設定 = 0(不帶入);沿用上層;本店自訂優先;壞資料當作沒有這列", () => {
+    expect(openingFloatOf(CHAIN, [])).toBe(0);
+    expect(
+      openingFloatOf(CHAIN, [row("tenant", "opening_float", "3000")]),
+    ).toBe(3000);
+    expect(
+      openingFloatOf(CHAIN, [
+        row("tenant", "opening_float", "3000"),
+        row("store", "opening_float", "5000"),
+      ]),
+    ).toBe(5000);
+    expect(
+      openingFloatOf(CHAIN, [
+        row("tenant", "opening_float", "3000"),
+        row("store", "opening_float", "-5"),
+      ]),
+    ).toBe(3000);
   });
 });
 

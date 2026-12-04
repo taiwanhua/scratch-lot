@@ -201,6 +201,53 @@ describe("店面的 58mm 單據版面:交班結帳單、日結單(規格第 12 �
     expect(lines).toContain("差額 | 0");
   });
 
+  it("交班結帳單:有第 ③ 步申報 → 應有前多印電腦型(銷售 − 兌獎)、運彩現金結餘、客戶代墊款(− 代墊 + 應付客戶)", () => {
+    const lines = receiptLinesOf(
+      RECEIPT_KINDS["store-shift-checkout"].layoutOf(
+        shiftCheckoutInputOf(
+          {
+            ...shiftDetail(),
+            declared: {
+              computerSales: 8000,
+              computerRedemptions: 1500,
+              sportsBalance: -2000,
+              customerAdvances: [
+                {
+                  accountId: "ca-1",
+                  accountName: "陳先生",
+                  direction: "advance",
+                  amount: 3000,
+                  note: null,
+                },
+                {
+                  accountId: "ca-2",
+                  accountName: "王小姐",
+                  direction: "payable",
+                  amount: 500,
+                  note: null,
+                },
+              ],
+            },
+          },
+          "C-0042",
+          `${VIEW}/sub-ck3`,
+          timeText,
+        ),
+        t,
+        NOW,
+      ),
+      HEADER,
+    );
+
+    const at = (text: string) => lines.indexOf(text);
+    expect(at("電腦型(銷售 − 兌獎) | +6,500")).toBeGreaterThan(-1);
+    expect(at("運彩現金結餘 | -2,000")).toBeGreaterThan(-1);
+    expect(at("客戶代墊款 | -2,500")).toBeGreaterThan(-1);
+    expect(at("客戶代墊款 | -2,500")).toBeLessThan(
+      lines.findIndex((line) => line.startsWith("應有現金")),
+    );
+  });
+
   it("日結單:涵蓋計算期間、盤點、各收銀點班數與差額、小金庫應有 / 實點、存入銀行、小金庫留存;簽名欄 店長", () => {
     const payload = dailyCloseInputOf(
       dailyDetail(),

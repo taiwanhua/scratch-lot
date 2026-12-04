@@ -390,7 +390,7 @@ const module = (
   permissions: [...permissions],
 });
 
-/** 帳戶管理的模組(與 seed 宣告一致):列表 + 銀行帳戶詳情;`viewPage` 決定綁不綁詳情頁。 */
+/** 帳戶管理的模組(與 seed 宣告一致):列表 + 銀行帳戶詳情 + 客戶代墊款帳戶詳情;`viewPage` 決定綁不綁詳情頁。 */
 export const accountsModules = ({
   permissions = ALL_ACCOUNTS_PERMISSIONS,
   viewPage = true,
@@ -415,6 +415,13 @@ export const accountsModules = ({
             "銀行帳戶詳情",
             root.id,
             "/accounts/view-page",
+            [],
+          ),
+          module(
+            KEYS.customerAdvanceViewPage,
+            "客戶代墊款帳戶詳情",
+            root.id,
+            "/accounts/customer-advance-page",
             [],
           ),
         ]

@@ -11,13 +11,20 @@ import {
   type CheckoutStocktakeChoice,
   STOCKTAKE_STATUS,
   STORE_PERMISSIONS,
+  checkoutDeclaredProblemsOf,
+  checkoutDeclaredTotalsOf,
   checkoutHandoverProblemOf,
   countedTotalOf,
   expectedCashTotalOf,
   isDiffReasonRequired,
   isStocktakeReusable,
   parseCheckoutDraft,
+  redemptionTotalProblemOf,
+  registeredRedemptionsOf,
+  requiresRedemptionTotal,
+  withDeclaredCashItems,
 } from "@repo/domain/project/lottery";
+import { CUSTOMER_ADVANCE_SOURCE } from "@repo/domain/project/lottery-accounts";
 import { LOTTERY_FIELD_CATEGORY_KEYS } from "@repo/domain/project/lottery-fields";
 
 import {
@@ -29,10 +36,18 @@ import { RelationService } from "../../../database/relation.service";
 import { tenantBoundaryContext } from "../../../database/tenant-boundary-context";
 import { FieldOptionsService } from "../../../fields/field-options.service";
 import type { FormGuardResult } from "../../../workflows/workflow-engine/lifecycle/form-lifecycle-registration";
-import type { LotteryCheckout } from "../../database/lottery-checkouts/lottery-checkout.schema";
+import type {
+  CheckoutCashItem,
+  CheckoutDeclared,
+  LotteryCheckout,
+} from "../../database/lottery-checkouts/lottery-checkout.schema";
 import { LotteryCheckoutsRepository } from "../../database/lottery-checkouts/lottery-checkouts.repository";
 import { LotteryStocktakesRepository } from "../../database/lottery-stocktakes/lottery-stocktakes.repository";
 import { LotteryShiftsRepository } from "../../database/lottery-store/lottery-shifts.repository";
+import {
+  type CustomerAdvanceAccountRecord,
+  CustomerAdvanceLedger,
+} from "../accounts/customer-advance-ledger";
 import { LOTTERY_FIELD_CATEGORIES } from "../field-options/lottery-field-options";
 import { StoreCountModeService } from "../settings/store-count-mode.service";
 import { StocktakeSessions } from "../stocktake/stocktake-sessions";
@@ -98,6 +113,7 @@ export class CheckoutService {
     private readonly stocktakeService: StocktakeService,
     private readonly countModes: StoreCountModeService,
     private readonly stocktakeSessions: StocktakeSessions,
+    private readonly customerAdvances: CustomerAdvanceLedger,
   ) {}
 
   // ---- 守門 ----
@@ -162,9 +178,23 @@ export class CheckoutService {
     if (stocktake !== null) {
       return stocktake;
     }
+    const recorded = await this.expectedCash.of(operator, shift);
+    const redemptionTotal = await this.checkRedemptionTotal(
+      operator,
+      shift.orgId,
+      draft,
+      recorded,
+    );
+    if (redemptionTotal !== null) {
+      return redemptionTotal;
+    }
+    const declared = await this.declaredOf(operator, shift.orgId, draft);
+    if (!declared.ok) {
+      return block(declared.code, declared.message);
+    }
     const counted = countedTotalOf(draft.denominations);
     const expected = expectedCashTotalOf(
-      await this.expectedCash.of(operator, shift),
+      withDeclaredCashItems(recorded, draft),
     );
     if (isDiffReasonRequired(counted - expected)) {
       const reason = await this.reasonOf(
@@ -180,6 +210,126 @@ export class CheckoutService {
       }
     }
     return this.checkHandover(operator, shift, draft, counted);
+  }
+
+  /**
+   * 兌獎合計(客戶回饋 2026-12):張數店(含轉換中)必填、不能小於這一班已刷條碼登記的兌獎合計;編號店不能填。
+   * 已登記取應有現金各項裡的兌獎(班開著時登記、沒撤銷的)。
+   */
+  private async checkRedemptionTotal(
+    reader: OperatorContext,
+    orgId: Types.ObjectId,
+    draft: CheckoutDraft,
+    recorded: readonly CheckoutCashItem[],
+  ): Promise<FormGuardResult> {
+    const problem = redemptionTotalProblemOf({
+      requiresTotal: requiresRedemptionTotal(
+        await this.countModes.modeOf(reader, orgId),
+      ),
+      total: draft.redemptionTotal,
+      registered: registeredRedemptionsOf(recorded),
+    });
+    switch (problem) {
+      case null: {
+        return null;
+      }
+      case "below_registered": {
+        return block(
+          CHECKOUT_REASONS.redemptionTotalBelowRegistered,
+          "redemption total is below the registered redemptions",
+        );
+      }
+      case "required": {
+        return block(
+          CHECKOUT_REASONS.redemptionTotalRequired,
+          "redemption total is required for count stores",
+        );
+      }
+      case "not_allowed": {
+        return block(
+          CHECKOUT_REASONS.invalid,
+          "numbered stores do not declare a redemption total",
+        );
+      }
+    }
+  }
+
+  /**
+   * 第 ③ 步申報(客戶回饋 2026-12):格式(電腦型非負整數、運彩整數可負、代墊款列要帳戶與正整數金額),代墊款列的
+   * 帳戶要是這一班分店使用中的(C1)。合格 → 快照(帶送出當下的帳戶名);舊的結帳內容沒有申報 → `declared = null`。
+   */
+  private async declaredOf(
+    reader: OperatorContext,
+    orgId: Types.ObjectId,
+    draft: CheckoutDraft,
+  ): Promise<
+    | { ok: true; declared: CheckoutDeclared | null }
+    | { ok: false; code: string; message: string; fields: string[] }
+  > {
+    const value = draft.declared ?? null;
+    if (value === null) {
+      return { ok: true, declared: null };
+    }
+    const problems = checkoutDeclaredProblemsOf(value);
+    if (problems.length > 0) {
+      return {
+        ok: false,
+        code: CHECKOUT_REASONS.declaredInvalid,
+        message: "declared cash is invalid",
+        fields: problems,
+      };
+    }
+    const active =
+      value.customerAdvances.length === 0
+        ? []
+        : await this.customerAdvances.activeAccountsOf(reader, orgId);
+    const accounts = new Map<string, CustomerAdvanceAccountRecord>(
+      active.map((account) => [String(account._id), account]),
+    );
+    const unusable = value.customerAdvances.flatMap((row, index) =>
+      accounts.has(row.accountId)
+        ? []
+        : [`customerAdvances.${String(index)}.accountId`],
+    );
+    if (unusable.length > 0) {
+      return {
+        ok: false,
+        code: CHECKOUT_REASONS.customerAdvanceAccountNotUsable,
+        message: "customer advance account is not usable here",
+        fields: unusable,
+      };
+    }
+    return {
+      ok: true,
+      declared: {
+        computerSales: value.computerSales,
+        computerRedemptions: value.computerRedemptions,
+        sportsBalance: value.sportsBalance,
+        customerAdvances: value.customerAdvances.map((row) => {
+          const account = accounts.get(row.accountId);
+          return {
+            accountId: account?._id ?? new Types.ObjectId(row.accountId),
+            accountName: account?.name ?? "",
+            direction: row.direction,
+            amount: row.amount,
+            note: row.note,
+          };
+        }),
+      },
+    };
+  }
+
+  /** 送出時的第 ③ 步申報(`declaredOf`);不合格 → `VALIDATION_FAILED`。 */
+  private async mustDeclaredOf(
+    reader: OperatorContext,
+    orgId: Types.ObjectId,
+    draft: CheckoutDraft,
+  ): Promise<CheckoutDeclared | null> {
+    const declared = await this.declaredOf(reader, orgId, draft);
+    if (!declared.ok) {
+      throw validationError(declared.message, declared.fields, declared.code);
+    }
+    return declared.declared;
   }
 
   /** 結帳內容指的那一班(分店、收銀點都要對得上);對不上 = null。 */
@@ -487,7 +637,23 @@ export class CheckoutService {
       );
     }
     const now = this.clock.now();
-    const items = await this.expectedCash.of(reader, shift, session);
+    const recorded = await this.expectedCash.of(reader, shift, session);
+    const redemptionProblem = await this.checkRedemptionTotal(
+      reader,
+      shift.orgId,
+      draft,
+      recorded,
+    );
+    if (redemptionProblem !== null) {
+      throw validationError(
+        redemptionProblem.message,
+        ["redemptionTotal"],
+        redemptionProblem.code,
+      );
+    }
+    const declared = await this.mustDeclaredOf(reader, shift.orgId, draft);
+    // 交班時輸入的項(未逐張登記的兌獎、第 ③ 步申報)一起快照
+    const items = withDeclaredCashItems(recorded, draft);
     const expected = expectedCashTotalOf(items);
     const counted = countedTotalOf(draft.denominations);
     const difference = counted - expected;
@@ -541,6 +707,8 @@ export class CheckoutService {
       skipReasonNote: stocktake.skip?.reasonNote ?? null,
       expectedItems: items,
       expected,
+      redemptionTotal: draft.redemptionTotal ?? null,
+      declared,
       denominations: draft.denominations.filter((row) => row.count > 0),
       counted,
       difference,
@@ -569,6 +737,8 @@ export class CheckoutService {
           stocktakeMode: draft.stocktake.mode,
           skipReason: stocktake.skip?.reasonLabel ?? null,
           coveredShiftIds: [],
+          declared:
+            declared === null ? null : checkoutDeclaredTotalsOf(declared),
         },
       ],
       confirmedAt: null,
@@ -802,7 +972,41 @@ export class CheckoutService {
       },
       { session },
     );
+    await this.recordCustomerAdvances(session, reader, record);
     await this.support.publish({ orgId: record.orgId, tenantId });
+  }
+
+  /**
+   * 核准後才把第 ③ 步的代墊款列記進客戶代墊款帳戶(客戶回饋 2026-12;交易時間 = 送出交班結帳的時間,X6)。
+   * 帳戶送出後被停用照記(送出時已檢查過);帳戶被刪除(沒有交易才能刪)的那一列略過。
+   */
+  private async recordCustomerAdvances(
+    session: ClientSession,
+    reader: OperatorContext,
+    record: LotteryCheckout & { _id: Types.ObjectId },
+  ): Promise<void> {
+    for (const row of record.declared?.customerAdvances ?? []) {
+      const account = await this.customerAdvances.findAccount(
+        reader,
+        row.accountId,
+        session,
+      );
+      if (account === null) {
+        continue;
+      }
+      await this.customerAdvances.record(session, {
+        operator: reader,
+        account,
+        type: row.direction,
+        amount: row.amount,
+        source: CUSTOMER_ADVANCE_SOURCE.checkout,
+        occurredAt: record.submittedAt,
+        cashPointId: record.cashPointId,
+        shiftId: record.shiftId,
+        checkoutId: record._id,
+        note: row.note,
+      });
+    }
   }
 
   /**

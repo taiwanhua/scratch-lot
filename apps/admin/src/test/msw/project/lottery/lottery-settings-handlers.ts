@@ -119,6 +119,7 @@ export const lotterySettingsWorld = (
         ({ definition, effective, parent }) => ({
           __typename: "LotterySetting" as const,
           key: definition.key,
+          kind: definition.kind,
           options: [...definition.options],
           effective: valueOf(effective),
           parent: parent === null ? null : valueOf(parent),

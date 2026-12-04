@@ -5,6 +5,7 @@ import {
 } from "@/components/base/form-engine/FormModulePages/form-module-pages";
 import { AccountsPage } from "@/pages/project/lottery/accounts/AccountsPage/AccountsPage";
 import { BankAccountViewPage } from "@/pages/project/lottery/accounts/BankAccountViewPage/BankAccountViewPage";
+import { CustomerAdvancePage } from "@/pages/project/lottery/accounts/CustomerAdvancePage/CustomerAdvancePage";
 import { ACCOUNTS_MODULE_KEYS } from "@/pages/project/lottery/accounts/accounts-config";
 import { ContactFormPage } from "@/pages/project/lottery/dealers/ContactFormPage/ContactFormPage";
 import { ContactViewPage } from "@/pages/project/lottery/dealers/ContactViewPage/ContactViewPage";
@@ -119,6 +120,10 @@ const sources: ModulePageSource = {
     {
       key: ACCOUNTS_MODULE_KEYS.bankAccountViewPage,
       Page: BankAccountViewPage,
+    },
+    {
+      key: ACCOUNTS_MODULE_KEYS.customerAdvanceViewPage,
+      Page: CustomerAdvancePage,
     },
     // 庫存管理(規格 7.3、7.4、7.6):分頁頁 + 本的詳情
     { key: INVENTORY_MODULE_KEYS.list, Page: InventoryPage },

@@ -17,6 +17,12 @@ export interface AccountsAccess {
   canClosePeriod: boolean;
   /** [+ 新增帳戶](`create-bank-account`) */
   canCreateAccount: boolean;
+  /** 客戶代墊款分頁(`view-customer-advances`) */
+  canViewCustomerAdvances: boolean;
+  /** [+ 新增客戶帳戶](`edit-customer-advance-account`) */
+  canEditCustomerAdvance: boolean;
+  /** 客戶代墊款帳戶詳情頁的路由;沒綁 = null */
+  customerAdvanceRoute: string | null;
   /** 帳戶詳情頁的路由;沒綁詳情頁 = null(列上點不進去) */
   viewRoute: string | null;
   /** 列表頁的路由 */
@@ -40,6 +46,11 @@ export const useAccountsAccess = (): AccountsAccess => {
     canViewOutstanding: hasPermission(PERMISSIONS.viewOutstanding),
     canClosePeriod: hasPermission(PERMISSIONS.closePeriod),
     canCreateAccount: hasPermission(PERMISSIONS.createBankAccount),
+    canViewCustomerAdvances: hasPermission(PERMISSIONS.viewCustomerAdvances),
+    canEditCustomerAdvance: hasPermission(
+      PERMISSIONS.editCustomerAdvanceAccount,
+    ),
+    customerAdvanceRoute: routeOf(KEYS.customerAdvanceViewPage),
     viewRoute,
     listRoute: routeOf(KEYS.list),
   };

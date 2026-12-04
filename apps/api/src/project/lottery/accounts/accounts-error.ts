@@ -27,6 +27,12 @@ export const ACCOUNTS_REASONS = {
   cashPointNotAtBranch: "CASH_POINT_NOT_AT_BRANCH",
   /** 作廢 / 駁回前收付淨額必須 = 0(lifecycle 守門的 code) */
   settlementNotCleared: "SETTLEMENT_NOT_CLEARED",
+  /** 客戶代墊款(規格 10.5):同一家分店已有同名客戶的帳戶 */
+  customerAdvanceDuplicate: "CUSTOMER_ADVANCE_ACCOUNT_DUPLICATE",
+  /** 客戶代墊款帳戶已有交易:不能刪除(只能停用) */
+  customerAdvanceHasTransactions: "CUSTOMER_ADVANCE_ACCOUNT_HAS_TRANSACTIONS",
+  /** 交班 / 看板選的客戶代墊款帳戶停用了、或不是這家分店的 */
+  customerAdvanceNotUsable: "CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE",
   /** 關帳(規格 10.4):月份不對、沒結束、已關、不依序、有沒結帳的班 / 審核中的單據、選到已關帳月份 */
   ...PERIOD_CLOSE_REASONS,
 } as const;

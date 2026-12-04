@@ -141,10 +141,30 @@ export class LotteryPeriodRenumberStoreModel {
   status!: string;
 }
 
+/** 快照:客戶代墊款帳戶月底餘額(正 = 客戶欠店、負 = 店欠客戶;C4)。 */
+@ObjectType("LotteryPeriodCustomerAdvanceSnapshot")
+export class LotteryPeriodCustomerAdvanceSnapshotModel {
+  @Field(() => ID)
+  accountId!: string;
+
+  @Field(() => ID)
+  orgId!: string;
+
+  @Field(() => String)
+  name!: string;
+
+  @Field(() => Int)
+  balance!: number;
+}
+
 @ObjectType("LotteryPeriodSnapshot")
 export class LotteryPeriodSnapshotModel {
   @Field(() => [LotteryPeriodBankAccountSnapshotModel])
   bankAccounts!: LotteryPeriodBankAccountSnapshotModel[];
+
+  /** 2026-12 以前關帳的月 = 空陣列。 */
+  @Field(() => [LotteryPeriodCustomerAdvanceSnapshotModel])
+  customerAdvances!: LotteryPeriodCustomerAdvanceSnapshotModel[];
 
   @Field(() => [LotteryPeriodStoreSnapshotModel])
   stores!: LotteryPeriodStoreSnapshotModel[];

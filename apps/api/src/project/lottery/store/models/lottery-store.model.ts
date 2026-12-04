@@ -283,6 +283,13 @@ export class LotteryStoreOpenShiftFormModel {
   @Field(() => Boolean)
   canTakeFloat!: boolean;
 
+  /**
+   * 「從小金庫領零用金」的初值 = 這家店的開班預設零用金(刮刮樂設定;沒有 `canTakeFloat` = 0)。
+   * 超過小金庫應有照樣帶入,[開班] 時照出庫規則擋下(客戶回饋 2026-12 F1)。
+   */
+  @Field(() => Int)
+  defaultFloat!: number;
+
   /** 系統依時間找到的排班(`findEntryForShift`);找不到 = null。 */
   @Field(() => ID, { nullable: true })
   suggestedEntryId!: string | null;

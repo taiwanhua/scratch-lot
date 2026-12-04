@@ -1,4 +1,7 @@
-import { BANK_ACCOUNT_LIMITS } from "@repo/domain/project/lottery-accounts";
+import {
+  BANK_ACCOUNT_LIMITS,
+  CUSTOMER_ADVANCE_LIMITS,
+} from "@repo/domain/project/lottery-accounts";
 
 import {
   type FieldErrorTexts,
@@ -37,6 +40,11 @@ const FORMAT_TEXTS: Record<string, [string, Record<string, string>?]> = {
   vaultOrgId: ["fieldErrors.choose"],
   summary: ["fieldErrors.summary", max(BANK_ACCOUNT_LIMITS.summary)],
   reason: ["fieldErrors.requiredText", max(BANK_ACCOUNT_LIMITS.summary)],
+  // 客戶代墊款帳戶(規則正本 api `customer-advances.service.ts` 的 `checkValues`)
+  orgId: ["fieldErrors.choose"],
+  name: ["fieldErrors.requiredText", max(CUSTOMER_ADVANCE_LIMITS.name)],
+  phone: ["fieldErrors.maxLength", max(CUSTOMER_ADVANCE_LIMITS.phone)],
+  note: ["fieldErrors.maxLength", max(CUSTOMER_ADVANCE_LIMITS.note)],
 };
 
 export const accountFormatText = (t: Translate, field: string): string => {

@@ -79,7 +79,16 @@ export const POST_CLOSE_KEYS: Readonly<Record<string, string>> = {
   stocktake: "admin.lotteryReports.operations.postClose.stocktake",
   refund: "admin.lotteryReports.operations.postClose.refund",
   cashCorrection: "admin.lotteryReports.operations.postClose.cashCorrection",
+  customerAdvance: "admin.lotteryReports.operations.postClose.customerAdvance",
   other: "admin.lotteryReports.operations.postClose.other",
+};
+
+/** 客戶代墊款區塊的交易類型(專案規格 10.5)。 */
+export const CUSTOMER_ADVANCE_KEYS: Readonly<Record<string, string>> = {
+  advance: "admin.lotteryReports.operations.customerAdvances.advance",
+  collect: "admin.lotteryReports.operations.customerAdvances.collect",
+  payable: "admin.lotteryReports.operations.customerAdvances.payable",
+  payout: "admin.lotteryReports.operations.customerAdvances.payout",
 };
 
 export const BANK_TYPE_KEYS: Readonly<Record<string, string>> = {
@@ -112,6 +121,9 @@ export const MOVEMENT_KEYS: Readonly<Record<string, string>> = {
   transfer_in: "admin.lotteryReports.operations.movements.transfer_in",
   wholesale_in: "admin.lotteryReports.operations.movements.wholesale_in",
   wholesale_out: "admin.lotteryReports.operations.movements.wholesale_out",
+  customer_advance_collect:
+    "admin.lotteryReports.operations.movements.customer_advance_collect",
+  customer_payout: "admin.lotteryReports.operations.movements.customer_payout",
   correction: "admin.lotteryReports.operations.movements.correction",
 };
 

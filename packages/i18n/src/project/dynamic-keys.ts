@@ -531,4 +531,93 @@ export const PROJECT_DYNAMIC_KEYS: readonly DynamicKey[] = [
     reason:
       "`CountModeHistoryDialog` 的 `t(`causes.${cause}`)`,cause 為 `COUNT_MODE_CHANGE_CAUSES`",
   },
+  {
+    key: "admin.lotteryAccounts.customerAdvances.types.",
+    reason:
+      "客戶代墊款交易類型 `t(`customerAdvances.types.${type}`)`,type 是 api 回的 `CUSTOMER_ADVANCE_TYPES`(`CustomerAdvancePage`、`ReverseCustomerAdvanceDialog`)",
+  },
+  {
+    key: "admin.lotteryAccounts.customerAdvances.sources.",
+    reason:
+      "客戶代墊款交易來源 `t(`customerAdvances.sources.${source}`)`,source 是 api 回的 `CUSTOMER_ADVANCE_SOURCE`(`CustomerAdvancePage`)",
+  },
+  {
+    key: "admin.lotteryAccounts.customerAdvances.sides.",
+    reason:
+      "客戶代墊款帳戶的欠款方向 `t(`customerAdvances.sides.${side}`)`,side 由餘額正負換算(`CustomerAdvancesTab`)",
+  },
+  {
+    key: "admin.lotteryStore.receipts.customerCollect.",
+    reason:
+      "客戶代墊款收回單 `t(`${kind}.directionValue` 等)`,kind = customerCollect / customerPayout(`customer-cash-receipt.ts`)",
+  },
+  {
+    key: "admin.lotteryStore.receipts.customerPayout.",
+    reason: "同上,kind = customerPayout",
+  },
+  {
+    key: "admin.lotteryStore.checkout.drawer.declared.errors.",
+    reason:
+      "交班第 ③ 步欄位錯誤 `t(`errors.${field}`)`,field 是 `DeclaredMoneyField`(`CheckoutDeclaredFields`)",
+  },
+  {
+    key: "admin.lotteryStore.checkout.drawer.declared.directions.",
+    reason:
+      "代墊款方向 `t(`directions.${direction}`)`,direction 是 `CHECKOUT_ADVANCE_DIRECTIONS`(`CheckoutDeclaredFields`、`CheckoutDeclaredSummary`)",
+  },
+  {
+    key: "admin.lotteryReports.operations.shiftDeclared.",
+    reason:
+      "營運報表 6a 交班申報的列 `item(key)` → `t(`…shiftDeclared.${key}`)`(`operations-rows-customer.ts` 的 `shiftDeclaredSection`)",
+  },
+  {
+    key: "admin.lotteryStore.customerCash.collectTitle",
+    reason:
+      "看板 [客戶代墊款 ▾] 的 `t(`customerCash.${kind}Title`)`,kind = collect / payout(`CustomerCashDialog`、`cash-actions.ts`)",
+  },
+  {
+    key: "admin.lotteryStore.customerCash.collectDialogTitle",
+    reason:
+      "看板 [客戶代墊款 ▾] 的 `t(`customerCash.${kind}DialogTitle`)`,kind = collect / payout(`CustomerCashDialog`、`cash-actions.ts`)",
+  },
+  {
+    key: "admin.lotteryStore.customerCash.collectSubmit",
+    reason:
+      "看板 [客戶代墊款 ▾] 的 `t(`customerCash.${kind}Submit`)`,kind = collect / payout(`CustomerCashDialog`、`cash-actions.ts`)",
+  },
+  {
+    key: "admin.lotteryStore.customerCash.collectNoAccount",
+    reason:
+      "看板 [客戶代墊款 ▾] 的 `t(`customerCash.${kind}NoAccount`)`,kind = collect / payout(`CustomerCashDialog`、`cash-actions.ts`)",
+  },
+  {
+    key: "admin.lotteryStore.customerCash.collectHint",
+    reason:
+      "看板 [客戶代墊款 ▾] 的 `t(`customerCash.${kind}Hint`)`,kind = collect / payout(`CustomerCashDialog`、`cash-actions.ts`)",
+  },
+  {
+    key: "admin.lotteryStore.customerCash.payoutTitle",
+    reason:
+      "看板 [客戶代墊款 ▾] 的 `t(`customerCash.${kind}Title`)`,kind = collect / payout(`CustomerCashDialog`、`cash-actions.ts`)",
+  },
+  {
+    key: "admin.lotteryStore.customerCash.payoutDialogTitle",
+    reason:
+      "看板 [客戶代墊款 ▾] 的 `t(`customerCash.${kind}DialogTitle`)`,kind = collect / payout(`CustomerCashDialog`、`cash-actions.ts`)",
+  },
+  {
+    key: "admin.lotteryStore.customerCash.payoutSubmit",
+    reason:
+      "看板 [客戶代墊款 ▾] 的 `t(`customerCash.${kind}Submit`)`,kind = collect / payout(`CustomerCashDialog`、`cash-actions.ts`)",
+  },
+  {
+    key: "admin.lotteryStore.customerCash.payoutNoAccount",
+    reason:
+      "看板 [客戶代墊款 ▾] 的 `t(`customerCash.${kind}NoAccount`)`,kind = collect / payout(`CustomerCashDialog`、`cash-actions.ts`)",
+  },
+  {
+    key: "admin.lotteryStore.customerCash.payoutHint",
+    reason:
+      "看板 [客戶代墊款 ▾] 的 `t(`customerCash.${kind}Hint`)`,kind = collect / payout(`CustomerCashDialog`、`cash-actions.ts`)",
+  },
 ];

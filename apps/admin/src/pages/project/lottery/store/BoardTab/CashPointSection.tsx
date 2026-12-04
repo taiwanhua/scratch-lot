@@ -151,6 +151,10 @@ export const CashPointSection = ({
                   key: "expected",
                   label: t("header.expected"),
                   value: moneyText(shift.expectedCash),
+                  // 張數店:交班時兌獎以台彩投注機的合計為準(客戶回饋 2026-12 X3)
+                  ...(countBoard
+                    ? { hint: t("header.expectedCountHint") }
+                    : {}),
                 },
               ]
         }

@@ -7,6 +7,7 @@ import {
   CHECKOUT_TYPE,
   COUNT_MODE,
   COUNT_SALE_REF_TYPE,
+  type CheckoutDeclaredTotals,
   type CountMode,
   type CountModeChangeCause,
   type MatchCostEvent,
@@ -18,6 +19,8 @@ import {
   countReportEstimatedOf,
   matchCostSplitOf,
   monthEndUnrenumberedOf,
+  registeredRedemptionsOf,
+  unregisteredRedemptionsOf,
 } from "@repo/domain/project/lottery";
 import { CASH_MOVEMENT_TYPE } from "@repo/domain/project/lottery-accounts";
 import { LOTTERY_FIELD_CATEGORY_KEYS } from "@repo/domain/project/lottery-fields";
@@ -50,6 +53,7 @@ import {
   type SettlementSnapshot,
 } from "../settlement/settlement-ledger";
 import type { LotteryOperationsReportInput } from "./dto/reports.input";
+import type { LotteryOperationsShiftDeclaredModel } from "./models/operations-customer-cash.model";
 import type {
   LotteryOperationsBankAccountModel,
   LotteryOperationsCashModel,
@@ -67,6 +71,7 @@ import type {
   LotteryReportQtyModel,
 } from "./models/operations-report.model";
 import type { LotteryOperationsWholesaleDocumentsModel } from "./models/operations-wholesale.model";
+import { OperationsCustomerCash } from "./operations-customer-cash";
 import {
   INVENTORY_EVENT_TYPES,
   OperationsInventory,
@@ -115,6 +120,12 @@ const MOVEMENT_ROWS: readonly { type: string; sources: readonly string[] }[] = [
   // 批售收入 / 支出(現金;專案規格 21.7)
   { type: "wholesale_in", sources: [CASH_MOVEMENT_TYPE.wholesaleIn] },
   { type: "wholesale_out", sources: [CASH_MOVEMENT_TYPE.wholesaleOut] },
+  // 看板 [客戶代墊款 ▾](專案規格 10.5;代墊、應付客戶不是現金流水,在「交班申報」與「客戶代墊款」區塊,L-2)
+  {
+    type: "customer_advance_collect",
+    sources: [CASH_MOVEMENT_TYPE.customerAdvanceCollect],
+  },
+  { type: "customer_payout", sources: [CASH_MOVEMENT_TYPE.customerPayout] },
   {
     type: "correction",
     sources: [
@@ -212,6 +223,7 @@ export class OperationsReportService {
     private readonly books: LotteryBooksRepository,
     private readonly storeOpenings: LotteryStoreOpeningsRepository,
     private readonly wholesale: OperationsWholesale,
+    private readonly customerCash: OperationsCustomerCash,
   ) {}
 
   /** 條件畫面:各店實際期間(對齊日結)與已關帳到哪。 */
@@ -328,12 +340,16 @@ export class OperationsReportService {
       shared.manualReasons,
       soldByGame,
     );
+    // 期間內第一次送出的交班結帳(未逐張登記的兌獎、交班申報共用一次查詢)
+    const shiftCheckouts = this.shiftCheckoutsOf(reader, period);
     const [
       { wholesaleFlows, ...inventory },
       redemption,
       cashAndNotes,
       bankAccounts,
       openingEntry,
+      customerAdvances,
+      shiftDeclared,
     ] = await Promise.all([
       this.inventory.inventoryOf(
         reader,
@@ -342,10 +358,12 @@ export class OperationsReportService {
         { tickets: sales.net.count, cost: sales.cost ?? 0 },
         { adjust: matchCost.adjust, lost: matchCost.lost },
       ),
-      this.redemptionOf(reader, period),
+      this.redemptionOf(reader, period, shiftCheckouts),
       this.cashAndNotesOf(scope, period, own, shared.closedAt),
       this.bankOf(shared.operator, scope, period),
       this.openingEntryOf(reader, orgId, to),
+      this.customerCash.customerAdvancesOf(reader, period),
+      shiftDeclaredOf(shiftCheckouts, period.to),
     ]);
     return {
       orgId: String(orgId),
@@ -372,6 +390,8 @@ export class OperationsReportService {
       },
       cash: cashAndNotes.cash,
       bankAccounts,
+      customerAdvances,
+      shiftDeclared,
       outstanding: shared.outstanding,
       notes: {
         ...cashAndNotes.notes,
@@ -583,6 +603,7 @@ export class OperationsReportService {
   private async redemptionOf(
     reader: OperatorContext,
     period: StorePeriod,
+    shiftCheckouts: Promise<ShiftCheckoutRow[]>,
   ): Promise<LotteryOperationsRedemptionModel> {
     const rows = await this.redemptions.findMany(
       reader,
@@ -597,6 +618,11 @@ export class OperationsReportService {
       inStore: qty(),
       sent: qty(),
       revoked: qty(),
+      unregisteredAmount: await this.unregisteredRedemptionsOf(
+        reader,
+        period,
+        await shiftCheckouts,
+      ),
     };
     const before = (at: Date | null) => at !== null && at < period.to;
     for (const row of rows) {
@@ -611,6 +637,66 @@ export class OperationsReportService {
       );
     }
     return result;
+  }
+
+  /**
+   * 未逐張登記的兌獎(張數店;M-1):期間內第一次送出、期末那一刻有效的交班結帳單,兌獎合計 − 期末那一刻歸在
+   * 那一班的已登記(結帳時已登記 − 期末前交班後撤銷 + 期末前交班後補登;下限 0)。歸期間和區塊 5 交班差額相同。
+   */
+  private async unregisteredRedemptionsOf(
+    reader: OperatorContext,
+    period: StorePeriod,
+    rows: readonly ShiftCheckoutRow[],
+  ): Promise<number> {
+    const { to } = period;
+    const effective = rows.filter(
+      (row) =>
+        row.redemptionTotal !== null &&
+        row.shiftId !== null &&
+        attemptAt(row, to) !== null,
+    );
+    if (effective.length === 0) {
+      return 0;
+    }
+    const history = await this.postClose.redemptionHistoryOf(
+      reader,
+      effective.flatMap((row) => (row.shiftId === null ? [] : [row.shiftId])),
+    );
+    return effective.reduce((sum, row) => {
+      const changed = history
+        .filter(
+          (entry) =>
+            entry.shiftId === String(row.shiftId) && entry.recordedAt < to,
+        )
+        .reduce((net, entry) => net + entry.amount, 0);
+      return (
+        sum +
+        unregisteredRedemptionsOf(
+          row.redemptionTotal ?? 0,
+          registeredRedemptionsOf(row.expectedItems) - changed,
+        )
+      );
+    }, 0);
+  }
+
+  /** 期間內第一次送出的交班結帳(歸期間和區塊 5 交班差額相同;舊資料沒有第一次送出時間就用送出時間)。 */
+  private async shiftCheckoutsOf(
+    reader: OperatorContext,
+    period: StorePeriod,
+  ): Promise<ShiftCheckoutRow[]> {
+    const { orgId, from, to } = period;
+    return this.checkouts.findMany(
+      reader,
+      {
+        orgId,
+        type: CHECKOUT_TYPE.shift,
+        $or: [
+          { firstSubmittedAt: { $gte: from, $lt: to } },
+          { firstSubmittedAt: null, submittedAt: { $gte: from, $lt: to } },
+        ],
+      },
+      { select: `${CHECKOUT_SELECT} redemptionTotal expectedItems` },
+    );
   }
 
   // ---- 區塊 5、8:現金、註記 ----
@@ -1134,6 +1220,8 @@ interface CheckoutAttemptRow {
   stocktakeMode: string;
   skipReason: string | null;
   coveredShiftIds: Types.ObjectId[];
+  /** 這一次第 ③ 步申報的合計;日結、舊資料沒有 */
+  declared?: CheckoutDeclaredTotals | null;
 }
 
 interface CheckoutRow {
@@ -1178,6 +1266,47 @@ function attemptAt(row: CheckoutRow, at: Date): CheckoutAttemptRow | null {
     return null;
   }
   return last;
+}
+
+interface ShiftCheckoutRow extends CheckoutRow {
+  shiftId: Types.ObjectId | null;
+  redemptionTotal: number | null;
+  expectedItems: { kind: string; count: number; amount: number }[];
+}
+
+/**
+ * 交班申報區塊(X7):期間內第一次送出的交班結帳,期末那一刻有效的那一次送出的第 ③ 步申報合計(L-2:和 5a
+ * 交班差額同口徑;重跑不變)。沒有申報的(舊資料)不算。
+ */
+async function shiftDeclaredOf(
+  shiftCheckouts: Promise<ShiftCheckoutRow[]>,
+  to: Date,
+): Promise<LotteryOperationsShiftDeclaredModel> {
+  const result: LotteryOperationsShiftDeclaredModel = {
+    checkoutCount: 0,
+    computerSales: 0,
+    computerRedemptions: 0,
+    sportsBalance: 0,
+    advanceCount: 0,
+    advanceAmount: 0,
+    payableCount: 0,
+    payableAmount: 0,
+  };
+  for (const row of await shiftCheckouts) {
+    const declared = attemptAt(row, to)?.declared ?? null;
+    if (declared === null) {
+      continue;
+    }
+    result.checkoutCount += 1;
+    result.computerSales += declared.computerSales;
+    result.computerRedemptions += declared.computerRedemptions;
+    result.sportsBalance += declared.sportsBalance;
+    result.advanceCount += declared.advanceCount;
+    result.advanceAmount += declared.advanceAmount;
+    result.payableCount += declared.payableCount;
+    result.payableAmount += declared.payableAmount;
+  }
+  return result;
 }
 
 /**

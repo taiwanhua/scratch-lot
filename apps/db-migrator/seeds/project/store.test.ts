@@ -51,6 +51,7 @@ describe("店面管理的模組宣告(規格 3.1、3.2)", () => {
       "store.skip-stocktake",
       "store.confirm-lost",
       "store.recover",
+      "store.customer-cash",
     ]);
   });
 
@@ -87,6 +88,7 @@ describe("開通時建立的角色(規格 3.3)", () => {
         "store.stocktake",
         "store.checkout",
         "store.recover",
+        "store.customer-cash",
       ]),
     );
     for (const key of [

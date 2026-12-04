@@ -2,7 +2,10 @@ import { Injectable } from "@nestjs/common";
 import { Types } from "mongoose";
 
 import { compareDisplayName } from "@repo/domain/collation";
-import { CHECKOUT_TYPE } from "@repo/domain/project/lottery";
+import {
+  CHECKOUT_TYPE,
+  checkoutAdvancesCashOf,
+} from "@repo/domain/project/lottery";
 import { SCHEDULE_FIELD_CATEGORY_KEYS } from "@repo/domain/project/schedule-fields";
 
 import type { OperatorContext } from "../../../database/operator-context";
@@ -205,6 +208,17 @@ export class ShiftCheckoutsReportService {
               snapshot === null
                 ? null
                 : (labels.tasks.get(snapshot.taskKey) ?? snapshot.taskKey),
+            redemptions: redemptionsOf(record.expectedItems),
+            computerNet:
+              record.declared === null
+                ? null
+                : record.declared.computerSales -
+                  record.declared.computerRedemptions,
+            sportsBalance: record.declared?.sportsBalance ?? null,
+            advanceNet:
+              record.declared === null
+                ? null
+                : checkoutAdvancesCashOf(record.declared.customerAdvances),
             expected: record.expected,
             counted: record.counted,
             difference: record.difference,
@@ -254,6 +268,17 @@ export class ShiftCheckoutsReportService {
     return { positions, tasks };
   }
 }
+
+/** 結帳快照裡的兌獎(已刷條碼登記 + 未逐張登記;兩項都是負數,回正數)。 */
+const redemptionsOf = (
+  items: readonly { kind: string; amount: number }[],
+): number =>
+  items
+    .filter(
+      (item) =>
+        item.kind === "redemptions" || item.kind === "unregistered_redemptions",
+    )
+    .reduce((sum, item) => sum - item.amount, 0);
 
 const reasonText = (
   reason: string | null,

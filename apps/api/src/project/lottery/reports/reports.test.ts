@@ -58,9 +58,9 @@ jest.setTimeout(WORKFLOW_TEST_TIMEOUT_MS);
 
 /**
  * 一家店一份營運報表的資料庫指令數上限(防退化,TX-06 延伸到交易外 N+1):整個請求的總數(含登入檢查),
- * 與本數、張數無關(實測一家店一份約 53 次)。
+ * 與本數、張數無關(2026-12 實測一家店一份 81 次,含客戶代墊款區塊的 1 次;上限留一點餘裕)。
  */
-const OPERATIONS_REPORT_COMMANDS_LIMIT = 80;
+const OPERATIONS_REPORT_COMMANDS_LIMIT = 85;
 
 const OPERATIONS = /* GraphQL */ `
   query Operations($input: LotteryOperationsReportInput!) {
@@ -122,6 +122,7 @@ const OPERATIONS = /* GraphQL */ `
             count
             amount
           }
+          unregisteredAmount
         }
         inventory {
           openingTickets
@@ -191,6 +192,16 @@ const OPERATIONS = /* GraphQL */ `
           }
           endingBalance
         }
+        shiftDeclared {
+          checkoutCount
+          computerSales
+          computerRedemptions
+          sportsBalance
+          advanceCount
+          advanceAmount
+          payableCount
+          payableAmount
+        }
         outstanding {
           items {
             kind
@@ -240,6 +251,10 @@ const SHIFT_CHECKOUTS = /* GraphQL */ `
         leader
         helpers
         taskRole
+        redemptions
+        computerNet
+        sportsBalance
+        advanceNet
         expected
         counted
         difference
@@ -269,6 +284,17 @@ type Store = Record<string, unknown> & {
   outstanding: Record<string, unknown>;
   notes: Record<string, unknown>;
 };
+
+/** 交班申報合計(X7 測試用)。 */
+const declaredTotals = (sales: number, advance: number) => ({
+  computerSales: sales,
+  computerRedemptions: 1500,
+  sportsBalance: -2000,
+  advanceCount: 1,
+  advanceAmount: advance,
+  payableCount: 1,
+  payableAmount: 500,
+});
 
 const base = () => {
   const now = new Date();
@@ -1616,6 +1642,8 @@ describe("輸出報表:營運報表、班次結帳歷史報表(GraphQL 端點 + 
         inStore: { count: 1, amount: 500 },
         sent: { count: 1, amount: 300 },
         revoked: { count: 1, amount: 1000 },
+        // 編號店沒有未逐張登記的兌獎
+        unregisteredAmount: 0,
       });
     });
 
@@ -1704,6 +1732,8 @@ describe("輸出報表:營運報表、班次結帳歷史報表(GraphQL 端點 + 
           { type: "transfer_in", count: 1, drawer: 0, vault: 120 },
           { type: "wholesale_in", count: 0, drawer: 0, vault: 0 },
           { type: "wholesale_out", count: 0, drawer: 0, vault: 0 },
+          { type: "customer_advance_collect", count: 0, drawer: 0, vault: 0 },
+          { type: "customer_payout", count: 0, drawer: 0, vault: 0 },
           { type: "correction", count: 0, drawer: 0, vault: 0 },
         ],
       });
@@ -4429,5 +4459,190 @@ describe("輸出報表:營運報表、班次結帳歷史報表(GraphQL 端點 + 
         });
       });
     });
+  });
+
+  it("張數店的兌獎合計(客戶回饋 2026-12、M-1 驗算例):合計 12,000、已登記 1,200 → 未逐張 10,800;交班後撤銷 200 不記事後更正;補登到超過合計的 500 才記", async () => {
+    // 12/20晚班(張數店):已刷條碼登記 1,000 + 200,台彩投注機的兌獎合計 12,000
+    const { shiftId } = await shiftOf({
+      orgId: zhongshan,
+      openedAt: taipei("2026-12-20", "17:00"),
+      closedAt: taipei("2026-12-20", "22:00"),
+      openedBy: hq.userId,
+      checkout: {
+        redemptionTotal: 12_000,
+        expectedItems: [
+          { kind: "redemptions", count: 2, amount: -1200, entries: [] },
+          {
+            kind: "unregistered_redemptions",
+            count: 0,
+            amount: -10_800,
+            entries: [],
+          },
+        ],
+      },
+    });
+    await redemption({
+      orgId: zhongshan,
+      shiftId,
+      prizeAmount: 1000,
+      redeemedAt: taipei("2026-12-20", "18:00"),
+      ticketNo: "041",
+    });
+    // 12/21撤銷 200 那筆(交班後撤銷):目前歸在這班的已登記 1,000 ≤ 合計 → 不記事後更正
+    await redemption({
+      orgId: zhongshan,
+      shiftId,
+      prizeAmount: 200,
+      redeemedAt: taipei("2026-12-20", "19:00"),
+      status: "revoked",
+      ticketNo: "042",
+      extra: {
+        revokedAt: taipei("2026-12-21", "10:00"),
+        revokePostCloseOf: shiftId,
+      },
+    });
+    // 12/22補登 11,500(交班後新增):已登記 12,500 > 合計 12,000 → 超過的 500 是事後更正(抽屜多付出)
+    await redemption({
+      orgId: zhongshan,
+      shiftId,
+      prizeAmount: 11_500,
+      redeemedAt: taipei("2026-12-22", "10:00"),
+      ticketNo: "043",
+      extra: { postCloseOf: shiftId },
+    });
+
+    const history = await ok<{
+      lotteryShiftCheckoutsReport: { rows: Record<string, unknown>[] };
+    }>(hq, SHIFT_CHECKOUTS, {
+      input: { ...dayOf("2026-12-20"), orgIds: [String(zhongshan)] },
+    });
+    expect(history.lotteryShiftCheckoutsReport.rows).toEqual([
+      expect.objectContaining({
+        redemptions: 12_000,
+        postClose: -500,
+        postCloseEntries: [
+          {
+            category: "redemption",
+            amount: -500,
+            recordedAt: taipei("2026-12-22", "10:00").toISOString(),
+            priorPeriod: false,
+          },
+        ],
+      }),
+    ]);
+
+    // 12/20:兌獎 = 已登記 1,200 + 未逐張 10,800 = 合計 12,000(期末那一刻)
+    const monday = await operations(hq, {
+      ...dayOf("2026-12-20"),
+      orgIds: [String(zhongshan)],
+    });
+    expect(firstOf(monday.stores).redemption).toMatchObject({
+      valid: { count: 2, amount: 1200 },
+      unregisteredAmount: 10_800,
+    });
+    const tuesday = await operations(hq, {
+      ...dayOf("2026-12-21"),
+      orgIds: [String(zhongshan)],
+    });
+    expect(firstOf(tuesday.stores).cash).toMatchObject({ postClose: [] });
+    const wednesday = await operations(hq, {
+      ...dayOf("2026-12-22"),
+      orgIds: [String(zhongshan)],
+    });
+    expect(firstOf(wednesday.stores).cash).toMatchObject({
+      postClose: [{ category: "redemption", count: 1, amount: -500 }],
+    });
+    // 編號店的日報沒有未逐張登記的兌獎
+    expect(firstOf(wednesday.stores).redemption).toMatchObject({
+      unregisteredAmount: 0,
+    });
+  });
+
+  it("交班申報(客戶回饋 2026-12 X7):營運報表看期末那一刻有效的那一次送出的申報合計(退回前那次不算);歷史報表多電腦型淨額、運彩結餘、代墊淨額,舊資料 = null", async () => {
+    const attemptOf = (
+      submittedAt: Date,
+      returnedAt: Date | null,
+      declared: ReturnType<typeof declaredTotals>,
+    ) => ({
+      submittedAt,
+      returnedAt,
+      difference: 0,
+      stocktakeMode: "new",
+      skipReason: null,
+      coveredShiftIds: [],
+      declared,
+    });
+    const day = "2026-12-23";
+    // 沒有申報的舊交班結帳(同一天):不算進區塊、歷史報表 = null
+    await shiftOf({
+      orgId: zhongshan,
+      openedAt: taipei(day, "08:00"),
+      closedAt: taipei(day, "12:00"),
+      openedBy: hq.userId,
+      checkout: {},
+    });
+    await shiftOf({
+      orgId: zhongshan,
+      openedAt: taipei(day, "17:00"),
+      closedAt: taipei(day, "22:00"),
+      openedBy: hq.userId,
+      checkout: {
+        submittedAt: taipei(day, "22:20"),
+        firstSubmittedAt: taipei(day, "22:00"),
+        declared: {
+          computerSales: 8000,
+          computerRedemptions: 1500,
+          sportsBalance: -2000,
+          customerAdvances: [
+            {
+              accountId: new Types.ObjectId(),
+              accountName: "陳先生",
+              direction: "advance",
+              amount: 3000,
+              note: null,
+            },
+            {
+              accountId: new Types.ObjectId(),
+              accountName: "王小姐",
+              direction: "payable",
+              amount: 500,
+              note: null,
+            },
+          ],
+        },
+        attempts: [
+          attemptOf(
+            taipei(day, "22:00"),
+            taipei(day, "22:10"),
+            declaredTotals(9000, 1000),
+          ),
+          attemptOf(taipei(day, "22:20"), null, declaredTotals(8000, 3000)),
+        ],
+      },
+    });
+
+    const report = await operations(hq, {
+      ...dayOf(day),
+      orgIds: [String(zhongshan)],
+    });
+    expect(firstOf(report.stores).shiftDeclared).toEqual({
+      checkoutCount: 1,
+      ...declaredTotals(8000, 3000),
+    });
+    const history = await ok<{
+      lotteryShiftCheckoutsReport: { rows: Record<string, unknown>[] };
+    }>(hq, SHIFT_CHECKOUTS, {
+      input: { ...dayOf(day), orgIds: [String(zhongshan)] },
+    });
+    expect(
+      history.lotteryShiftCheckoutsReport.rows.map((row) => [
+        row.computerNet,
+        row.sportsBalance,
+        row.advanceNet,
+      ]),
+    ).toEqual([
+      [null, null, null],
+      [6500, -2000, -2500],
+    ]);
   });
 });
