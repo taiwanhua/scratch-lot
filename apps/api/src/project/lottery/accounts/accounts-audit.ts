@@ -17,4 +17,9 @@ export const ACCOUNTS_AUDIT = {
   customerAccountDelete: "lottery-customer-advance-account.delete",
   customerTransactionCreate: "lottery-customer-advance-transaction.create",
   customerTransactionReverse: "lottery-customer-advance-transaction.reverse",
+  unredeemedPrizeTarget: "lottery_unredeemed_prize",
+  unredeemedPrizeCreate: "lottery-unredeemed-prize.create",
+  unredeemedPrizeClaim: "lottery-unredeemed-prize.claim",
+  unredeemedPrizeUnclaim: "lottery-unredeemed-prize.unclaim",
+  unredeemedPrizeReverse: "lottery-unredeemed-prize.reverse",
 } as const;

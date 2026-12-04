@@ -45,6 +45,7 @@ import { LotteryRedemptionsRepository } from "../../database/lottery-redemptions
 import { LotteryStocktakesRepository } from "../../database/lottery-stocktakes/lottery-stocktakes.repository";
 import { LotteryShiftsRepository } from "../../database/lottery-store/lottery-shifts.repository";
 import { BankTransactionsService } from "../accounts/bank-transactions.service";
+import { UnredeemedPrizeBalances } from "../accounts/unredeemed-prize-balances";
 import { LOTTERY_FIELD_CATEGORIES } from "../field-options/lottery-field-options";
 import { StoreCountModeService } from "../settings/store-count-mode.service";
 import {
@@ -224,6 +225,7 @@ export class OperationsReportService {
     private readonly storeOpenings: LotteryStoreOpeningsRepository,
     private readonly wholesale: OperationsWholesale,
     private readonly customerCash: OperationsCustomerCash,
+    private readonly unredeemedPrizes: UnredeemedPrizeBalances,
   ) {}
 
   /** 條件畫面:各店實際期間(對齊日結)與已關帳到哪。 */
@@ -350,6 +352,7 @@ export class OperationsReportService {
       openingEntry,
       customerAdvances,
       shiftDeclared,
+      unredeemedPrizes,
     ] = await Promise.all([
       this.inventory.inventoryOf(
         reader,
@@ -364,6 +367,7 @@ export class OperationsReportService {
       this.openingEntryOf(reader, orgId, to),
       this.customerCash.customerAdvancesOf(reader, period),
       shiftDeclaredOf(shiftCheckouts, period.to),
+      this.unredeemedPrizes.periodOf(reader, orgId, period.from, period.to),
     ]);
     return {
       orgId: String(orgId),
@@ -392,6 +396,7 @@ export class OperationsReportService {
       bankAccounts,
       customerAdvances,
       shiftDeclared,
+      unredeemedPrizes,
       outstanding: shared.outstanding,
       notes: {
         ...cashAndNotes.notes,

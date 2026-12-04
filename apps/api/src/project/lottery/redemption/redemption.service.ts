@@ -29,6 +29,7 @@ import { LotteryCashPointsRepository } from "../../database/lottery-cash-points/
 import { LotteryGamesRepository } from "../../database/lottery-games/lottery-games.repository";
 import { LotteryTicketsRepository } from "../../database/lottery-inventory/lottery-inventory.repository";
 import { LotteryRedemptionsRepository } from "../../database/lottery-redemptions/lottery-redemptions.repository";
+import { TICKET_LOCK_SOURCE } from "../../database/lottery-redemptions/lottery-ticket-lock.schema";
 import { LotteryShiftsRepository } from "../../database/lottery-store/lottery-shifts.repository";
 import { isDuplicateKeyError } from "../accounts/accounts-error";
 import { LOTTERY_FIELD_CATEGORIES } from "../field-options/lottery-field-options";
@@ -53,6 +54,7 @@ import {
   validationError,
 } from "./redemption-error";
 import { type RedemptionRecord, RedemptionViews } from "./redemption-views";
+import { TicketLockedError, TicketLocks } from "./ticket-locks";
 
 /** 稽核的 targetType 與動作名(模組文件「稽核」節)。 */
 export const REDEMPTION_AUDIT = {
@@ -114,6 +116,7 @@ export class RedemptionService {
     private readonly access: StoreAccess,
     private readonly views: RedemptionViews,
     private readonly serials: SerialService,
+    private readonly locks: TicketLocks,
   ) {}
 
   /** 兌獎視窗的預覽(刷到編號後;`store.redeem`)。 */
@@ -127,6 +130,8 @@ export class RedemptionService {
     }
     const ticket = await this.resolveTicket(operator, orgId, input.code);
     const existing = await this.activeOf(operator, ticket);
+    const holder =
+      existing === null ? await this.locks.holderOf(operator, ticket) : null;
     return {
       gameCode: ticket.gameCode,
       gameName: ticket.gameName,
@@ -136,6 +141,7 @@ export class RedemptionService {
       ticketLabel: ticket.ticketLabel,
       isOwnStore: ticket.ticketId !== null,
       existing,
+      isUnredeemedPrize: holder?.source === TICKET_LOCK_SOURCE.unredeemedPrize,
     };
   }
 
@@ -166,6 +172,7 @@ export class RedemptionService {
           replacesId: null,
           postCloseOf: null,
         });
+        await this.lockTicket(operator, ticket, row);
         await publishStoreBoard(this.realtime, locked.tenantId, locked.orgId);
         return row;
       }),
@@ -266,6 +273,7 @@ export class RedemptionService {
           replacesId: row._id,
           postCloseOf: current.closedAt === null ? null : current._id,
         });
+        await this.lockTicket(operator, ticket, created);
         await publishStoreBoard(this.realtime, row.tenantId, row.orgId);
         return { revoked, created };
       }),
@@ -380,9 +388,30 @@ export class RedemptionService {
     if (existing !== null) {
       throw duplicateError(existing);
     }
+    // 票號鎖(B7):這張已登記銀未兌 → 不能再在店面兌
+    const holder = await this.locks.holderOf(operator, ticket);
+    if (holder?.source === TICKET_LOCK_SOURCE.unredeemedPrize) {
+      throw unredeemedPrizeError();
+    }
   }
 
-  /** 部分唯一索引擋下同時兌同一張的後到者:交易回復後查出那一筆,回同一個錯誤。 */
+  /** 交易內上票號鎖(兌獎與銀未兌共用,B7);撞到由 `withDuplicateGuard` 在交易外查是誰。 */
+  private async lockTicket(
+    operator: OperatorContext,
+    ticket: ResolvedTicket,
+    row: RedemptionRecord,
+  ): Promise<void> {
+    await this.locks.lock(operator, ticket, {
+      orgId: row.orgId,
+      source: TICKET_LOCK_SOURCE.redemption,
+      sourceId: row._id,
+    });
+  }
+
+  /**
+   * 部分唯一索引(兌獎紀錄或票號鎖)擋下同時兌同一張的後到者:交易回復後查出那一筆,回同一個錯誤;
+   * 鎖住的是銀未兌 → `REDEMPTION_UNREDEEMED_PRIZE`。
+   */
   private async withDuplicateGuard<T>(
     operator: OperatorContext,
     ticket: ResolvedTicket,
@@ -391,10 +420,16 @@ export class RedemptionService {
     try {
       return await run();
     } catch (error) {
-      if (!isDuplicateKeyError(error)) {
+      if (!isDuplicateKeyError(error) && !(error instanceof TicketLockedError)) {
         throw error;
       }
       const existing = await this.activeOf(operator, ticket);
+      if (existing === null) {
+        const holder = await this.locks.holderOf(operator, ticket);
+        if (holder?.source === TICKET_LOCK_SOURCE.unredeemedPrize) {
+          throw unredeemedPrizeError();
+        }
+      }
       throw duplicateError(
         existing ?? { redeemedAt: new Date(), cashPointName: "" },
       );
@@ -541,6 +576,8 @@ export class RedemptionService {
             REDEMPTION_REASONS.alreadyRevoked,
           );
     }
+    // 撤銷 = 這張可以重新登記:同一個交易釋放票號鎖(B7)
+    await this.locks.release(operator, row.tenantId, row._id);
     await this.audit.record(operator, {
       action: REDEMPTION_AUDIT.revoke,
       targetType: REDEMPTION_AUDIT.target,
@@ -673,5 +710,14 @@ function duplicateError(existing: { redeemedAt: Date; cashPointName: string }) {
       redeemedAt: existing.redeemedAt.toISOString(),
       cashPointName: existing.cashPointName,
     },
+  );
+}
+
+/** 這張已登記銀未兌(票號鎖,B7):同一張不能再在店面兌。 */
+function unredeemedPrizeError() {
+  return validationError(
+    "this ticket has been registered as an unredeemed prize",
+    ["code"],
+    REDEMPTION_REASONS.unredeemedPrize,
   );
 }

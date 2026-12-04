@@ -1,0 +1,92 @@
+# 銀未兌(客戶回饋 2026-12 B5–B9;正本 docs/modules/project/accounts.md「銀未兌」)
+
+fragment LotteryUnredeemedPrizeFields on LotteryUnredeemedPrize {
+  id
+  org {
+    id
+    name
+  }
+  occurredAt
+  prizeAmount
+  incomeTax
+  stampTax
+  payoutAmount
+  systemIncomeTax
+  systemStampTax
+  systemPayoutAmount
+  ticketLabel
+  debitAccount {
+    id
+    label
+  }
+  debitTransactionId
+  status
+  claimedAt
+  claimAmount
+  claimAccount {
+    id
+    label
+  }
+  claimTransactionId
+  reversedAt
+  reverseReason
+  note
+  createdBy {
+    id
+    name
+  }
+  createdAt
+  abilities {
+    canClaim
+    canReverse
+  }
+}
+
+query LotteryUnredeemedPrizes($input: LotteryUnredeemedPrizesInput!) {
+  lotteryUnredeemedPrizes(input: $input) {
+    items {
+      ...LotteryUnredeemedPrizeFields
+    }
+    totalCount
+    unclaimedCount
+    unclaimedPayout
+  }
+}
+
+query LotteryUnredeemedPrize($id: ID!) {
+  lotteryUnredeemedPrize(id: $id) {
+    item {
+      ...LotteryUnredeemedPrizeFields
+    }
+    photoUrl
+  }
+}
+
+query LotteryUnredeemedPrizeAccounts($orgId: ID!) {
+  lotteryUnredeemedPrizeAccounts(orgId: $orgId) {
+    id
+    label
+  }
+}
+
+mutation RecordLotteryUnredeemedPrize(
+  $input: RecordLotteryUnredeemedPrizeInput!
+) {
+  recordLotteryUnredeemedPrize(input: $input) {
+    ...LotteryUnredeemedPrizeFields
+  }
+}
+
+mutation ClaimLotteryUnredeemedPrize($input: ClaimLotteryUnredeemedPrizeInput!) {
+  claimLotteryUnredeemedPrize(input: $input) {
+    ...LotteryUnredeemedPrizeFields
+  }
+}
+
+mutation ReverseLotteryUnredeemedPrize(
+  $input: ReverseLotteryUnredeemedPrizeInput!
+) {
+  reverseLotteryUnredeemedPrize(input: $input) {
+    ...LotteryUnredeemedPrizeFields
+  }
+}

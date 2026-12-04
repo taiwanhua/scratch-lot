@@ -69,11 +69,19 @@ export interface PeriodCloseRenumberSnapshot {
   lastRenumberAt: Date | null;
 }
 
+/** 快照:月底還沒領獎的銀未兌(整個租戶;給客戶金額合計,客戶回饋 2026-12 B9)。 */
+export interface PeriodCloseUnredeemedPrizesSnapshot {
+  count: number;
+  amount: number;
+}
+
 export interface PeriodCloseSnapshot {
   bankAccounts: PeriodCloseBankAccountSnapshot[];
   stores: PeriodCloseStoreSnapshot[];
   /** 客戶代墊款月底餘額(2026-12 起;之前關帳的月沒有這個欄位 = 讀成空陣列)。 */
   customerAdvances?: PeriodCloseCustomerAdvanceSnapshot[];
+  /** 月底未領獎的銀未兌(2026-12 起;之前關帳的月沒有 = 讀成 0 筆、0 元)。 */
+  unredeemedPrizes?: PeriodCloseUnredeemedPrizesSnapshot | null;
 }
 
 const SNAPSHOT_TYPE = {
@@ -100,6 +108,14 @@ const SNAPSHOT_TYPE = {
       },
     ],
     default: [],
+  },
+  unredeemedPrizes: {
+    type: {
+      _id: false,
+      count: { type: Number, required: true },
+      amount: { type: Number, required: true },
+    },
+    default: null,
   },
   stores: {
     type: [

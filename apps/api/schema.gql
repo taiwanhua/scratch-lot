@@ -166,6 +166,13 @@ type ChangePasswordPayload {
   success: Boolean!
 }
 
+input ClaimLotteryUnredeemedPrizeInput {
+  accountId: ID!
+  amount: Int!
+  claimedAt: DateTime!
+  id: ID!
+}
+
 type ClearScheduleAutoAssignmentsPayload {
   deletedEntryIds: [ID!]!
   removedCount: Int!
@@ -2961,7 +2968,20 @@ type LotteryOperationsStore {
   redemption: LotteryOperationsRedemption!
   sales: LotteryOperationsSales!
   shiftDeclared: LotteryOperationsShiftDeclared!
+  unredeemedPrizes: LotteryOperationsUnredeemedPrizes!
   wholesale: LotteryOperationsWholesale!
+}
+
+type LotteryOperationsTally {
+  amount: Int!
+  count: Int!
+}
+
+type LotteryOperationsUnredeemedPrizes {
+  claimed: LotteryOperationsTally!
+  registered: LotteryOperationsTally!
+  reversed: LotteryOperationsTally!
+  unclaimedAtEnd: LotteryOperationsTally!
 }
 
 type LotteryOperationsWholesale {
@@ -3125,6 +3145,7 @@ type LotteryPeriodSnapshot {
   bankAccounts: [LotteryPeriodBankAccountSnapshot!]!
   customerAdvances: [LotteryPeriodCustomerAdvanceSnapshot!]!
   stores: [LotteryPeriodStoreSnapshot!]!
+  unredeemedPrizes: LotteryPeriodUnredeemedPrizesSnapshot!
 }
 
 type LotteryPeriodStoreSnapshot {
@@ -3135,6 +3156,11 @@ type LotteryPeriodStoreSnapshot {
   renumber: LotteryPeriodRenumberSnapshot
   uncoveredShifts: [LotteryPeriodShiftSnapshot!]!
   vault: Int!
+}
+
+type LotteryPeriodUnredeemedPrizesSnapshot {
+  amount: Int!
+  count: Int!
 }
 
 type LotteryPositionOption {
@@ -3352,6 +3378,7 @@ type LotteryRedemptionPreview {
   gameCode: String!
   gameName: String
   isOwnStore: Boolean!
+  isUnredeemedPrize: Boolean!
   ticketLabel: String!
   ticketNo: String!
   unitPrice: Int
@@ -4624,6 +4651,62 @@ type LotteryTransferTicketCell {
   unmatched: Boolean!
 }
 
+type LotteryUnredeemedPrize {
+  abilities: LotteryUnredeemedPrizeAbilities!
+  claimAccount: LotteryUnredeemedPrizeAccount
+  claimAmount: Int
+  claimTransactionId: ID
+  claimedAt: DateTime
+  createdAt: DateTime!
+  createdBy: LotteryAccountsRef
+  debitAccount: LotteryUnredeemedPrizeAccount
+  debitTransactionId: ID
+  id: ID!
+  incomeTax: Int!
+  note: String
+  occurredAt: DateTime!
+  org: LotteryAccountsRef!
+  payoutAmount: Int!
+  prizeAmount: Int!
+  reverseReason: String
+  reversedAt: DateTime
+  stampTax: Int!
+  status: String!
+  systemIncomeTax: Int!
+  systemPayoutAmount: Int!
+  systemStampTax: Int!
+  ticketLabel: String
+}
+
+type LotteryUnredeemedPrizeAbilities {
+  canClaim: Boolean!
+  canReverse: Boolean!
+}
+
+type LotteryUnredeemedPrizeAccount {
+  id: ID!
+  label: String!
+}
+
+type LotteryUnredeemedPrizePayload {
+  item: LotteryUnredeemedPrize!
+  photoUrl: String
+}
+
+input LotteryUnredeemedPrizesInput {
+  from: DateTime
+  orgId: ID
+  status: String
+  to: DateTime
+}
+
+type LotteryUnredeemedPrizesPayload {
+  items: [LotteryUnredeemedPrize!]!
+  totalCount: Int!
+  unclaimedCount: Int!
+  unclaimedPayout: Int!
+}
+
 type LotteryVaultExpected {
   amount: Int!
   baselineAmount: Int!
@@ -4975,6 +5058,7 @@ type Mutation {
   cancelLotteryCountModeConversion(input: CancelLotteryCountModeConversionInput!): LotterySettingMutationPayload!
   cancelLotteryRescan(input: LotteryRescanInput!): LotteryRescan!
   changePassword(input: ChangePasswordInput!): ChangePasswordPayload!
+  claimLotteryUnredeemedPrize(input: ClaimLotteryUnredeemedPrizeInput!): LotteryUnredeemedPrize!
   clearScheduleAutoAssignments(input: ScheduleAutoRunRangeInput!): ClearScheduleAutoAssignmentsPayload!
   closeLotteryPeriod(input: CloseLotteryPeriodInput!): LotteryPeriodClose!
   closeLotteryStoreOpening(orgId: ID!): LotteryStoreOpeningPayload!
@@ -5074,6 +5158,7 @@ type Mutation {
   receiveLotteryTransferTickets(input: ReceiveLotteryTransferTicketsInput!): ReceiveLotteryTransferBookPayload!
   recordLotteryBankTransaction(input: RecordLotteryBankTransactionInput!): LotteryBankTransactionPayload!
   recordLotterySettlement(input: RecordLotterySettlementInput!): RecordLotterySettlementPayload!
+  recordLotteryUnredeemedPrize(input: RecordLotteryUnredeemedPrizeInput!): LotteryUnredeemedPrize!
   recoverLotteryTickets(input: RecoverLotteryTicketsInput!): LotteryInventoryActionPayload!
   redeemLotteryTicket(input: RedeemLotteryTicketInput!): LotteryRedemptionPayload!
   refresh: RefreshPayload!
@@ -5093,6 +5178,7 @@ type Mutation {
   reverseLotteryBankTransaction(input: ReverseLotteryBankTransactionInput!): LotteryBankTransactionPayload!
   reverseLotteryCustomerAdvance(input: ReverseLotteryCustomerAdvanceInput!): LotteryCustomerAdvanceTransactionPayload!
   reverseLotterySettlement(input: ReverseLotterySettlementInput!): RecordLotterySettlementPayload!
+  reverseLotteryUnredeemedPrize(input: ReverseLotteryUnredeemedPrizeInput!): LotteryUnredeemedPrize!
   revokeFormFromTenant(input: RevokeFormFromTenantInput!): FormPayload!
   revokeLotteryRedemption(input: RevokeLotteryRedemptionInput!): LotteryRedemptionPayload!
   revokeRoleUsers(input: RevokeRoleUsersInput!): RoleUsersPayload!
@@ -5951,6 +6037,9 @@ type Query {
   lotteryTransferOptions(fromOrgId: ID!, submissionId: ID, toOrgId: ID): LotteryTransferOptions!
   lotteryTransferProgress(transferIds: [ID!]!): [LotteryTransferProgress!]!
   lotteryTransferReceiving(submissionId: ID!): LotteryTransferReceiving!
+  lotteryUnredeemedPrize(id: ID!): LotteryUnredeemedPrizePayload!
+  lotteryUnredeemedPrizeAccounts(orgId: ID!): [LotteryUnredeemedPrizeAccount!]!
+  lotteryUnredeemedPrizes(input: LotteryUnredeemedPrizesInput!): LotteryUnredeemedPrizesPayload!
   lotteryWholesaleCustomer(id: ID!): LotteryWholesaleCustomerPayload!
   lotteryWholesaleCustomerSameNames(input: LotteryWholesaleCustomerSameNamesInput!): LotteryWholesaleCustomerSameNamesPayload!
   lotteryWholesaleCustomers(input: LotteryWholesaleCustomersInput!): LotteryWholesaleCustomersPayload!
@@ -6144,6 +6233,19 @@ type RecordLotterySettlementPayload {
   recordId: ID!
 }
 
+input RecordLotteryUnredeemedPrizeInput {
+  debitAccountId: ID
+  incomeTax: Int
+  note: String
+  occurredAt: DateTime!
+  orgId: ID!
+  payoutAmount: Int
+  photoPath: String!
+  prizeAmount: Int!
+  stampTax: Int
+  ticketCode: String
+}
+
 input RecoverLotteryTicketsInput {
   orgId: ID
   reasonKey: String!
@@ -6277,6 +6379,11 @@ input ReverseLotteryCustomerAdvanceInput {
 input ReverseLotterySettlementInput {
   id: ID!
   method: String!
+  reason: String!
+}
+
+input ReverseLotteryUnredeemedPrizeInput {
+  id: ID!
   reason: String!
 }
 

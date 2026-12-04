@@ -15,8 +15,8 @@ import {
 } from "./lottery-ticket-lock.schema";
 
 /**
- * 兌獎紀錄的資料登記:兌獎紀錄與票號鎖(兌獎與銀未兌共用,B7)兩張模組資料表、各一個 BaseRepository;
- * 組織歸屬檢查只看兌獎紀錄(鎖跟著紀錄,不另算組織有沒有資料)。
+ * 兌獎紀錄的資料登記:兌獎紀錄與票號鎖(兌獎與銀未兌共用,B7)兩張模組資料表、各一個 BaseRepository、
+ * 各一項組織歸屬檢查。
  */
 export const LOTTERY_REDEMPTIONS_REGISTRATION: DatabaseRegistration = {
   key: "lottery-redemptions",
@@ -47,6 +47,12 @@ export const LOTTERY_REDEMPTIONS_REGISTRATION: DatabaseRegistration = {
       key: "lottery-redemptions",
       modelName: LotteryRedemption.name,
       repository: LotteryRedemptionsRepository,
+      ownerField: "orgId",
+    },
+    {
+      key: "lottery-ticket-locks",
+      modelName: LotteryTicketLock.name,
+      repository: LotteryTicketLocksRepository,
       ownerField: "orgId",
     },
   ],

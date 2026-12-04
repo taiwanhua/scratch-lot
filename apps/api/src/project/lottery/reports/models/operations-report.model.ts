@@ -11,6 +11,7 @@ import {
   LotteryOperationsCustomerAdvancesModel,
   LotteryOperationsShiftDeclaredModel,
 } from "./operations-customer-cash.model";
+import { LotteryOperationsUnredeemedPrizesModel } from "./operations-unredeemed-prizes.model";
 import { LotteryOperationsWholesaleModel } from "./operations-wholesale.model";
 
 /** 張數 + 金額。 */
@@ -618,6 +619,10 @@ export class LotteryOperationsStoreModel {
   /** 客戶代墊款(專案規格 10.5、11.2;客戶回饋 2026-12) */
   @Field(() => LotteryOperationsCustomerAdvancesModel)
   customerAdvances!: LotteryOperationsCustomerAdvancesModel;
+
+  /** 銀未兌(客戶回饋 2026-12 B9) */
+  @Field(() => LotteryOperationsUnredeemedPrizesModel)
+  unredeemedPrizes!: LotteryOperationsUnredeemedPrizesModel;
 
   /** 交班申報(電腦型、運彩、客戶代墊款;客戶回饋 2026-12 X7) */
   @Field(() => LotteryOperationsShiftDeclaredModel)

@@ -170,6 +170,24 @@ query LotteryOperationsReport($input: LotteryOperationsReportInput!) {
         customerOwes
         storeOwes
       }
+      unredeemedPrizes {
+        registered {
+          count
+          amount
+        }
+        reversed {
+          count
+          amount
+        }
+        claimed {
+          count
+          amount
+        }
+        unclaimedAtEnd {
+          count
+          amount
+        }
+      }
       shiftDeclared {
         checkoutCount
         computerSales

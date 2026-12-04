@@ -63,6 +63,7 @@ import {
 } from "../accounts/accounts-error";
 import { BankTransactionsService } from "../accounts/bank-transactions.service";
 import { CustomerAdvanceLedger } from "../accounts/customer-advance-ledger";
+import { UnredeemedPrizeBalances } from "../accounts/unredeemed-prize-balances";
 import { CashLedgerService } from "../cash/cash-ledger.service";
 import { DailyCloseLedger } from "../daily-close/daily-close-ledger";
 import { StoreCountModeService } from "../settings/store-count-mode.service";
@@ -186,6 +187,7 @@ export class PeriodCloseService {
     private readonly countModes: StoreCountModeService,
     private readonly customerAccounts: LotteryCustomerAdvanceAccountsRepository,
     private readonly customerAdvances: CustomerAdvanceLedger,
+    private readonly unredeemedPrizes: UnredeemedPrizeBalances,
   ) {}
 
   /** 月份列表(AC-06):起始月份(租戶開始使用的月份)到本月,新的在前。 */
@@ -585,12 +587,31 @@ export class PeriodCloseService {
    * 快照:每個帳戶月底餘額;每家分店(有收銀點的組織)月底小金庫、各收銀點抽屜、那個月沒被日結涵蓋計算的班。
    */
   private async snapshotOf(period: Period): Promise<PeriodCloseSnapshot> {
-    const [bankAccounts, stores, customerAdvances] = await Promise.all([
-      this.bankBalancesOf(period),
-      this.storesOf(period),
-      this.customerAdvanceBalancesOf(period),
-    ]);
-    return { bankAccounts, stores, customerAdvances };
+    const [bankAccounts, stores, customerAdvances, unredeemedPrizes] =
+      await Promise.all([
+        this.bankBalancesOf(period),
+        this.storesOf(period),
+        this.customerAdvanceBalancesOf(period),
+        this.unredeemedPrizesOf(period),
+      ]);
+    return { bankAccounts, stores, customerAdvances, unredeemedPrizes };
+  }
+
+  /** 月底還沒領獎的銀未兌(B9):整個租戶的筆數與給客戶金額合計(由時間重算,不看目前狀態)。 */
+  private async unredeemedPrizesOf(
+    period: Period,
+  ): Promise<NonNullable<PeriodCloseSnapshot["unredeemedPrizes"]>> {
+    const byOrg = await this.unredeemedPrizes.unclaimedAt(
+      period.reader,
+      period.end,
+    );
+    let count = 0;
+    let amount = 0;
+    for (const tally of byOrg.values()) {
+      count += tally.count;
+      amount += tally.amount;
+    }
+    return { count, amount };
   }
 
   /**
@@ -986,6 +1007,11 @@ function snapshotModelOf(
       name: account.name,
       balance: account.balance,
     })),
+    // 2026-12 以前關帳的月沒有這個欄位 → 0 筆、0 元
+    unredeemedPrizes: {
+      count: snapshot.unredeemedPrizes?.count ?? 0,
+      amount: snapshot.unredeemedPrizes?.amount ?? 0,
+    },
     stores: snapshot.stores.map((store) => ({
       orgId: String(store.orgId),
       name: store.name,
