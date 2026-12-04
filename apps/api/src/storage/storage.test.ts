@@ -663,6 +663,17 @@ describe("商標上傳線(GraphQL 端點,對真 Nest app + 真 MongoDB;未設 GC
     expect(result.errors?.[0]?.extensions?.code).toBe("UPLOAD_REJECTED");
   });
 
+  it("沒登記的用途(purpose 是字串,不再是列舉)→ UPLOAD_REJECTED", async () => {
+    const result = await api.graphql(
+      CREATE_UPLOAD_URL,
+      {
+        input: { purpose: "NOT_REGISTERED", contentType: "image/png", size: 1 },
+      },
+      { accessToken: rootToken },
+    );
+    expect(result.errors?.[0]?.extensions?.code).toBe("UPLOAD_REJECTED");
+  });
+
   it("DEMO_ATTACHMENT:pdf 與 20MB 內的檔要得到票(附件放寬)", async () => {
     const result = await api.graphql<CreateUploadUrlData>(
       CREATE_UPLOAD_URL,

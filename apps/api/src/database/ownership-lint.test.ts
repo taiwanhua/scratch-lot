@@ -38,6 +38,7 @@ const BUSINESS_FILE = "src/orgs/orgs.service.ts";
 const BASE_DATA_FILE = "src/database/base/registrations.ts";
 const APP_ENTRY = "src/app.module.ts";
 const DATABASE_ENTRY = "src/database/database.module.ts";
+const UPLOAD_ENTRY = "src/storage/upload-rules.ts";
 /** 專案的非資料層檔:借用空業務專案也會留著的組裝來源,不綁任何一個專案功能。 */
 const PROJECT_FEATURE_FILE = "src/project/project.module.ts";
 const PROJECT_DATA_FILE = "src/project/database/registrations.ts";
@@ -109,6 +110,7 @@ const CASES = {
   baseDataImportsProject: [BASE_DATA_FILE, importsProject(BASE_DATA_FILE)],
   appEntryImportsProject: [APP_ENTRY, importsProject(APP_ENTRY)],
   databaseEntryImportsProject: [DATABASE_ENTRY, importsProject(DATABASE_ENTRY)],
+  uploadEntryImportsProject: [UPLOAD_ENTRY, importsProject(UPLOAD_ENTRY)],
   projectUsesBase: [PROJECT_FEATURE_FILE, USES_BASE_FROM_PROJECT],
   fixtureImportsProject: [
     FIXTURE_FEATURE_FILE,
@@ -173,9 +175,10 @@ describe("ESLint:所有權方向與 Mongoose 注入來源(api 正式程式碼)",
       expect(reported.baseDataImportsProject).toEqual([OWNERSHIP_RULE]);
     });
 
-    it("兩個固定組裝入口可以 import 專案來源", () => {
+    it("三個固定組裝入口可以 import 專案來源", () => {
       expect(reported.appEntryImportsProject).toEqual([]);
       expect(reported.databaseEntryImportsProject).toEqual([]);
+      expect(reported.uploadEntryImportsProject).toEqual([]);
     });
 
     it("專案 import 共用的底座出口、專案內部互相 import:允許", () => {

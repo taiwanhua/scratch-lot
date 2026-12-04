@@ -21,6 +21,10 @@ export interface AccountsAccess {
   canViewCustomerAdvances: boolean;
   /** [+ 新增客戶帳戶](`edit-customer-advance-account`) */
   canEditCustomerAdvance: boolean;
+  /** 銀未兌分頁與詳情(`view-unredeemed-prizes`) */
+  canViewUnredeemedPrizes: boolean;
+  /** [+ 登記銀未兌](`record-unredeemed-prize`;[已領獎]、[沖正] 讀 api 的 `abilities`) */
+  canRecordUnredeemedPrize: boolean;
   /** 客戶代墊款帳戶詳情頁的路由;沒綁 = null */
   customerAdvanceRoute: string | null;
   /** 帳戶詳情頁的路由;沒綁詳情頁 = null(列上點不進去) */
@@ -30,7 +34,7 @@ export interface AccountsAccess {
 }
 
 /**
- * 帳戶管理各頁共用的「進得去哪、做得了什麼」(ADR-0011):本模組沒有 `view`,四個分頁各看一條權限;
+ * 帳戶管理各頁共用的「進得去哪、做得了什麼」(ADR-0011):本模組沒有 `view`,五個分頁各看一條權限;
  * 新增鈕看權限集;帳戶的編輯 / 刪除 / 登記交易 / 沖正讀 api 的 `abilities`,不在這裡。
  */
 export const useAccountsAccess = (): AccountsAccess => {
@@ -50,6 +54,8 @@ export const useAccountsAccess = (): AccountsAccess => {
     canEditCustomerAdvance: hasPermission(
       PERMISSIONS.editCustomerAdvanceAccount,
     ),
+    canViewUnredeemedPrizes: hasPermission(PERMISSIONS.viewUnredeemedPrizes),
+    canRecordUnredeemedPrize: hasPermission(PERMISSIONS.recordUnredeemedPrize),
     customerAdvanceRoute: routeOf(KEYS.customerAdvanceViewPage),
     viewRoute,
     listRoute: routeOf(KEYS.list),

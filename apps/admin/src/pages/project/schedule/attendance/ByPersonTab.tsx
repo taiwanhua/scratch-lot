@@ -35,6 +35,7 @@ import { shiftMonthOf } from "@/lib/project/schedule-roster";
 
 import { scheduleErrorOf } from "../schedule-error";
 import { AttendanceActions } from "./AttendanceActions";
+import { PunchPhotosButton } from "./PunchPhotoButton";
 import { ReassignPunchDialog } from "./ReassignPunchDialog";
 import { ATTENDANCE_URL_KEYS } from "./attendance-keys";
 import { useAttendanceText } from "./useAttendanceText";
@@ -103,6 +104,7 @@ export const ByPersonTab = () => {
 
   const actions = (row: Row) => (
     <Stack direction="row" spacing={0.5}>
+      <PunchPhotosButton row={row} />
       {makeupButton(row)}
       {canReassign && row.punches.length > 0 && (
         <Button
@@ -122,15 +124,18 @@ export const ByPersonTab = () => {
     row: Row,
     value: string | null | undefined,
     type: "in" | "out",
-  ) =>
-    text.time(value) ??
-    (row.missing.includes(type) ? (
-      <Typography component="span" variant="body2" color="error">
-        {t("missing")}
-      </Typography>
-    ) : (
-      t("none")
-    ));
+  ) => (
+    <>
+      {text.time(value) ??
+        (row.missing.includes(type) ? (
+          <Typography component="span" variant="body2" color="error">
+            {t("missing")}
+          </Typography>
+        ) : (
+          t("none")
+        ))}
+    </>
+  );
 
   const columns: TableColumn<Row>[] = [
     {

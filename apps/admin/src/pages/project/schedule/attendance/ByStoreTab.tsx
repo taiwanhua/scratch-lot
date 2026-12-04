@@ -32,6 +32,7 @@ import { dayInstantOf, shiftDay } from "@/lib/project/schedule-roster";
 import { scheduleErrorOf } from "../schedule-error";
 import { AttendanceActions } from "./AttendanceActions";
 import { AttendanceStatusTags } from "./AttendanceStatusTags";
+import { PunchPhotosButton } from "./PunchPhotoButton";
 import { ReassignPunchDialog } from "./ReassignPunchDialog";
 import { ATTENDANCE_URL_KEYS } from "./attendance-keys";
 import { useAttendanceText } from "./useAttendanceText";
@@ -144,8 +145,13 @@ export const ByStoreTab = () => {
     {
       key: "actions",
       header: t("columns.actions"),
-      width: 130,
-      render: (row) => reassignButton(row.punches),
+      width: 180,
+      render: (row) => (
+        <Stack direction="row" spacing={0.5}>
+          <PunchPhotosButton row={row} />
+          {reassignButton(row.punches)}
+        </Stack>
+      ),
     },
   ];
 
@@ -313,7 +319,10 @@ export const ByStoreTab = () => {
                           clockOut: text.time(row.clockOut) ?? t("none"),
                         })}
                       </Typography>
-                      <Box>{reassignButton(row.punches)}</Box>
+                      <Stack direction="row" spacing={0.5}>
+                        <PunchPhotosButton row={row} />
+                        {reassignButton(row.punches)}
+                      </Stack>
                     </Stack>
                   </Card>
                 ))}

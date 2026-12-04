@@ -59,6 +59,10 @@ export const SCHEDULE_REASONS = {
   ruleNotToggleable: "RULE_NOT_TOGGLEABLE",
   /** 這筆排班現在不能打這種卡 */
   punchNotAllowed: "PUNCH_NOT_ALLOWED",
+  /** 這家店規則「打卡需上傳照片」開著,打卡沒附照片 */
+  punchPhotoRequired: "PUNCH_PHOTO_REQUIRED",
+  /** 打卡照片不是打卡照片的上傳路徑(要先上傳再打卡) */
+  punchPhotoInvalid: "PUNCH_PHOTO_INVALID",
   /** 選的資料(排班、範本、週範本)不存在或看不到(已被刪除、不在可見範圍) */
   referenceNotFound: "REFERENCE_NOT_FOUND",
   /** 別人同時改了同一筆(重新整理後再試) */

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { useTranslations } from "use-intl";
 
 import { DEFAULT_TENANT_TIMEZONE, formatTemporal } from "@repo/domain/form";
+import { UNREDEEMED_PRIZE_REF_TYPE } from "@repo/domain/project/lottery-accounts";
 import {
   type LotteryBankTransactionFieldsFragment,
   useLotteryBankAccountQuery,
@@ -13,6 +14,7 @@ import { Box } from "@repo/ui/box";
 import { Button } from "@repo/ui/button";
 import { Card } from "@repo/ui/card";
 import { CircularProgress } from "@repo/ui/circular-progress";
+import { Link } from "@repo/ui/link";
 import { Stack } from "@repo/ui/stack";
 import type { TableColumn } from "@repo/ui/table";
 import { Tag } from "@repo/ui/tag";
@@ -33,6 +35,7 @@ import { accountsErrorOf } from "@/lib/project/lottery/accounts-error";
 import { AccountsList } from "../AccountsList/AccountsList";
 import { usageText } from "../BankAccountsTab/usage-text";
 import { nextDayText } from "../CashLedgerTab/next-day";
+import { prizeUrlOf } from "../UnredeemedPrizesTab/unredeemed-prize-url";
 import { TRANSACTIONS_TABLE_MIN_WIDTH, moneyText } from "../accounts-config";
 import { useAccountsAccess } from "../useAccountsAccess";
 import { AccountSettingsCard } from "./AccountSettingsCard";
@@ -133,6 +136,32 @@ export const BankAccountViewPage = ({ routeParam }: ModulePageProps) => {
     t("accountView.reversalOf", {
       date: formatTemporal(at, { type: "monthDay", timezone }),
     });
+  /** 摘要;來源是銀未兌(登記的扣款、[已領獎] 的入帳)時連到銀未兌分頁並打開那一筆。 */
+  const summaryOf = (row: Transaction) => {
+    const text = row.summary ?? row.note ?? "—";
+    const listRoute = access.listRoute;
+    if (
+      row.refType !== UNREDEEMED_PRIZE_REF_TYPE ||
+      row.refId == null ||
+      listRoute === null ||
+      !access.canViewUnredeemedPrizes
+    ) {
+      return <>{text}</>;
+    }
+    const href = prizeUrlOf(listRoute, row.refId);
+    return (
+      <Link
+        href={href}
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          void navigate(href);
+        }}
+      >
+        {text}
+      </Link>
+    );
+  };
   const columns: TableColumn<Transaction>[] = [
     {
       key: "occurredAt",
@@ -156,7 +185,7 @@ export const BankAccountViewPage = ({ routeParam }: ModulePageProps) => {
     {
       key: "summary",
       header: t("accountView.columns.summary"),
-      render: (row) => row.summary ?? row.note ?? "—",
+      render: (row) => summaryOf(row),
     },
     {
       key: "branch",

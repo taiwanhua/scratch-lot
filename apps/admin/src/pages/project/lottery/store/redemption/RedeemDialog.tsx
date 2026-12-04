@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import { useTranslations } from "use-intl";
 
 import {
@@ -30,6 +31,11 @@ import { useScanner } from "@/hooks/base/useScanner/useScanner";
 import { useSession } from "@/hooks/base/useSession";
 import { useTemporalText } from "@/hooks/base/useTemporalText";
 
+import {
+  type RegisterPrefill,
+  registerUrlOf,
+} from "../../accounts/UnredeemedPrizesTab/unredeemed-prize-url";
+import { useAccountsAccess } from "../../accounts/useAccountsAccess";
 import { moneyText } from "../store-text";
 import {
   REDEMPTION_SCAN_PURPOSE,
@@ -74,6 +80,23 @@ const PreviewCard = ({ item }: { item: PreviewItem }) => {
   );
 };
 
+/**
+ * 超過 5,000:店面不能兌,有登記權限(而且帳戶管理有列表頁)時給 [登記銀未兌](B6)的連結,帶入分店、編號、金額;
+ * 其他情況 = null。
+ */
+const useRegisterUnredeemedHref = (
+  isOverLimit: boolean,
+  prefill: RegisterPrefill,
+): string | null => {
+  const access = useAccountsAccess();
+  if (!isOverLimit || !access.canRecordUnredeemedPrize) {
+    return null;
+  }
+  return access.listRoute === null
+    ? null
+    : registerUrlOf(access.listRoute, prefill);
+};
+
 export interface RedeemDialogProps {
   /** 看的那家店(預覽「是不是本店的刮刮樂」) */
   orgId: string;
@@ -92,6 +115,8 @@ export interface RedeemDialogProps {
 /**
  * 兌獎視窗(專案規格 6.5;Figma ST-11a / ST-11b):刷背面編號 → 顯示遊戲、本號、張號、是不是本店的刮刮樂、
  * 已兌過的提示;常見金額 + 自由輸入。單張超過 5,000、超過抽屜應有在畫面先擋(api 再擋一次)。
+ * 超過 5,000 時有登記權限給 [登記銀未兌](客戶回饋 2026-12 B6:帶到帳戶管理的銀未兌分頁並帶入);
+ * 已登記成銀未兌的那一張提示且不能兌(B7)。
  * [撤銷並重新登記] 也用這個視窗(標題「重新登記」,送出時一起撤銷原紀錄)。
  */
 export const RedeemDialog = ({
@@ -108,6 +133,7 @@ export const RedeemDialog = ({
   const queryClient = useQueryClient();
   const isMobile = useBreakpointDown("sm");
   const temporal = useTemporalText();
+  const navigate = useNavigate();
   const [code, setCode] = useState("");
   const [lookedUp, setLookedUp] = useState("");
   const [amount, setAmount] = useState("");
@@ -160,7 +186,14 @@ export const RedeemDialog = ({
     replace !== null &&
     item !== null &&
     item.ticketLabel === replace.original.ticketLabel;
-  const isBlocked = existing !== null && !replacingSame;
+  // 已登記成銀未兌的那一張不能在店面兌(B7;票號鎖)
+  const isUnredeemedPrize = item?.isUnredeemedPrize === true;
+  const isBlocked = (existing !== null && !replacingSame) || isUnredeemedPrize;
+  const registerHref = useRegisterUnredeemedHref(problem === "overLimit", {
+    org: orgId,
+    code: code.trim(),
+    prize: String(amountValue),
+  });
 
   const errorSource = error ?? (preview.isError ? preview.error : null);
   const { codeError, prizeError, errorText } = redemptionFieldErrorsOf(
@@ -245,13 +278,16 @@ export const RedeemDialog = ({
           }}
         />
         {item === null ? null : <PreviewCard item={item} />}
-        {isBlocked ? (
+        {existing !== null && !replacingSame ? (
           <Alert severity="error">
             {t("existing", {
               time: temporal(existing.redeemedAt, "monthDayTime"),
               cashPoint: existing.cashPointName,
             })}
           </Alert>
+        ) : null}
+        {isUnredeemedPrize ? (
+          <Alert severity="error">{t("unredeemedPrize")}</Alert>
         ) : null}
         <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
           {REDEMPTION_PRIZE_PRESETS.map((preset) => (
@@ -278,6 +314,24 @@ export const RedeemDialog = ({
             setAmount(event.target.value);
           }}
         />
+        {registerHref === null ? null : (
+          <Alert
+            severity="warning"
+            action={
+              <Button
+                size="small"
+                onClick={() => {
+                  onClose();
+                  void navigate(registerHref);
+                }}
+              >
+                {t("registerUnredeemed")}
+              </Button>
+            }
+          >
+            {t("registerUnredeemedHint")}
+          </Alert>
+        )}
         {errorText === null ? null : (
           <Alert severity="error">{errorText}</Alert>
         )}

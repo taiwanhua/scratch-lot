@@ -508,7 +508,9 @@
 | `postCloseOf`、`revokePostCloseOf`                                        | **事後更正**:新增時 / 撤銷時那一班已結帳 → 指向那一班(見下方)                                                                                                                                                                                                                                                                                   |
 | `version`                                                                 | 狀態改變的條件更新(撤銷、送兌、回到店內持有各 +1)                                                                                                                                                                                                                                                                                               |
 
-- **同一張不能兌兩次**:部分唯一索引 `(tenantId, gameCode, bookNo, ticketNo)`(`revokedAt`、`deletedAt` 為 null);撤銷後可以重新登記同一張。別家店兌過也算(整個租戶)。同時兩個請求兌同一張 → 索引擋下後到的,回 `REDEMPTION_DUPLICATE`(`extensions` 帶第一筆的 `redeemedAt`、`cashPointName`)。
+- **同一張不能兌兩次**:部分唯一索引 `(tenantId, gameCode, bookNo, ticketNo)`(`revokedAt`、`deletedAt` 為 null);撤銷後可以重新登記同一張。別家店兌過也算(整個租戶)。
+- **票號鎖 `lottery_ticket_locks`**(客戶回饋 2026-12 B7 / M-3;店面兌獎與帳戶管理的銀未兌共用):`{ orgId, gameCode, bookNo, ticketNo, source(redemption / unredeemed_prize), sourceId, releasedAt }`,部分唯一 `(tenantId, gameCode, bookNo, ticketNo)`(`releasedAt`、`deletedAt` 為 null)。兌獎與 [撤銷並重新登記] 在同一個交易寫鎖、撤銷放開(`TicketLocks`,`redemption/ticket-locks.ts`;租戶邊界,用途「反查」「例外寫入」)。鎖住的是銀未兌 → 預覽回 `isUnredeemedPrize`、兌獎擋下 `REDEMPTION_UNREDEEMED_PRIZE`。上線前的兌獎由 migration `20261204130000_data_ticket-locks-from-redemptions.js` 補鎖(只補還沒撤銷的)。模組 key 一律 `store`。
+- **超過 5,000 的 [登記銀未兌]**(B6):兌獎視窗金額超過 5,000、使用者有 `accounts.record-unredeemed-prize` 而且帳戶管理有列表頁時,提示旁多一顆 [登記銀未兌] → 帳戶管理的銀未兌分頁,網址 `register` 帶入分店、編號、金額並打開登記視窗。同時兩個請求兌同一張 → 索引擋下後到的,回 `REDEMPTION_DUPLICATE`(`extensions` 帶第一筆的 `redeemedAt`、`cashPointName`)。
 - 兌獎、撤銷(班開著時)、[撤銷並重新登記] 在同一個交易先把班的 `drawerVersion` +1(同投庫 / 出庫),再檢查抽屜應有;撤銷以「店內持有 + 版本」條件更新,兩人同時撤銷只有一個成功(`REDEMPTION_ALREADY_REVOKED`)。
 - 資料共用 `private`;模組 key `store`;清空示範機構依 `tenantId` 刪(`project/database/tenant-purge.ts`)。lookup 來源 `lottery_redemption`(`project/lookup-providers.ts`;標籤 `ticketLabel`、帶入 `prizeAmount`;可攜的固定條件只收 `status: in_store`)給進貨單的兌獎欄用。
 - 讀「已兌過」、登記人 / 班次負責人名稱、進貨單單號以租戶邊界讀(`project/database/tenant-boundary-callers.ts`,反查)。
@@ -657,6 +659,7 @@
 | `VALIDATION_FAILED` | `REDEMPTION_CODE_INVALID` / `REDEMPTION_CODE_NEEDS_BACK` | 兌獎:看不懂的編號 / 正面編號對不到本店唯一的遊戲(請刷背面編號)                            |
 | `VALIDATION_FAILED` | `REDEMPTION_OVER_LIMIT`                                  | 兌獎:單張超過 5,000(請客人到銀行兌獎)                                                     |
 | `VALIDATION_FAILED` | `REDEMPTION_DUPLICATE`                                   | 兌獎:這張已有未撤銷的兌獎(`extensions` 帶 `redeemedAt`、`cashPointName`)                  |
+| `VALIDATION_FAILED` | `REDEMPTION_UNREDEEMED_PRIZE`                            | 兌獎:這張已在帳戶管理登記成銀未兌(票號鎖)                                                 |
 | `VALIDATION_FAILED` | `REDEMPTION_SENT` / `REDEMPTION_ALREADY_REVOKED`         | 撤銷兌獎:已送兌(先撤回或退回進貨單)/ 已撤銷                                               |
 | `VALIDATION_FAILED` | `AMOUNT_EXCEEDS_DRAWER`(兌獎)                            | 兌獎金額超過抽屜目前的應有(`extensions.expected`)                                         |
 | `CONFLICT`          | `TICKET_ALREADY_PROCESSED`                               | 帳本的條件更新失敗(版本或狀態已變)                                                        |

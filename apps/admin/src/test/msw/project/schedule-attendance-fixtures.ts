@@ -34,8 +34,22 @@ export const attendancePunch = (
   entryId: null,
   source: "button",
   duplicate: false,
+  hasPhoto: false,
+  photoUploadedAt: null,
   ...overrides,
 });
+
+/** 有照片的卡:照片在打卡前一分鐘上傳(出勤紀錄的照片對話框顯示「照片 hh:mm 上傳」)。 */
+const photoOf = (
+  at: string,
+  on: boolean,
+): { hasPhoto: boolean; photoUploadedAt: string | null } =>
+  on
+    ? {
+        hasPhoto: true,
+        photoUploadedAt: new Date(Date.parse(at) - 60_000).toISOString(),
+      }
+    : { hasPhoto: false, photoUploadedAt: null };
 
 interface RowInput {
   entryId: string;
@@ -54,6 +68,8 @@ interface RowInput {
   missing?: string[];
   specialDayName?: string;
   hasMakeup?: boolean;
+  /** 有附照片的卡(打卡照片;客戶回饋 2026-12 第 7 節) */
+  photoOn?: readonly ("in" | "out")[];
 }
 
 export const attendanceRow = (
@@ -103,6 +119,7 @@ export const attendanceRow = (
               at: clockIn,
               type: "in",
               entryId: input.entryId,
+              ...photoOf(clockIn, input.photoOn?.includes("in") ?? false),
             }),
           ]),
       ...(clockOut === null
@@ -115,6 +132,7 @@ export const attendanceRow = (
               at: clockOut,
               type: "out",
               entryId: input.entryId,
+              ...photoOf(clockOut, input.photoOn?.includes("out") ?? false),
             }),
           ]),
     ],
@@ -135,6 +153,8 @@ export const storeDayRows = (
     end: "22:00",
     clockIn: "14:22",
     status: "arrived",
+    // 上班卡附了打卡照片
+    photoOn: ["in"],
   }),
   attendanceRow({
     entryId: `e-li-${date}`,

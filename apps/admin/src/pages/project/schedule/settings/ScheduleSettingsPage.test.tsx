@@ -210,7 +210,8 @@ describe("排班設定", () => {
         "minMonthlyDayOffs",
         "maxConsecutiveWorkDays",
       ]);
-      expect(keys.at(-1)).toBe("defaultTasks");
+      // 規格 14.2 規則表的最後兩列:負責人 / 協同預設任務、打卡需上傳照片(客戶回饋 2026-12)
+      expect(keys.slice(-2)).toEqual(["defaultTasks", "punchPhotoRequired"]);
       expect(
         screen.getByText(/1\. 延續同一人的排班 · 2\. 負責人次數多者優先/),
       ).toBeInTheDocument();

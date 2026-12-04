@@ -1,4 +1,12 @@
-import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  jest,
+} from "@jest/globals";
 import { getModelToken } from "@nestjs/mongoose";
 import { type Model, Types } from "mongoose";
 
@@ -53,6 +61,7 @@ import {
 import { ScheduleEntryLock } from "../../database/schedule/schedule-entry-lock.schema";
 import { SCHEDULE_ENTRIES_COLLECTION } from "../../database/schedule/schedule-entry.schema";
 import { SCHEDULE_PERIODS_COLLECTION } from "../../database/schedule/schedule-period.schema";
+import { SCHEDULE_SETTINGS_COLLECTION } from "../../database/schedule/schedule-setting.schema";
 import {
   SCHEDULE_TEST_PERMISSIONS as P,
   seedScheduleAuthorization,
@@ -79,6 +88,18 @@ const EXISTS = /* GraphQL */ `
   }
 `;
 
+const PHOTO_REQUIRED = /* GraphQL */ `
+  query PhotoRequired($orgId: ID!) {
+    makeupPunchPhotoRequired(orgId: $orgId)
+  }
+`;
+
+const PHOTO_URL = /* GraphQL */ `
+  query PhotoUrl($punchId: ID!) {
+    scheduleAttendancePunchPhotoUrl(punchId: $punchId)
+  }
+`;
+
 const ENTRY_OPTIONS = /* GraphQL */ `
   query Options($input: MakeupPunchEntryOptionsInput!) {
     makeupPunchEntryOptions(input: $input) {
@@ -88,7 +109,7 @@ const ENTRY_OPTIONS = /* GraphQL */ `
   }
 `;
 
-/** 補打卡申請的定義(欄位 key 同受管表單 `seeds/project/revisions/makeup_punch.r4.seed.ts`)。 */
+/** 補打卡申請的定義(欄位 key 同受管表單 `seeds/project/revisions/makeup_punch.r5.seed.ts`)。 */
 function makeupDefinition(): FormDefinition {
   return definitionOf([
     field("entry_label", "text", { rules: { required: true } }),
@@ -113,6 +134,9 @@ function makeupDefinition(): FormDefinition {
       rules: { required: true },
     }),
     field("note", "text"),
+    field("photo", "upload", {
+      rules: { accept: ["image/png", "image/jpeg", "image/webp"] },
+    }),
   ]);
 }
 
@@ -610,5 +634,157 @@ describe("補打卡申請(規格 14.8)", () => {
     );
     expect(results.some((result) => result.status === "fulfilled")).toBe(true);
     expect(await punches().countDocuments({ makeupRequestId: id })).toBe(1);
+  });
+
+  const settings = () =>
+    api.connection.collection(SCHEDULE_SETTINGS_COLLECTION);
+
+  async function photoUrl(who: Person, punchId: string) {
+    return call<{ scheduleAttendancePunchPhotoUrl: string | null }>(
+      api,
+      who.token,
+      PHOTO_URL,
+      { punchId },
+    );
+  }
+
+  async function requirePhoto(): Promise<void> {
+    await settings().insertOne({
+      orgId: zhongshan,
+      tenantId: tenant,
+      key: "punchPhotoRequired",
+      enabled: true,
+      value: {},
+      level: null,
+      order: 16,
+      moduleKey: "schedule.settings",
+      ...base(),
+    });
+  }
+
+  describe("打卡照片(客戶回饋 2026-12 第 7 節、M-7、W2)", () => {
+    const FORM_PHOTO = {
+      path: "form/6a1f2c3d-4b5e-4f60-8a71-92b3c4d5e6f7.jpg",
+      name: "punch.jpg",
+      size: 120_000,
+      contentType: "image/jpeg",
+    };
+
+    afterEach(async () => {
+      await settings().deleteMany({ key: "punchPhotoRequired" });
+    });
+
+    it("新增頁的「照片」必填與否:跟著那家店的規則", async () => {
+      const before = await ok<{ makeupPunchPhotoRequired: boolean }>(
+        api,
+        wang.token,
+        PHOTO_REQUIRED,
+        { orgId: String(zhongshan) },
+      );
+      expect(before.makeupPunchPhotoRequired).toBe(false);
+      await requirePhoto();
+      const after = await ok<{ makeupPunchPhotoRequired: boolean }>(
+        api,
+        wang.token,
+        PHOTO_REQUIRED,
+        { orgId: String(zhongshan) },
+      );
+      expect(after.makeupPunchPhotoRequired).toBe(true);
+    });
+
+    it("店的規則關著:照片選填,沒附照樣送出", async () => {
+      const submitted = await submitAs(
+        wang,
+        values("2026-11-06", "none", { punch_type: "in", time: "09:00" }),
+      );
+      expect(submitted.id).toBeTruthy();
+    });
+
+    it("店的規則開著:沒附照片 → 擋下(MAKEUP_PUNCH_PHOTO_REQUIRED);附了 → 核准後打卡指向申請單的同一個檔", async () => {
+      await requirePhoto();
+      const blocked = await submitError(
+        wang,
+        values("2026-11-07", "none", { punch_type: "in", time: "09:00" }),
+      );
+      expect(extensionsOf(blocked)).toMatchObject({
+        code: "FORBIDDEN",
+        reason: MAKEUP_PUNCH_REASONS.photoRequired,
+      });
+
+      const submitted = await submitAs(
+        wang,
+        values("2026-11-07", "none", {
+          punch_type: "in",
+          time: "09:00",
+          photo: FORM_PHOTO,
+        }),
+      );
+      await decideOn(world, manager, submitted.id, "APPROVE");
+      const written = await punches().findOne<{
+        _id: Types.ObjectId;
+        photoPath: string | null;
+        photoUploadedAt: Date | null;
+      }>({ makeupRequestId: new Types.ObjectId(submitted.id) });
+      expect(written?.photoPath).toBe(FORM_PHOTO.path);
+      // 照片隨申請上傳:照片的上傳時間 = 申請送出時間
+      const submission = await api.connection
+        .collection("form_submissions")
+        .findOne<{ submittedAt: Date | null }>({
+          _id: new Types.ObjectId(submitted.id),
+        });
+      expect(written?.photoUploadedAt).toEqual(submission?.submittedAt);
+
+      // 本人(出勤紀錄 view、讀得到自己的申請)拿得到讀取網址
+      const own = await photoUrl(wang, String(written?._id));
+      expect(own.errors).toBeUndefined();
+      expect(own.data?.scheduleAttendancePunchPhotoUrl).toContain(
+        FORM_PHOTO.path,
+      );
+      // 同店同事(只有 view、沒有 view-all)看不到別人的卡
+      expect(extensionsOf(await photoUrl(lin, String(written?._id))).code).toBe(
+        "NOT_FOUND",
+      );
+      // 店長沒有出勤紀錄的權限
+      expect(
+        extensionsOf(await photoUrl(manager, String(written?._id))).code,
+      ).toBe("FORBIDDEN");
+    });
+
+    it("按鈕打卡的照片:PUNCH_PHOTO 路徑才簽;沒照片 → null;路徑不對 → NOT_FOUND", async () => {
+      const punchOf = async (photoPath: string | null, source = "button") => {
+        const { insertedId } = await punches().insertOne({
+          orgId: zhongshan,
+          tenantId: tenant,
+          userId: wang.userId,
+          at: taipei("2026-11-08", "09:00"),
+          type: "in",
+          entryId: null,
+          ip: null,
+          userAgent: null,
+          source,
+          makeupRequestId: null,
+          duplicate: false,
+          photoPath,
+          moduleKey: "schedule.attendance",
+          ...base(),
+        });
+        return String(insertedId);
+      };
+      const photo = "punch-photos/0f8fad5b-d9cb-469f-a165-70867728950e.jpg";
+      const signed = await photoUrl(wang, await punchOf(photo));
+      expect(signed.data?.scheduleAttendancePunchPhotoUrl).toContain(photo);
+      const none = await photoUrl(wang, await punchOf(null));
+      expect(none.errors).toBeUndefined();
+      expect(none.data?.scheduleAttendancePunchPhotoUrl).toBeNull();
+      // 按鈕打卡卻存了申請單附件的路徑(或補打卡沒有申請)→ 不簽
+      expect(
+        extensionsOf(await photoUrl(wang, await punchOf(FORM_PHOTO.path))).code,
+      ).toBe("NOT_FOUND");
+      expect(
+        extensionsOf(
+          await photoUrl(wang, await punchOf(FORM_PHOTO.path, "makeup")),
+        ).code,
+      ).toBe("NOT_FOUND");
+    });
   });
 });

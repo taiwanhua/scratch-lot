@@ -18,10 +18,11 @@ import type { ModulePageProps } from "@/lib/base/module-tree";
 import { makeupPunchStateOf } from "../MakeupPunchFormPage/makeup-punch-form";
 import { MAKEUP_PUNCH_MODULE_KEY } from "../attendance-keys";
 import { useAttendanceText } from "../useAttendanceText";
+import { MakeupPunchPhotoThumbnail } from "./MakeupPunchPhotoThumbnail";
 
 /**
  * 補打卡申請的檢視 / 審核頁(SC-30;規格 14.8;替換表單引擎的檢視頁):申請人、補打卡時間、分店、類型、
- * 原因、當天排班(對應排班)+ 審核區塊。審核中選的那筆排班被刪除時的警告與停用 [核准] 由模組登記的
+ * 原因、當天排班(對應排班)、照片(申請單附件;客戶回饋 2026-12 M-7)+ 審核區塊。審核中選的那筆排班被刪除時的警告與停用 [核准] 由模組登記的
  * 審核畫面擴充 `MakeupPunchReview` 畫(申請中心同一份)。
  */
 export const MakeupPunchViewPage = ({ routeParam }: ModulePageProps) => {
@@ -139,6 +140,19 @@ export const MakeupPunchViewPage = ({ routeParam }: ModulePageProps) => {
               </Typography>
             </Box>
           ))}
+          {state !== null && (
+            <Box sx={{ display: "contents" }}>
+              <Typography component="dt" variant="body2" color="textSecondary">
+                {t("photo")}
+              </Typography>
+              <Box component="dd" sx={{ m: 0, textAlign: "right" }}>
+                <MakeupPunchPhotoThumbnail
+                  submissionId={id}
+                  name={state.photo === null ? null : state.photo.name}
+                />
+              </Box>
+            </Box>
+          )}
         </Box>
         {submission?.currentInstanceId !== null &&
           submission?.currentInstanceId !== undefined && (

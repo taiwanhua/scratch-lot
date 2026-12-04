@@ -70,6 +70,12 @@ export interface ScheduleRuleDefinition {
   defaults: ScheduleRuleDefaults;
 }
 
+/**
+ * 規則「打卡需上傳照片」的 key(分店範圍、預設關、本店可覆寫):開著時這家店的打卡(按鈕、開班視窗)
+ * 要先上傳照片,補打卡申請的照片欄必填。
+ */
+export const PUNCH_PHOTO_RULE_KEY = "punchPhotoRequired";
+
 /** 負責人 / 協同預設任務的程式預設值(欄位管理「執行任務」的種子選項 value)。 */
 export const DEFAULT_LEADER_TASK_KEY = "store-and-accounts-lead";
 export const DEFAULT_HELPER_TASK_KEY = "store-duties";
@@ -266,6 +272,16 @@ export const SCHEDULE_RULE_DEFINITIONS: readonly ScheduleRuleDefinition[] = [
       level: null,
       order: 15,
     },
+  },
+  {
+    key: "punchPhotoRequired",
+    group: "rule",
+    label: "打卡需上傳照片",
+    valueType: "none",
+    unit: null,
+    range: null,
+    scope: "store",
+    defaults: { value: {}, enabled: false, level: null, order: 16 },
   },
   // ---- 自動排班條件(整組繼承;勾選 = enabled、拖拉排序 = order)----
   {
@@ -468,10 +484,11 @@ export function pickScheduleRuleValue(
 const TOGGLEABLE_RULE_KEYS: ReadonlySet<string> = new Set([
   "understaffed",
   "multiPositionOverlap",
+  "punchPhotoRequired",
 ]);
 
 /**
- * 這條能不能關掉:規則只有「人力不足」「同一時段兼多個崗位」;自動排班條件的開關就是勾選,一律可以。
+ * 這條能不能關掉:規則只有「人力不足」「同一時段兼多個崗位」「打卡需上傳照片」;自動排班條件的開關就是勾選,一律可以。
  * 其他規則送 `enabled = false` → api 回 `VALIDATION_FAILED`(欄位 `enabled`)。
  */
 export function isScheduleRuleToggleable(

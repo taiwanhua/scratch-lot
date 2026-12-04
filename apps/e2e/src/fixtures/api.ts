@@ -996,8 +996,12 @@ query DemoItemOneAttachmentUrl($id: ID!) {
   demoItemOneAttachmentUrl(id: $id) { url }
 }`;
 
-/** GraphQL 的上傳用途列舉(正本 `apps/api/src/storage/upload-rules.ts` 的 `UploadPurpose`)。 */
-export type UploadPurpose = "ORG_LOGO" | "DEMO_COVER" | "DEMO_ATTACHMENT";
+/**
+ * 上傳用途 key(GraphQL 是字串;底座的正本 `apps/api/src/storage/upload-purpose-registry.ts`,
+ * 專案登記在 `apps/api/src/project/upload-purposes.ts`)。劇本用到的底座用途列在這裡。
+ */
+export type UploadPurpose =
+  "ORG_LOGO" | "DEMO_COVER" | "DEMO_ATTACHMENT" | (string & {});
 
 export interface UploadTicket {
   uploadUrl: string;

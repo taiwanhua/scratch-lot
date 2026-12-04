@@ -166,6 +166,13 @@ type ChangePasswordPayload {
   success: Boolean!
 }
 
+input ClaimLotteryUnredeemedPrizeInput {
+  accountId: ID!
+  amount: Int!
+  claimedAt: DateTime!
+  id: ID!
+}
+
 type ClearScheduleAutoAssignmentsPayload {
   deletedEntryIds: [ID!]!
   removedCount: Int!
@@ -483,13 +490,17 @@ input CreateRoleInput {
 
 input CreateUploadUrlInput {
   """
-  允許的檔型依 purpose:ORG_LOGO / DEMO_COVER image/png / image/jpeg / image/webp;DEMO_ATTACHMENT / FORM_ATTACHMENT image/png / image/jpeg / image/webp / application/pdf / application/msword / application/vnd.openxmlformats-officedocument.wordprocessingml.document / application/vnd.ms-excel / application/vnd.openxmlformats-officedocument.spreadsheetml.sheet / application/zip / application/x-zip-compressed
+  允許的檔型依 purpose:ORG_LOGO / DEMO_COVER / PUNCH_PHOTO / UNREDEEMED_PRIZE_PHOTO image/png / image/jpeg / image/webp;DEMO_ATTACHMENT / FORM_ATTACHMENT image/png / image/jpeg / image/webp / application/pdf / application/msword / application/vnd.openxmlformats-officedocument.wordprocessingml.document / application/vnd.ms-excel / application/vnd.openxmlformats-officedocument.spreadsheetml.sheet / application/zip / application/x-zip-compressed
   """
   contentType: String!
-  purpose: UploadPurpose!
 
   """
-  檔案大小(bytes),上限依 purpose:ORG_LOGO / DEMO_COVER 2097152;DEMO_ATTACHMENT / FORM_ATTACHMENT 20971520
+  上傳用途(ADR-0010;已登記:ORG_LOGO / DEMO_COVER / DEMO_ATTACHMENT / FORM_ATTACHMENT / PUNCH_PHOTO / UNREDEEMED_PRIZE_PHOTO):決定 bucket、路徑前綴、檔型、大小上限、效期與所需權限
+  """
+  purpose: String!
+
+  """
+  檔案大小(bytes),上限依 purpose:ORG_LOGO / DEMO_COVER / PUNCH_PHOTO / UNREDEEMED_PRIZE_PHOTO 2097152;DEMO_ATTACHMENT / FORM_ATTACHMENT 20971520
   """
   size: Int!
 }
@@ -2957,7 +2968,20 @@ type LotteryOperationsStore {
   redemption: LotteryOperationsRedemption!
   sales: LotteryOperationsSales!
   shiftDeclared: LotteryOperationsShiftDeclared!
+  unredeemedPrizes: LotteryOperationsUnredeemedPrizes!
   wholesale: LotteryOperationsWholesale!
+}
+
+type LotteryOperationsTally {
+  amount: Int!
+  count: Int!
+}
+
+type LotteryOperationsUnredeemedPrizes {
+  claimed: LotteryOperationsTally!
+  registered: LotteryOperationsTally!
+  reversed: LotteryOperationsTally!
+  unclaimedAtEnd: LotteryOperationsTally!
 }
 
 type LotteryOperationsWholesale {
@@ -3121,6 +3145,7 @@ type LotteryPeriodSnapshot {
   bankAccounts: [LotteryPeriodBankAccountSnapshot!]!
   customerAdvances: [LotteryPeriodCustomerAdvanceSnapshot!]!
   stores: [LotteryPeriodStoreSnapshot!]!
+  unredeemedPrizes: LotteryPeriodUnredeemedPrizesSnapshot!
 }
 
 type LotteryPeriodStoreSnapshot {
@@ -3131,6 +3156,11 @@ type LotteryPeriodStoreSnapshot {
   renumber: LotteryPeriodRenumberSnapshot
   uncoveredShifts: [LotteryPeriodShiftSnapshot!]!
   vault: Int!
+}
+
+type LotteryPeriodUnredeemedPrizesSnapshot {
+  amount: Int!
+  count: Int!
 }
 
 type LotteryPositionOption {
@@ -3348,6 +3378,7 @@ type LotteryRedemptionPreview {
   gameCode: String!
   gameName: String
   isOwnStore: Boolean!
+  isUnredeemedPrize: Boolean!
   ticketLabel: String!
   ticketNo: String!
   unitPrice: Int
@@ -4294,6 +4325,7 @@ type LotteryStoreOpenShiftForm {
   positionKey: String!
   previousClosedAt: DateTime
   previousOpenedBy: LotteryAccountsRef
+  punchPhotoRequired: Boolean!
   suggestedEntryId: ID
 }
 
@@ -4617,6 +4649,64 @@ type LotteryTransferTicketCell {
   state: String!
   ticketNo: String!
   unmatched: Boolean!
+}
+
+type LotteryUnredeemedPrize {
+  abilities: LotteryUnredeemedPrizeAbilities!
+  claimAccount: LotteryUnredeemedPrizeAccount
+  claimAmount: Int
+  claimTransactionId: ID
+  claimedAt: DateTime
+  createdAt: DateTime!
+  createdBy: LotteryAccountsRef
+  debitAccount: LotteryUnredeemedPrizeAccount
+  debitAmount: Int
+  debitTransactionId: ID
+  id: ID!
+  incomeTax: Int!
+  isOwnStore: Boolean
+  note: String
+  occurredAt: DateTime!
+  org: LotteryAccountsRef!
+  payoutAmount: Int!
+  prizeAmount: Int!
+  reverseReason: String
+  reversedAt: DateTime
+  stampTax: Int!
+  status: String!
+  systemIncomeTax: Int!
+  systemPayoutAmount: Int!
+  systemStampTax: Int!
+  ticketLabel: String
+}
+
+type LotteryUnredeemedPrizeAbilities {
+  canClaim: Boolean!
+  canReverse: Boolean!
+}
+
+type LotteryUnredeemedPrizeAccount {
+  id: ID!
+  label: String!
+}
+
+type LotteryUnredeemedPrizePayload {
+  item: LotteryUnredeemedPrize!
+  photoUrl: String
+}
+
+input LotteryUnredeemedPrizesInput {
+  from: DateTime
+  orgId: ID
+  status: String
+  to: DateTime
+}
+
+type LotteryUnredeemedPrizesPayload {
+  items: [LotteryUnredeemedPrize!]!
+  totalCount: Int!
+  unclaimedCount: Int!
+  unclaimedPayout: Int!
 }
 
 type LotteryVaultExpected {
@@ -4970,6 +5060,7 @@ type Mutation {
   cancelLotteryCountModeConversion(input: CancelLotteryCountModeConversionInput!): LotterySettingMutationPayload!
   cancelLotteryRescan(input: LotteryRescanInput!): LotteryRescan!
   changePassword(input: ChangePasswordInput!): ChangePasswordPayload!
+  claimLotteryUnredeemedPrize(input: ClaimLotteryUnredeemedPrizeInput!): LotteryUnredeemedPrize!
   clearScheduleAutoAssignments(input: ScheduleAutoRunRangeInput!): ClearScheduleAutoAssignmentsPayload!
   closeLotteryPeriod(input: CloseLotteryPeriodInput!): LotteryPeriodClose!
   closeLotteryStoreOpening(orgId: ID!): LotteryStoreOpeningPayload!
@@ -5057,7 +5148,7 @@ type Mutation {
   publishFormVersion(input: PublishFormVersionInput!): FormVersionPayload!
   publishSchedule(input: PublishScheduleInput!): PublishSchedulePayload!
   publishWorkflowVersion(input: PublishWorkflowVersionInput!): WorkflowVersionPayload!
-  punchLotteryShiftStart(entryId: ID!): LotteryStorePunchPayload!
+  punchLotteryShiftStart(entryId: ID!, photoPath: String): LotteryStorePunchPayload!
   punchMySchedule(input: PunchMyScheduleInput!): MySchedulePunch!
   purgeDemoTenant(input: PurgeDemoTenantInput!): PurgeDemoTenantPayload!
   reassignLotteryShiftEntry(input: ReassignLotteryShiftEntryInput!): LotteryShiftInfoPayload!
@@ -5069,6 +5160,7 @@ type Mutation {
   receiveLotteryTransferTickets(input: ReceiveLotteryTransferTicketsInput!): ReceiveLotteryTransferBookPayload!
   recordLotteryBankTransaction(input: RecordLotteryBankTransactionInput!): LotteryBankTransactionPayload!
   recordLotterySettlement(input: RecordLotterySettlementInput!): RecordLotterySettlementPayload!
+  recordLotteryUnredeemedPrize(input: RecordLotteryUnredeemedPrizeInput!): LotteryUnredeemedPrize!
   recoverLotteryTickets(input: RecoverLotteryTicketsInput!): LotteryInventoryActionPayload!
   redeemLotteryTicket(input: RedeemLotteryTicketInput!): LotteryRedemptionPayload!
   refresh: RefreshPayload!
@@ -5088,6 +5180,7 @@ type Mutation {
   reverseLotteryBankTransaction(input: ReverseLotteryBankTransactionInput!): LotteryBankTransactionPayload!
   reverseLotteryCustomerAdvance(input: ReverseLotteryCustomerAdvanceInput!): LotteryCustomerAdvanceTransactionPayload!
   reverseLotterySettlement(input: ReverseLotterySettlementInput!): RecordLotterySettlementPayload!
+  reverseLotteryUnredeemedPrize(input: ReverseLotteryUnredeemedPrizeInput!): LotteryUnredeemedPrize!
   revokeFormFromTenant(input: RevokeFormFromTenantInput!): FormPayload!
   revokeLotteryRedemption(input: RevokeLotteryRedemptionInput!): LotteryRedemptionPayload!
   revokeRoleUsers(input: RevokeRoleUsersInput!): RoleUsersPayload!
@@ -5325,6 +5418,7 @@ type MySchedulePayload {
   month: String!
   openUnmatchedClockIn: MySchedulePunch
   punchCards: [MySchedulePunchCard!]!
+  punchPhotoOrgIds: [ID!]!
   today: DateTime!
 }
 
@@ -5332,6 +5426,7 @@ type MySchedulePunch {
   at: DateTime!
   duplicate: Boolean!
   entryId: ID
+  hasPhoto: Boolean!
   id: ID!
   orgId: ID!
   type: String!
@@ -5791,6 +5886,7 @@ input PublishWorkflowVersionInput {
 
 input PunchMyScheduleInput {
   entryId: ID
+  photoPath: String
   type: String!
 }
 
@@ -5943,6 +6039,9 @@ type Query {
   lotteryTransferOptions(fromOrgId: ID!, submissionId: ID, toOrgId: ID): LotteryTransferOptions!
   lotteryTransferProgress(transferIds: [ID!]!): [LotteryTransferProgress!]!
   lotteryTransferReceiving(submissionId: ID!): LotteryTransferReceiving!
+  lotteryUnredeemedPrize(id: ID!): LotteryUnredeemedPrizePayload!
+  lotteryUnredeemedPrizeAccounts(orgId: ID!): [LotteryUnredeemedPrizeAccount!]!
+  lotteryUnredeemedPrizes(input: LotteryUnredeemedPrizesInput!): LotteryUnredeemedPrizesPayload!
   lotteryWholesaleCustomer(id: ID!): LotteryWholesaleCustomerPayload!
   lotteryWholesaleCustomerSameNames(input: LotteryWholesaleCustomerSameNamesInput!): LotteryWholesaleCustomerSameNamesPayload!
   lotteryWholesaleCustomers(input: LotteryWholesaleCustomersInput!): LotteryWholesaleCustomersPayload!
@@ -5953,6 +6052,7 @@ type Query {
   lotteryWholesales(input: LotteryWholesalesInput!): LotteryWholesalesPayload!
   makeupPunchEntryExists(submissionId: ID!): Boolean!
   makeupPunchEntryOptions(input: MakeupPunchEntryOptionsInput!): [ScheduleAttendanceEntryOption!]!
+  makeupPunchPhotoRequired(orgId: ID!): Boolean!
   me: Me!
   moduleForms(moduleKey: ID!): [FormSummary!]!
   moduleListColumns(moduleKey: String!): ModuleListColumnsPayload!
@@ -5995,6 +6095,7 @@ type Query {
   scheduleAttendanceByStore(input: ScheduleAttendanceByStoreInput!): ScheduleAttendanceByStorePayload!
   scheduleAttendanceExport(input: ScheduleAttendanceExportInput!): ScheduleAttendanceExportPayload!
   scheduleAttendancePunchEntryOptions(punchId: ID!): [ScheduleAttendanceEntryOption!]!
+  scheduleAttendancePunchPhotoUrl(punchId: ID!): String
   scheduleAutoRunPreview(input: ScheduleAutoRunRangeInput!): ScheduleAutoRunPreviewPayload!
   scheduleAutoRunStatus(input: ScheduleRosterInput!): ScheduleAutoRunStatusPayload!
   scheduleCalendar(input: ScheduleCalendarInput!): ScheduleCalendarPayload!
@@ -6134,6 +6235,20 @@ type RecordLotterySettlementPayload {
   recordId: ID!
 }
 
+input RecordLotteryUnredeemedPrizeInput {
+  debitAccountId: ID
+  debitAmount: Int
+  incomeTax: Int
+  note: String
+  occurredAt: DateTime!
+  orgId: ID!
+  payoutAmount: Int
+  photoPath: String!
+  prizeAmount: Int!
+  stampTax: Int
+  ticketCode: String
+}
+
 input RecoverLotteryTicketsInput {
   orgId: ID
   reasonKey: String!
@@ -6267,6 +6382,11 @@ input ReverseLotteryCustomerAdvanceInput {
 input ReverseLotterySettlementInput {
   id: ID!
   method: String!
+  reason: String!
+}
+
+input ReverseLotteryUnredeemedPrizeInput {
+  id: ID!
   reason: String!
 }
 
@@ -6671,9 +6791,11 @@ type ScheduleAttendancePunch {
   at: DateTime!
   duplicate: Boolean!
   entryId: ID
+  hasPhoto: Boolean!
   id: ID!
   orgId: ID!
   orgName: String!
+  photoUploadedAt: DateTime
   source: String!
   type: String!
   userId: ID!
@@ -7800,14 +7922,6 @@ input UpgradeFormSubmissionsInput {
   fills: JSONObject!
   formKey: ID!
   targetVersion: Int!
-}
-
-"""上傳用途:決定物件路徑前綴與所需權限(ADR-0010)"""
-enum UploadPurpose {
-  DEMO_ATTACHMENT
-  DEMO_COVER
-  FORM_ATTACHMENT
-  ORG_LOGO
 }
 
 type UploadUrlPayload {

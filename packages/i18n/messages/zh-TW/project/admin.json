@@ -1128,6 +1128,7 @@
         "compare": "分店比較",
         "profitEstimated": "2 毛利(估算)",
         "customerAdvances": "6b 客戶代墊款",
+        "unredeemedPrizes": "6c 銀未兌",
         "shiftDeclared": "6a 交班申報(電腦型、運彩、客戶代墊款)"
       },
       "descriptions": {
@@ -1149,12 +1150,14 @@
         "estimated": "本期有系統預設帶入的張號:遊戲合計精確,逐本銷售、已售成本、毛利、期末庫存成本是估算。",
         "gamesCount": "售出 = 刷條碼 + 手動標記 + 依張數標記售出 + 補登售出;依遊戲代號排序。毛利率 = 毛利 ÷ 淨銷售金額。",
         "customerAdvances": "依交易時間歸期間(交班結帳的代墊、應付客戶以送出審核的時間為準),沖正在沖正那一期以負數扣回。期末客戶欠店、店欠客戶是期間結束那一刻各帳戶餘額的合計,不是期間內發生的。",
+        "unredeemedPrizes": "這段期間登記、沖正、已領獎的銀未兌(筆數與給客戶的金額),以及期末還沒領獎的。",
         "shiftDeclared": "期間內第一次送出的交班結帳({count} 張有申報),看期末那一刻有效的那一次送出(退回後再送出照新的那次;和 5a 交班差額同一個口徑)。日結、舊的結帳單沒有申報,不算。"
       },
       "footnotes": {
         "cashMovement": "5b 不是完整的現金帳:賣出收的現金在 1 銷售、兌獎付的現金在 3 兌獎,這裡不重複列。要看抽屜和小金庫的完整應有,請看帳戶管理的即時現金帳。",
         "bank": "同一類型合成一列,沖正算在同一列。期末餘額 = 期初餘額 + 期末以前所有交易,包含別家店的。",
         "customerAdvances": "收回、支付客戶的現金也在 5b 現金移動;代墊、應付客戶的現金在交班結帳的應有現金裡,不另列在 5b。",
+        "unredeemedPrizes": "登記時從銀行扣款的那一筆也算在「銀行」區塊的「銀未兌」類型;已領獎的入帳是「兌獎入帳」。期末未領獎依日期重算(之後才沖正已領獎的,算回未領獎)。",
         "shiftDeclared": "這些金額都已算進那一班的應有現金,不另列在 5b 現金移動;代墊、應付客戶核准後記進客戶代墊款帳戶,6b 是帳戶的角度,不和這裡相加。"
       },
       "columns": {
@@ -1215,6 +1218,7 @@
         "wholesale_income": "批售收入",
         "wholesale_expense": "批售支出",
         "license_rent": "牌租",
+        "unredeemed_prize": "銀未兌",
         "adjustment": "調整",
         "other": "其他"
       },
@@ -1391,6 +1395,12 @@
         "customerOwes": "期末客戶欠店",
         "storeOwes": "期末店欠客戶"
       },
+      "unredeemedPrizes": {
+        "registered": "登記",
+        "reversed": "沖正",
+        "claimed": "已領獎",
+        "unclaimedAtEnd": "期末未領獎"
+      },
       "shiftDeclared": {
         "computerSales": "電腦型總銷售",
         "computerRedemptions": "電腦型總兌獎",
@@ -1515,7 +1525,9 @@
         "OPTION_DISABLED": "選的選項已停用,請重新選擇",
         "RULE_NOT_TOGGLEABLE": "這條規則不能關閉",
         "PUNCH_NOT_ALLOWED": "這筆排班現在不能打這種卡",
-        "CONCURRENT_EDIT": "別人剛好也在修改,請重新整理後再試"
+        "CONCURRENT_EDIT": "別人剛好也在修改,請重新整理後再試",
+        "PUNCH_PHOTO_REQUIRED": "這家店打卡要附照片,請先拍照或選一張照片",
+        "PUNCH_PHOTO_INVALID": "照片沒有上傳成功,請重新選擇照片"
       },
       "demandReasons": {
         "STORE_CLOSED": "這段時間有店休,不能建人力需求"
@@ -2456,6 +2468,17 @@
         "none": "這天沒有班",
         "dayOff": "這天整天畫休",
         "breakMinutes": "休息 {minutes} 分鐘"
+      },
+      "punchPhoto": {
+        "decodeFailed": "這個檔案讀不出圖片,請換一張照片",
+        "tooLarge": "照片太大,壓縮後仍超過 2MB,請換一張照片",
+        "uploadFailed": "照片上傳失敗,請再試一次",
+        "confirmTitle": "確認打卡照片",
+        "confirmHint": "照片沒問題就按「打卡」;要換一張按「重拍」。按「取消」不會打卡。",
+        "previewAlt": "打卡照片預覽",
+        "cancel": "取消",
+        "retake": "重拍",
+        "confirm": "打卡"
       }
     },
     "attendance": {
@@ -2584,7 +2607,34 @@
         "submit": "送出",
         "submitted": "已送出補打卡申請",
         "returnedHint": "這張申請被退回了,請確認對應排班後再送出",
-        "entryDeleted": "對應的排班已被刪除,不能核准;請退回讓申請人重選"
+        "entryDeleted": "對應的排班已被刪除,不能核准;請退回讓申請人重選",
+        "photo": "照片",
+        "photoPick": "選擇照片",
+        "photoReplace": "換一張",
+        "photoRemove": "移除",
+        "photoUploading": "照片上傳中…",
+        "photoHint": "選填;這家店規定打卡要附照片時必填",
+        "photoRequiredHint": "這家店打卡要附照片",
+        "photoRequired": "請上傳照片",
+        "photoNone": "沒有附照片",
+        "photoView": "查看照片",
+        "photoOpenFailed": "照片開不起來,請再試一次",
+        "photoLoading": "照片載入中…"
+      },
+      "photo": {
+        "loading": "照片載入中…",
+        "loadFailed": "照片載入失敗,或你看不到這張照片",
+        "none": "這張卡沒有照片",
+        "close": "關閉",
+        "button": "照片",
+        "title": "打卡照片 · {name}",
+        "headingIn": "上班 {time}",
+        "headingOut": "下班 {time}",
+        "typeIn": "上班",
+        "typeOut": "下班",
+        "makeupTag": "補打卡",
+        "noPhoto": "沒有照片",
+        "uploadedAt": "照片 {time} 上傳"
       }
     }
   },
@@ -2599,7 +2649,11 @@
       "positiveInteger": "要填大於 0 的整數",
       "requiredDate": "必填,請選擇日期",
       "requiredTime": "必填,請選擇時間",
-      "summary": "最多 {max} 個字;調整、其他必填"
+      "summary": "最多 {max} 個字;調整、其他必填",
+      "photo": "必填,請選照片",
+      "nonNegativeInteger": "要填 0 以上的整數",
+      "payout": "要填大於 0、不超過中獎金額的整數",
+      "debitAmount": "要填大於 0、不超過給客戶金額的整數"
     },
     "badgeDescription": "待結清款項的筆數(有待付、待退、待收的單據)",
     "tabs": {
@@ -2608,7 +2662,8 @@
       "cash": "即時現金帳",
       "outstanding": "待結清款項",
       "close": "關帳",
-      "customerAdvances": "客戶代墊款"
+      "customerAdvances": "客戶代墊款",
+      "unredeemedPrizes": "銀未兌"
     },
     "status": {
       "active": "使用中",
@@ -2626,6 +2681,7 @@
       "wholesale_income": "批售收入",
       "withdrawal": "提領",
       "license_rent": "牌租",
+      "unredeemed_prize": "銀未兌",
       "purchase_expense": "進貨支出",
       "transfer_expense": "調貨支出",
       "wholesale_expense": "批售支出",
@@ -2932,7 +2988,9 @@
         "confirmHelper": "請輸入 {month}",
         "cancel": "取消",
         "submit": "關帳",
-        "customerAdvance": "客戶代墊款 {name}(正 = 客戶欠店)"
+        "customerAdvance": "客戶代墊款 {name}(正 = 客戶欠店)",
+        "unredeemedPrizes": "銀未兌 月底未領獎",
+        "unredeemedPrizesValue": "{count} 筆 / {amount}"
       },
       "documentKinds": {
         "sale_reversal": "撤銷售出",
@@ -2982,7 +3040,14 @@
       "PERIOD_PENDING_DOCUMENTS": "那個月還有審核中的單據,請先處理",
       "RENUMBER_REQUIRED": "有設「必須」的張數店本月最後一次日結前沒做補點編號,不能關帳",
       "CUSTOMER_ADVANCE_ACCOUNT_DUPLICATE": "這家店已經有同名的客戶帳戶",
-      "CUSTOMER_ADVANCE_ACCOUNT_HAS_TRANSACTIONS": "這個客戶帳戶已經有交易,不能刪除,只能停用"
+      "CUSTOMER_ADVANCE_ACCOUNT_HAS_TRANSACTIONS": "這個客戶帳戶已經有交易,不能刪除,只能停用",
+      "UNREDEEMED_PRIZE_CLAIMED": "這筆銀未兌已領獎:要先到入帳的銀行帳戶沖正那一筆兌獎入帳",
+      "UNREDEEMED_PRIZE_NOT_UNCLAIMED": "這筆銀未兌已經不是未領獎,請重新整理",
+      "UNREDEEMED_PRIZE_PHOTO_INVALID": "照片沒有上傳成功,請重新選照片",
+      "TICKET_CODE_INVALID": "看不懂這個編號,請刷背面編號",
+      "TICKET_CODE_NEEDS_BACK": "對不到本店的刮刮樂,請刷背面編號",
+      "TICKET_ALREADY_REDEEMED": "這張已經兌過獎或登記過銀未兌",
+      "PERIOD_CLOSED": "那個月已經關帳,不能登記到那個月"
     },
     "customerAdvances": {
       "new": "+ 新增客戶帳戶",
@@ -3038,6 +3103,96 @@
         "reverseHint": "會寫一筆相反的交易,原交易保留;原交易有現金流水(收回 / 支付)時一起沖。交班已結束的,記在那一班的關帳後更正。",
         "deleteHint": "已有交易的帳戶不能刪除,只能停用"
       }
+    },
+    "unredeemedPrizes": {
+      "new": "+ 登記銀未兌",
+      "listAria": "銀未兌清單",
+      "empty": "沒有銀未兌",
+      "summary": "未領獎 {count} 筆,給客戶合計 {amount}",
+      "columns": {
+        "date": "日期",
+        "org": "分店",
+        "ticket": "刮刮樂",
+        "prize": "中獎金額",
+        "tax": "稅額",
+        "payout": "給客戶",
+        "account": "扣款帳戶",
+        "status": "狀態"
+      },
+      "filters": {
+        "status": "狀態",
+        "all": "全部"
+      },
+      "statuses": {
+        "unclaimed": "未領獎",
+        "claimed": "已領獎",
+        "reversed": "已沖正"
+      },
+      "fields": {
+        "org": "分店",
+        "occurredAt": "日期",
+        "photo": "中獎刮刮樂照片(必填)",
+        "prizeAmount": "中獎金額",
+        "incomeTax": "所得稅(20%)",
+        "stampTax": "印花稅(0.4%)",
+        "payoutAmount": "給客戶金額",
+        "ticketCode": "刮刮樂編號(刷條碼或手輸)",
+        "debitAccount": "從銀行帳戶扣款(選填)",
+        "note": "備註",
+        "claimedAt": "領獎日期",
+        "claimAmount": "入帳金額",
+        "claimAccount": "入帳帳戶",
+        "reason": "沖正原因",
+        "debitAmount": "扣款金額"
+      },
+      "photo": {
+        "hint": "中獎刮刮樂的照片(會先壓縮再上傳)",
+        "decodeFailed": "讀不出這張圖片,請換一張",
+        "tooLarge": "照片太大,壓縮後仍超過 2MB,請換一張",
+        "uploadFailed": "照片上傳失敗,請再試一次",
+        "take": "拍照",
+        "pick": "選照片",
+        "retake": "重拍",
+        "replace": "換一張",
+        "uploading": "照片上傳中…",
+        "previewAlt": "中獎刮刮樂照片"
+      },
+      "taxHint": "超過 {threshold} 才扣稅:所得稅 20%、印花稅 0.4%,各自四捨五入到元;改了中獎金額會重算,也可以手動改。",
+      "ticketCodeHint": "選填;刷背面編號。同一張只能兌一次(店面兌獎與銀未兌共用)",
+      "noDebit": "不扣款",
+      "debitHint": "沒選扣款帳戶 = 現金另外運來,不記帳。選了會同時記一筆銀行支出「銀未兌」,金額是扣款金額(預設 = 給客戶金額,可以改小);沖正時兩邊一起反向。日期不能選已關帳的月份。",
+      "recordTitle": "登記銀未兌",
+      "record": "登記",
+      "cancel": "取消",
+      "claimTitle": "已領獎 · {ticket}",
+      "claimSubmit": "已領獎",
+      "claimSuccess": "已記為已領獎",
+      "claimHint": "會記一筆銀行「兌獎入帳」,這筆銀未兌改成「已領獎」;沖正那筆入帳時狀態回到「未領獎」。",
+      "reverseTitle": "沖正銀未兌",
+      "reverseSubmit": "沖正",
+      "reverseTarget": "{ticket},給客戶 {amount}",
+      "reverseHint": "只能沖正未領獎的。登記時有扣款的那一筆一起反向;這張刮刮樂可以重新登記或在店面兌獎。",
+      "detail": {
+        "title": "銀未兌詳情",
+        "close": "關閉",
+        "claim": "已領獎",
+        "reverse": "沖正",
+        "notFound": "找不到這筆銀未兌",
+        "noTicket": "(沒有刮刮樂編號)",
+        "photoAlt": "中獎刮刮樂照片",
+        "withSystem": "{value}(系統算 {system})",
+        "claimed": "領獎",
+        "claimedValue": "{date} 入帳 {amount}({account})",
+        "reversed": "沖正",
+        "reversedValue": "{date}:{reason}",
+        "createdBy": "登記",
+        "createdByValue": "{name} 於 {date}",
+        "unclaimHint": "要改回未領獎,到入帳的銀行帳戶沖正那一筆「兌獎入帳」。"
+      },
+      "noDebitCell": "—(另外運現金來)",
+      "debitAmountHint": "預設 = 給客戶金額,可以改小;不夠的部分是店外帶來的現金,不記帳",
+      "ticketOwnStore": "{ticket}",
+      "ticketOtherStore": "外店 {ticket}"
     }
   },
   "lotteryPurchasing": {
@@ -3956,7 +4111,8 @@
     "CHECKOUT_REDEMPTION_TOTAL_REQUIRED": "請填兌獎合計(台彩投注機的立即型遊戲兌獎金額總計)",
     "CHECKOUT_REDEMPTION_TOTAL_BELOW_REGISTERED": "兌獎合計不能小於已刷條碼登記的兌獎",
     "CHECKOUT_DECLARED_INVALID": "交班時輸入的金額格式不對(電腦型要 0 或正整數、運彩要整數;代墊款每一筆要選帳戶、金額要正整數)",
-    "CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE": "客戶代墊款選的帳戶不是這家店的,或已停用"
+    "CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE": "客戶代墊款選的帳戶不是這家店的,或已停用",
+    "MAKEUP_PUNCH_PHOTO_REQUIRED": "這家店打卡要附照片,請上傳照片"
   },
   "lotteryStore": {
     "fieldErrors": {
@@ -4398,6 +4554,9 @@
       "prize": "中獎金額",
       "rule": "單張超過 5,000 元請到銀行兌獎;超過抽屜目前應有現金({expected})時擋下。",
       "overLimit": "單張超過 5,000 元:請客人到銀行兌獎",
+      "unredeemedPrize": "這張已登記成銀未兌,不能在店面兌獎",
+      "registerUnredeemed": "登記銀未兌",
+      "registerUnredeemedHint": "客人到銀行兌獎前,店先墊錢給客人時,登記成銀未兌",
       "overDrawer": "超過抽屜目前應有現金 {expected}",
       "prizeInvalid": "要填大於 0 的整數",
       "cancel": "取消",
@@ -4485,6 +4644,7 @@
         "SHIFT_CLOSED": "這一班已送出交班結帳",
         "REDEMPTION_SENT": "已送兌,要先撤回或退回進貨單才能撤銷",
         "REDEMPTION_ALREADY_REVOKED": "這筆兌獎已撤銷",
+        "REDEMPTION_UNREDEEMED_PRIZE": "這張已登記成銀未兌,不能在店面兌獎",
         "UNEXPECTED": "操作失敗,請稍後再試"
       },
       "closedDeclaredHint": "這一班已結帳,兌獎以交班時台彩投注機的兌獎合計為準:撤銷不改那一班的應有現金;只有已登記超過兌獎合計的部分才算事後更正。"

@@ -10,6 +10,7 @@ import type {
 } from "@repo/graphql";
 
 import { api, type server } from "../../server";
+import { operationsCustomerBlocksOf } from "./operations-customer-fixtures";
 import {
   inventoryOf,
   movement,
@@ -153,12 +154,7 @@ export const operationsStore = (
       ],
     },
     shiftDeclared: shiftDeclaredOf(index),
-    customerAdvances: {
-      __typename: "LotteryOperationsCustomerAdvances",
-      types: [],
-      customerOwes: 0,
-      storeOwes: 0,
-    },
+    ...operationsCustomerBlocksOf(n),
     bankAccounts: [
       {
         __typename: "LotteryOperationsBankAccount",

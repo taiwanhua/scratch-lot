@@ -297,6 +297,10 @@ export class LotteryStoreOpenShiftFormModel {
   /** 這個人今天在這家店的排班(可以改選)。 */
   @Field(() => [LotteryStoreEntryOptionModel])
   entries!: LotteryStoreEntryOptionModel[];
+
+  /** 這家店的排班規則「打卡需上傳照片」開著:[打卡] 要先選照片(客戶回饋 2026-12 W3)。 */
+  @Field(() => Boolean)
+  punchPhotoRequired!: boolean;
 }
 
 @ObjectType()

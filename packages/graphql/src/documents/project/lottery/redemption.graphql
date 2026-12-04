@@ -59,6 +59,7 @@ query LotteryRedemptionPreview($input: LotteryRedemptionPreviewInput!) {
         redeemedAt
         cashPointName
       }
+      isUnredeemedPrize
     }
   }
 }

@@ -46,6 +46,9 @@ describe("帳戶管理的模組宣告(規格 3.1、3.2)", () => {
       "accounts.view-customer-advances",
       "accounts.edit-customer-advance-account",
       "accounts.reverse-customer-advance",
+      "accounts.view-unredeemed-prizes",
+      "accounts.record-unredeemed-prize",
+      "accounts.reverse-unredeemed-prize",
     ]);
   });
 
@@ -58,7 +61,7 @@ describe("帳戶管理的模組宣告(規格 3.1、3.2)", () => {
 });
 
 describe("開通時建立的角色(規格 3.3):帳戶管理那一段", () => {
-  it("總部管理全部;店長銀行帳戶(只看)+ 即時現金帳 + 待結清款項 + 客戶代墊款,不含新增 / 編輯 / 登記交易 / 沖正 / 關帳;店員不給", () => {
+  it("總部管理全部;店長銀行帳戶(只看)+ 即時現金帳 + 待結清款項 + 客戶代墊款 + 銀未兌,不含新增 / 編輯 / 登記交易 / 沖正 / 關帳;店員不給", () => {
     const hq = roleGrantOf("hq", ROLE_GRANT_SECTIONS);
     expect(hq.moduleKeys).toEqual(
       expect.arrayContaining(["accounts", "accounts.view-page"]),
@@ -76,6 +79,9 @@ describe("開通時建立的角色(規格 3.3):帳戶管理那一段", () => {
       "accounts.view-customer-advances",
       "accounts.edit-customer-advance-account",
       "accounts.reverse-customer-advance",
+      "accounts.view-unredeemed-prizes",
+      "accounts.record-unredeemed-prize",
+      "accounts.reverse-unredeemed-prize",
     ]);
     // 帳戶詳情只給模組,不給 `accounts.view-page.*`
     expect(

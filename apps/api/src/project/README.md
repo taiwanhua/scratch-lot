@@ -1,6 +1,6 @@
 # api 的專案來源
 
-本目錄是本專案(scratch-lot)在 api 的程式;固定登記入口(`api-modules.ts`、`notifications.ts`、`database/registrations.ts`、`lookup-providers.ts`、`form-lifecycles.ts`、`realtime-boards.ts`、`user-preferences.ts`)由底座的組裝入口讀進來,新功能只追加自己的登記。專案與底座的分工見 `docs/project/README.md`、`docs/project-initialization.md`。
+本目錄是本專案(scratch-lot)在 api 的程式;固定登記入口(`api-modules.ts`、`notifications.ts`、`database/registrations.ts`、`lookup-providers.ts`、`form-lifecycles.ts`、`realtime-boards.ts`、`user-preferences.ts`、`upload-purposes.ts`)由底座的組裝入口讀進來,新功能只追加自己的登記。專案與底座的分工見 `docs/project/README.md`、`docs/project-initialization.md`。
 
 ## 目錄約定
 
@@ -10,6 +10,7 @@
 | 排班與出勤的功能       | `project/schedule/<功能>/`                                   | **不得 import 任何刮刮樂路徑**(依賴方向:刮刮樂 → 排班;`project-lint.test.ts` 守)                                    |
 | 專案資料的 schema      | `project/database/`                                          | 表名前綴:刮刮樂 `lottery_`、排班 `schedule_`;登記在 `database/registrations.ts`,地圖在 `docs/project/data-model.md` |
 | 通知類型               | `project/notifications.ts`                                   | 類型清單與範本參數見 `docs/modules/project/lottery-notifications.md`                                                |
+| 上傳用途               | `project/upload-purposes.ts`                                 | 打卡照片 `PUNCH_PHOTO`、銀未兌照片 `UNREDEEMED_PRIZE_PHOTO`;格式與底座預設見 `docs/concepts/storage-and-mail.md`    |
 | GraphQL documents      | `packages/graphql/src/documents/project/{lottery,schedule}/` | operation 名稱全域唯一                                                                                              |
 | 前後端共用的專案純邏輯 | `packages/domain/src/project/<主題>/`                        | 刮刮樂的主題用 `lottery-` 開頭、排班的用 `schedule-` 開頭,兩邊共用的(例 `reason-note`)不帶前綴                      |
 

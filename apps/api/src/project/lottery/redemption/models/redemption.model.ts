@@ -201,6 +201,10 @@ export class LotteryRedemptionPreviewModel {
 
   @Field(() => LotteryRedemptionExistingModel, { nullable: true })
   existing!: LotteryRedemptionExistingModel | null;
+
+  /** 這張已登記銀未兌(票號鎖,B7):不能在店面兌。 */
+  @Field(() => Boolean)
+  isUnredeemedPrize!: boolean;
 }
 
 @ObjectType()

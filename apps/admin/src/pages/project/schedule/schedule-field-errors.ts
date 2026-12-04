@@ -84,6 +84,8 @@ const REASON_TEXT_KEYS: Record<ScheduleReason, string> = {
   OPTION_DISABLED: "errors.reasons.OPTION_DISABLED",
   RULE_NOT_TOGGLEABLE: "errors.reasons.RULE_NOT_TOGGLEABLE",
   PUNCH_NOT_ALLOWED: "errors.reasons.PUNCH_NOT_ALLOWED",
+  PUNCH_PHOTO_REQUIRED: "errors.reasons.PUNCH_PHOTO_REQUIRED",
+  PUNCH_PHOTO_INVALID: "errors.reasons.PUNCH_PHOTO_INVALID",
   CONCURRENT_EDIT: "errors.reasons.CONCURRENT_EDIT",
   REFERENCE_NOT_FOUND: "errors.reasons.REFERENCE_NOT_FOUND",
 };

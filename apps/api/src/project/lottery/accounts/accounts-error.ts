@@ -33,6 +33,18 @@ export const ACCOUNTS_REASONS = {
   customerAdvanceHasTransactions: "CUSTOMER_ADVANCE_ACCOUNT_HAS_TRANSACTIONS",
   /** 交班 / 看板選的客戶代墊款帳戶停用了、或不是這家分店的 */
   customerAdvanceNotUsable: "CUSTOMER_ADVANCE_ACCOUNT_NOT_USABLE",
+  /** 銀未兌(B5–B9):已領獎 → 不能沖正銀未兌 / 扣款(要先沖正那筆兌獎入帳) */
+  unredeemedPrizeClaimed: "UNREDEEMED_PRIZE_CLAIMED",
+  /** 銀未兌不是未領獎(已領獎 / 已沖正;兩人同時按時後到的) */
+  unredeemedPrizeNotUnclaimed: "UNREDEEMED_PRIZE_NOT_UNCLAIMED",
+  /** 照片不是「銀未兌照片」上傳用途簽出的路徑 */
+  unredeemedPrizePhotoInvalid: "UNREDEEMED_PRIZE_PHOTO_INVALID",
+  /** 刮刮樂編號看不懂(不是四種編號格式之一) */
+  ticketCodeInvalid: "TICKET_CODE_INVALID",
+  /** 正面編號 / 條碼對不到這家店唯一的遊戲 → 請刷背面編號 */
+  ticketCodeNeedsBack: "TICKET_CODE_NEEDS_BACK",
+  /** 這張已兌過(店面兌獎或銀未兌;票號鎖,B7 / M-3) */
+  ticketAlreadyRedeemed: "TICKET_ALREADY_REDEEMED",
   /** 關帳(規格 10.4):月份不對、沒結束、已關、不依序、有沒結帳的班 / 審核中的單據、選到已關帳月份 */
   ...PERIOD_CLOSE_REASONS,
 } as const;
