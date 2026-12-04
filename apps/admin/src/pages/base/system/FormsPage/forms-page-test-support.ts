@@ -23,17 +23,7 @@ import type { FormRuntimeWorldOptions } from "@/test/msw/form-runtime-handlers";
 import { formRuntimeWorld } from "@/test/msw/form-runtime-handlers";
 import { server } from "@/test/msw/server";
 import { renderApp } from "@/test/render";
-
-/**
- * 表單管理頁是 `React.lazy` 載入的(`lazy-forms-page.ts`,Suspense 在 `ModuleRoute`):第一次 `import()`
- * 要在 jest ESM 裡現載設計器整條依賴鏈(dnd-kit、表達式選擇器、檢查器),全套並行時 CPU 被搶,
- * 會把 `findDesigner` 的 5 秒吃光。每個表單管理頁測試檔在頂層呼叫一次,先載進模組快取(TEST-08)。
- */
-export const preloadFormsPage = (): void => {
-  beforeAll(async () => {
-    await import("./FormsPage");
-  });
-};
+import { resetTestState } from "@/test/reset-test-state";
 
 /**
  * 表單管理頁測試的共用場景:root(持 `system.forms.*`)、一張共用表單「購物單」,
@@ -117,8 +107,37 @@ export const renderFormsPage = (
   return { ...renderApp({ path: `${FORMS_ROUTE}${search}` }), world };
 };
 
-/** 等設計器載完草稿(元件面板出現)。 */
-export const findDesigner = () => screen.findByRole("region", { name: "元件" });
+/**
+ * 等設計器載完草稿(元件面板出現)並回傳元件面板。
+ *
+ * 從 render 到元件面板是一長串接力:登入(Refresh → Me → MyPreferences)→ 殼 → 懶載入的頁面 → 表單清單 →
+ * 選中第一筆、詳情掛上 → 版本查詢 → 設計器。依 TEST-08「多段接力載入」分段等,每一段各有 `findBy*` 的 5 秒,
+ * 不讓整串擠在同一個 5 秒裡(CI 慢 runner 上偶發逾時的就是這一串)。
+ */
+export const findDesigner = async (): Promise<HTMLElement> => {
+  // 第一段:選中表單的詳情掛上(表單名稱是 h1;代表頁面已從懶載入出來、清單已查完)
+  await screen.findAllByRole("heading", { level: 1 });
+  // 第二段:草稿版本查完、設計器的元件面板出現
+  return screen.findByRole("region", { name: "元件" });
+};
+
+/**
+ * 每個表單管理頁測試檔在頂層呼叫一次:`beforeAll` 先把頁面完整渲染一次(等到設計器)再歸零,
+ * 第一個測試才不必付一次性的暖機成本(TEST-08)。
+ *
+ * 只 `await import("./FormsPage")` 不夠:模組雖已載好,`React.lazy`(`lazy-forms-page.ts`,Suspense 在
+ * `ModuleRoute`)第一次渲染仍會 suspend(`import()` 每次都回一個新的 pending promise),React 19 再把
+ * Suspense 從 fallback 換回內容節流 300ms(`FALLBACK_THROTTLE_MS`);殼、MUI、設計器(dnd-kit、表達式選擇器、
+ * 檢查器)第一次渲染的 JIT 暖機也落在同一個測試,CI 上偶發超過 `findDesigner` 的 5 秒。lazy 元件解析過一次後,
+ * 同一個測試檔(同一份模組登記)之後的渲染就不再 suspend。
+ */
+export const preloadFormsPage = (): void => {
+  beforeAll(async () => {
+    renderFormsPage();
+    await findDesigner();
+    resetTestState();
+  });
+};
 
 type TestUser = ReturnType<typeof renderFormsPage>["user"];
 
