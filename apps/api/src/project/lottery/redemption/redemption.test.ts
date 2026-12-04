@@ -570,6 +570,60 @@ describe("兌獎(GraphQL 端點 + 真 MongoDB)", () => {
     await closeShift(shiftId);
   });
 
+  it("票號鎖(B7):兌獎寫鎖、撤銷釋放;已登記銀未兌的那一張 → 預覽標示、兌獎擋下", async () => {
+    const shiftId = await openShift(counter, clerk);
+    const row = await redeem(clerk, shiftId, back("060"), 300);
+    const locks = connection.collection("lottery_ticket_locks");
+    const lock = await locks.findOne({ sourceId: new Types.ObjectId(row.id) });
+    expect(lock).toMatchObject({
+      source: "redemption",
+      ticketNo: "060",
+      releasedAt: null,
+    });
+    await ok(clerk, REVOKE, { input: { id: row.id } });
+    expect(
+      (await locks.findOne({ _id: lock?._id }))?.releasedAt,
+    ).toBeInstanceOf(Date);
+
+    // 帳戶管理已把 #061 登記成銀未兌(同一個租戶的鎖)
+    await locks.insertOne({
+      tenantId: lock?.tenantId,
+      orgId: lock?.orgId,
+      gameCode: lock?.gameCode,
+      bookNo: lock?.bookNo,
+      ticketNo: "061",
+      source: "unredeemed_prize",
+      sourceId: new Types.ObjectId(),
+      releasedAt: null,
+      deletedAt: null,
+    });
+    const preview = await ok<{
+      lotteryRedemptionPreview: { item: { isUnredeemedPrize: boolean } };
+    }>(
+      clerk,
+      /* GraphQL */ `
+        query PreviewLock($input: LotteryRedemptionPreviewInput!) {
+          lotteryRedemptionPreview(input: $input) {
+            item {
+              isUnredeemedPrize
+            }
+          }
+        }
+      `,
+      { input: { orgId: String(xinyi), code: back("061") } },
+    );
+    expect(preview.lotteryRedemptionPreview.item.isUnredeemedPrize).toBe(true);
+    expect(
+      await errorOf(clerk, REDEEM, {
+        input: { shiftId, code: back("061"), prizeAmount: 300 },
+      }),
+    ).toMatchObject({
+      code: "VALIDATION_FAILED",
+      reason: "REDEMPTION_UNREDEEMED_PRIZE",
+    });
+    await closeShift(shiftId);
+  });
+
   it("單張超過 5,000 擋下;超過抽屜應有擋下;班已結帳不能兌獎;沒有 store.redeem 不能兌獎", async () => {
     const shiftId = await openShift(counter, clerk);
     expect(

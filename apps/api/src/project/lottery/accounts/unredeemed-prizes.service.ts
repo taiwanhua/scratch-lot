@@ -18,7 +18,10 @@ import {
 
 import { AuditService } from "../../../audit/audit.service";
 import { OrgsRepository } from "../../../database/database.module";
-import type { OperatorContext } from "../../../database/operator-context";
+import {
+  type OperatorContext,
+  isOrgVisible,
+} from "../../../database/operator-context";
 import { tenantBoundaryContext } from "../../../database/tenant-boundary-context";
 import { tenantIdOfOrg } from "../../../database/tenant-id";
 import { TransactionService } from "../../../database/transaction";
@@ -448,7 +451,9 @@ export class UnredeemedPrizesService {
   ): Promise<{ _id: Types.ObjectId; ancestors: readonly Types.ObjectId[] }> {
     const orgId = parseId(idText);
     const org =
-      orgId === null ? null : await this.orgs.findById(operator, orgId);
+      orgId === null || !isOrgVisible(operator, orgId)
+        ? null
+        : await this.orgs.findById(operator, orgId);
     if (org === null) {
       throw validationError(`org not found: ${idText}`, [field]);
     }
