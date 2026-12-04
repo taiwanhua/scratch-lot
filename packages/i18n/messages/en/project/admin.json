@@ -2460,7 +2460,6 @@
         "breakMinutes": "{minutes}-minute break"
       },
       "punchPhoto": {
-        "uploading": "Uploading photo…",
         "decodeFailed": "This file cannot be read as an image. Choose another photo",
         "tooLarge": "The photo is still over 2MB after compression. Choose another photo",
         "uploadFailed": "Photo upload failed. Try again"

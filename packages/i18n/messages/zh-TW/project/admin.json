@@ -2460,7 +2460,6 @@
         "breakMinutes": "休息 {minutes} 分鐘"
       },
       "punchPhoto": {
-        "uploading": "照片上傳中…",
         "decodeFailed": "這個檔案讀不出圖片,請換一張照片",
         "tooLarge": "照片太大,壓縮後仍超過 2MB,請換一張照片",
         "uploadFailed": "照片上傳失敗,請再試一次"

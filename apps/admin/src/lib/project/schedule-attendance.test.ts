@@ -299,18 +299,20 @@ describe("排班對話框的未對應排班的打卡(規格 14.5)", () => {
   });
 });
 
+/** 出勤列的一張打卡(只放找照片要的欄位)。 */
+const photoPunch = (
+  id: string,
+  type: string,
+  at: string,
+  hasPhoto: boolean,
+  duplicate = false,
+) => ({ id, type, at, hasPhoto, duplicate });
+
 describe("photoPunchOf(出勤列的上 / 下班時間是哪張卡、有沒有照片)", () => {
-  const punch = (
-    id: string,
-    type: string,
-    at: string,
-    hasPhoto: boolean,
-    duplicate = false,
-  ) => ({ id, type, at, hasPhoto, duplicate });
   const punches = [
-    punch("a", "in", "2026-11-04T06:22:00.000Z", true),
-    punch("b", "in", "2026-11-04T06:22:00Z", false, true),
-    punch("c", "out", "2026-11-04T14:01:00.000Z", false),
+    photoPunch("a", "in", "2026-11-04T06:22:00.000Z", true),
+    photoPunch("b", "in", "2026-11-04T06:22:00Z", false, true),
+    photoPunch("c", "out", "2026-11-04T14:01:00.000Z", false),
   ];
 
   it("同類型、時間相同(寫法不同也算)、沒標重複、有照片的那一張", () => {
