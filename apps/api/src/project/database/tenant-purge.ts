@@ -51,14 +51,21 @@ import { SCHEDULE_SETTINGS_COLLECTION } from "./schedule/schedule-setting.schema
 import { SCHEDULE_STAFF_COLLECTION } from "./schedule/schedule-staff.schema";
 import { SCHEDULE_TASK_ASSIGNMENTS_COLLECTION } from "./schedule/schedule-task-assignment.schema";
 
-/** 存上傳物件路徑的欄位(清空時找檔案;打卡照片 = 打卡照片或補打卡申請的照片,同一檔只刪一次)。 */
-const FILE_FIELDS: Readonly<Record<string, readonly string[]>> = {
+/**
+ * 存上傳物件路徑的欄位(清空時找檔案一起刪;同一檔只刪一次):
+ * - 打卡照片 = 打卡或補打卡申請的照片(申請本身是表單單據,照片在底座 `form_submissions` 的 values)
+ * - 銀未兌的中獎刮刮樂照片(上傳用途 `UNREDEEMED_PRIZE_PHOTO`)
+ */
+export const PROJECT_TENANT_PURGE_FILE_FIELDS: Readonly<
+  Record<string, readonly string[]>
+> = {
   [SCHEDULE_ATTENDANCE_PUNCHES_COLLECTION]: ["photoPath"],
+  [LOTTERY_UNREDEEMED_PRIZES_COLLECTION]: ["photoPath"],
 };
 
 /** 專案的表都帶 `tenantId`(模組資料表),一律依 `tenantId` 刪。 */
 const byTenantId = (collection: string): TenantPurgeRegistration => {
-  const files = FILE_FIELDS[collection];
+  const files = PROJECT_TENANT_PURGE_FILE_FIELDS[collection];
   return {
     collection,
     rule: { by: "tenantId" },

@@ -420,7 +420,10 @@ export class RedemptionService {
     try {
       return await run();
     } catch (error) {
-      if (!isDuplicateKeyError(error) && !(error instanceof TicketLockedError)) {
+      if (
+        !isDuplicateKeyError(error) &&
+        !(error instanceof TicketLockedError)
+      ) {
         throw error;
       }
       const existing = await this.activeOf(operator, ticket);

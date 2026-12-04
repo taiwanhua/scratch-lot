@@ -118,6 +118,8 @@ export const PROJECT_TENANT_BOUNDARY_CONTEXT_CALLERS: Readonly<
     "例外寫入",
     "反查",
   ],
+  // 開班彈窗 [打卡] 前讀那家店的規則「打卡需上傳照片」(開班的人不一定看得到排班設定;只讀一個開關)
+  "project/schedule/integration/entry-lookup.ts": ["反查"],
   // 排班 / 畫休寫入的「人」守門文件掛在租戶頂層(兩家店同時排同一人、排班與畫休同時寫入互相衝突)
   "project/schedule/shared/schedule-person-locks.ts": ["例外寫入"],
   // 遊戲是否有叫貨單引用、某家店待購買的叫貨單本數(在途):沒有操作者,問的是整個租戶
