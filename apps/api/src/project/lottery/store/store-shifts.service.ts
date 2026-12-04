@@ -208,6 +208,10 @@ export class StoreShiftsService {
       defaultFloat,
       suggestedEntryId: suggestedId,
       entries: await this.entryOptions(operator, point, entries),
+      punchPhotoRequired: await this.lookup.punchPhotoRequired(operator, {
+        tenantId: point.tenantId,
+        orgId: point.orgId,
+      }),
     };
   }
 
@@ -368,13 +372,14 @@ export class StoreShiftsService {
     operator: OperatorContext,
     entryIdText: string,
     meta: PunchRequestMeta,
+    photoPath: string | null = null,
   ): Promise<LotteryStorePunchPayload> {
     if (operator.actorId === null) {
       throw forbiddenError("operator required");
     }
     const punch = await this.lookup.punchStart(
       operator,
-      { userId: operator.actorId, entryId: entryIdText },
+      { userId: operator.actorId, entryId: entryIdText, photoPath },
       meta,
     );
     return { entryId: punch.entryId, at: punch.at };

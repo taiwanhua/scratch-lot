@@ -46,6 +46,8 @@ export const MAKEUP_PUNCH_REASONS = {
   invalidValues: "MAKEUP_PUNCH_INVALID_VALUES",
   /** 原因選「其他」沒填說明 */
   noteRequired: "MAKEUP_PUNCH_NOTE_REQUIRED",
+  /** 那家店規則「打卡需上傳照片」開著,申請沒附照片(客戶回饋 2026-12 M-7) */
+  photoRequired: "MAKEUP_PUNCH_PHOTO_REQUIRED",
 } as const;
 
 const block = (code: string, message: string): FormGuardResult => ({
@@ -154,6 +156,15 @@ export class MakeupPunchService {
     if (requiresReasonNote(parsed.reasonKey) && parsed.note === null) {
       return block(MAKEUP_PUNCH_REASONS.noteRequired, "note is required");
     }
+    if (
+      parsed.photoPath === null &&
+      (await this.lookup.punchPhotoRequired(operator, {
+        tenantId,
+        orgId: branchId,
+      }))
+    ) {
+      return block(MAKEUP_PUNCH_REASONS.photoRequired, "photo is required");
+    }
     if (parsed.entryId === null) {
       return null;
     }
@@ -229,6 +240,26 @@ export class MakeupPunchService {
     return result === null;
   }
 
+  /**
+   * 補打卡產生的打卡的照片(在申請單的附件):讀不讀得到這筆申請(同 `entryExistsFor` 的判準)。
+   * 出勤紀錄看照片時,補打卡來源的照片再驗這一條。
+   */
+  async canReadRequest(
+    operator: OperatorContext,
+    submissionId: Types.ObjectId,
+  ): Promise<boolean> {
+    const facts = await this.formAccess.factsOf(operator);
+    const submission = await this.readAccess.findInTenant(facts, submissionId);
+    if (
+      submission?.moduleKey !== MAKEUP_PUNCH_MODULE_KEY ||
+      submission.formKey !== MAKEUP_PUNCH_FORM_KEY
+    ) {
+      return false;
+    }
+    const readable = await this.readAccess.readableRevisions(facts, submission);
+    return readable.kind !== "none";
+  }
+
   /** 完成(`completed`;系統身分、在動作的交易內):寫一張補打卡。重送不重複寫。 */
   async complete(
     submissionId: Types.ObjectId,
@@ -288,6 +319,8 @@ export class MakeupPunchService {
         source: "makeup",
         makeupRequestId: submissionId,
         duplicate: false,
+        // 照片留在申請單(W2):打卡指向同一個物件路徑,不複製
+        photoPath: parsed.photoPath,
       },
       { session },
     );

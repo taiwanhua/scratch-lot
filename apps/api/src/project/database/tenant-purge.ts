@@ -49,11 +49,20 @@ import { SCHEDULE_SETTINGS_COLLECTION } from "./schedule/schedule-setting.schema
 import { SCHEDULE_STAFF_COLLECTION } from "./schedule/schedule-staff.schema";
 import { SCHEDULE_TASK_ASSIGNMENTS_COLLECTION } from "./schedule/schedule-task-assignment.schema";
 
+/** 存上傳物件路徑的欄位(清空時找檔案;打卡照片 = 打卡照片或補打卡申請的照片,同一檔只刪一次)。 */
+const FILE_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  [SCHEDULE_ATTENDANCE_PUNCHES_COLLECTION]: ["photoPath"],
+};
+
 /** 專案的表都帶 `tenantId`(模組資料表),一律依 `tenantId` 刪。 */
-const byTenantId = (collection: string): TenantPurgeRegistration => ({
-  collection,
-  rule: { by: "tenantId" },
-});
+const byTenantId = (collection: string): TenantPurgeRegistration => {
+  const files = FILE_FIELDS[collection];
+  return {
+    collection,
+    rule: { by: "tenantId" },
+    ...(files === undefined ? {} : { files }),
+  };
+};
 
 /**
  * 專案 collection 的「清空示範機構時怎麼刪」(`database/tenant-purge.ts`;由 `database.module.ts` 組裝)。

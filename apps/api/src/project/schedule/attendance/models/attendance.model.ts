@@ -43,6 +43,10 @@ export class ScheduleAttendancePunchModel {
   /** 重複打卡 */
   @Field(() => Boolean)
   duplicate!: boolean;
+
+  /** 有照片(點開用 `scheduleAttendancePunchPhotoUrl` 取讀取網址) */
+  @Field(() => Boolean)
+  hasPhoto!: boolean;
 }
 
 /** 一筆排班的出勤(規格 14.7)。 */

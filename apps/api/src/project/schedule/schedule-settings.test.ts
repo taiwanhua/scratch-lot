@@ -824,7 +824,7 @@ describe("排班設定(GraphQL 端點 + 真 MongoDB)", () => {
       await settings.deleteMany({ orgId: hsinchu, key: row.key });
     });
 
-    it("只有人力不足、同一時段兼多個崗位可以關掉;其他規則送 enabled=false → VALIDATION_FAILED", async () => {
+    it("只有人力不足、同一時段兼多個崗位、打卡需上傳照片可以開關;其他規則送 enabled=false → VALIDATION_FAILED", async () => {
       const bad = await customize(manager, zhongshan, {
         key: "maxMonthlyDayOffs",
         enabled: false,
@@ -843,6 +843,11 @@ describe("排班設定(GraphQL 端點 + 真 MongoDB)", () => {
         enabled: true,
       });
       expect(overlap.errors).toBeUndefined();
+      const photo = await customize(manager, zhongshan, {
+        key: "punchPhotoRequired",
+        enabled: true,
+      });
+      expect(photo.errors).toBeUndefined();
     });
 
     it("整組自訂要列出每一條條件各一次", async () => {

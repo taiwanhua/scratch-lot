@@ -3,6 +3,7 @@ import { Args, ID, Mutation, Query, Resolver } from "@nestjs/graphql";
 import { CurrentOperator } from "../../../auth/decorators";
 import type { OperatorContext } from "../../../database/operator-context";
 import { RequirePermission } from "../../../permission/require-permission.decorator";
+import { StorageService } from "../../../storage/storage.service";
 import { RequireTenant } from "../../tenant-scope/require-tenant.decorator";
 import { ScheduleAttendanceService } from "./attendance.service";
 import {
@@ -31,7 +32,26 @@ export class ScheduleAttendanceResolver {
   constructor(
     private readonly service: ScheduleAttendanceService,
     private readonly makeup: MakeupPunchService,
+    private readonly storage: StorageService,
   ) {}
+
+  /**
+   * 打卡照片的短效讀取網址(出勤紀錄上、下班時間旁的圖示點開):讀得到這張卡才給,範圍同出勤紀錄;
+   * 補打卡的照片另要讀得到那筆申請。沒有照片 → null;找不到或讀不到 → `NOT_FOUND`。
+   */
+  @RequirePermission("schedule.attendance.view")
+  @Query(() => String, { nullable: true })
+  async scheduleAttendancePunchPhotoUrl(
+    @Args("punchId", { type: () => ID }) punchId: string,
+    @CurrentOperator() operator: OperatorContext,
+  ): Promise<string | null> {
+    const path = await this.service.punchPhotoPathOf(
+      operator,
+      punchId,
+      (submissionId) => this.makeup.canReadRequest(operator, submissionId),
+    );
+    return this.storage.readUrlOf(path);
+  }
 
   @RequirePermission("schedule.attendance.view")
   @Query(() => ScheduleAttendanceByPersonPayload)
