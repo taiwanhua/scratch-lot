@@ -55,7 +55,7 @@
 
 **開通時建立的角色**(規格 3.3;配方 `apps/db-migrator/seeds/project/onboarding/role-grants/dealers.ts`):總部管理 = 三層 `*` 全部;店長 = 綁列表、詳情、關係人分頁與關係人詳情、批售客戶分頁與批售客戶詳情、農會分頁與農會詳情(看得到,不含主檔修改、不含欄位級權限 —— 所以**看不到經銷商的基本資訊與關係人的聯絡資訊**);店員 = 不給。兩項個資權限掛在 `dealers`、`dealers.contacts` 底下,總部管理手上的 `*` 自動涵蓋,不需要權限 migration。
 
-**農會是新節點**,既有租戶的角色要補授權:`apps/db-migrator/migrations/project/20261203120000_data_farm-association-role-grants.js`(照抄批售客戶的 `20261126120000_data_wholesale-role-grants.js`)—— 先補模組節點,再對**已綁 `dealers`** 的開通角色補:總部管理 = 農會四個節點全部 + `dealers.farm-associations.*`;店長 = 農會分頁與農會詳情(只看,J5)。沒綁 `dealers` 的角色(含租戶自己改過、拿掉經銷商管理的)不動。`down` 只拿掉本 migration 加的綁定與權限。
+**農會是新節點**,既有租戶的角色要補授權:`apps/db-migrator/migrations/project/20261203120000_data_farm-association-role-grants.js`(照抄批售客戶的 `20261126120000_data_wholesale-role-grants.js`)—— 先補模組節點,再對**已綁 `dealers`** 的開通角色補:總部管理 = 農會四個節點全部 + `dealers.farm-associations.*`;店長 = 農會分頁與農會詳情(只看,J5)。沒綁 `dealers` 的角色(含租戶自己改過、拿掉經銷商管理的)不動。`down` 只拿掉本 migration 加的綁定與權限。租戶管理員副本由 `20261205120000_data_tenant-admin-new-modules.js` 補(已綁 `dealers` 補農會四個節點 + 各自的 `*`、已綁 `dealers.contacts` 補批售客戶四個;專案 ADR-0001)。
 
 **個資權限(`dealers.show-personal-info`、`dealers.contacts.show-contact-info`)**:做法同兩個批購基準日的欄位級權限四件事 —— api 不回值(欄位缺席 = `null`)、寫入守門(`FIELD_FORBIDDEN`)、稽核 `[redacted]`、關鍵字不比對。範圍:
 
