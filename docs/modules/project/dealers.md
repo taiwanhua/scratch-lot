@@ -204,13 +204,38 @@
 | `lottery-wholesale-customer.create` / `.edit` / `.delete` | `lottery_wholesale_customer` | 新增:有值的欄位;編輯:有變的欄位、`shareOrgs`;刪除:刪除前的值                               |
 | `lottery-farm-association.create` / `.edit` / `.delete`   | `lottery_farm_association`   | 同批售客戶                                                                                 |
 
+## 批次匯入甲類
+
+客戶給的甲類名單(Excel 等)用 db-migrator 的 `import-dealers` 指令匯入,不直接寫資料庫。寫法同開通腳本(`lottery-onboarding.md`):以登入的帳號只走既有 GraphQL(`createLotteryFarmAssociation`、`createLotteryDealer`),格式、唯一性、權限、農會守門與操作紀錄都照 api;租戶短碼檢查沿用開通的「租戶」一步。
+
+```
+pnpm --filter @repo/db-migrator import-dealers --api-url=<api 網址> --tenant=<租戶短碼> --account=<帳號> --file=<匯入資料 JSON 檔>          # 試跑(只讀)
+pnpm --filter @repo/db-migrator import-dealers --api-url=<api 網址> --tenant=<租戶短碼> --account=<帳號> --file=<匯入資料 JSON 檔> --apply  # 寫入
+```
+
+- **匯入資料檔**:形狀見 `apps/db-migrator/seeds/project/dealer-import/plan.ts`(`farmAssociations` 農會名稱清單、`classADealers` 甲類;日期 `YYYY-MM-DD`)。檔案含經銷商個資:只放操作者自己的電腦,不進 repo、不貼進對話;出現名稱含 password 的欄位就拒絕。
+- **帳號**:要能新增經銷商、看得到經銷商個資(`dealers.show-personal-info`)、新增農會 —— 總部管理或租戶管理員。看不到身分證字號就在寫入前停下。密碼在終端機輸入。
+- **冪等**:農會以名稱找回(已存在就沿用,不改;停用中的會提示,綁定會被擋下);甲類以證號找回(已存在就跳過,不改它的資料)。重跑只補缺的。
+- **試跑**:不加 `--apply` 只讀,列出每一筆會怎麼處理;會建立的甲類逐筆列出全部欄位(含個資,只在操作者自己的終端機),方便核對。
+- 身分證字號已被其他經銷商(含乙類)使用、或 api 擋下的那一筆記為失敗並繼續下一筆,最後列出;身分證衝突的訊息不印身分證字號。有失敗時指令以非 0 結束。
+- 建立的資料歸屬登入者當時的組織(可見範圍,ADR-0005)。
+
+**批次設定共用給**:`share-dealers` 把登入者可見範圍內的全部甲類「共用給」**加上**「租戶與下層組織」(`{ orgId: 租戶, includeDescendants: true }`),原本的其他共用對象保留;`unshare-dealers` 是反向,只**拿掉**這一筆。兩支都只送 `updateLotteryDealer` 的 `id`、`shareOrgs`(其他欄位不動、照常寫操作紀錄),要 `dealers.edit`;已經是目標狀態的跳過,可來回重跑;共用進來的(只能看)跳過並列出;不加 `--apply` 是試跑。api 沒有批次更新,指令一次並行 10 支。
+
+```
+pnpm --filter @repo/db-migrator share-dealers   --api-url=<api 網址> --tenant=<租戶短碼> --account=<帳號> [--apply]
+pnpm --filter @repo/db-migrator unshare-dealers --api-url=<api 網址> --tenant=<租戶短碼> --account=<帳號> [--apply]
+```
+
+正本:`apps/db-migrator/seeds/project/dealer-import/`
+
 ## 測試
 
 - api:`apps/api/src/project/lottery/dealers/dealers.test.ts`(新增 / 讀取、關聯上限與身分每條一個、共同銷售處所與代理人、解約 / 停用後不能被選、對應分店一對一、欄位級權限四件事、沒有權限、可見範圍)、`dealer-personal-info.test.ts`(個資權限的四件事:經銷商與關係人各一組)、`dealer-schedule.test.ts`(證照到期與牌租提醒的時間點(注入排程時點)、見簽、側欄計數情境表)
 - api(批售客戶):`wholesale-customers.test.ts`(CRUD、稽核、證號唯一、同名、清單、權限、可見範圍與共用、引用檢查接點)、`wholesale-customer-lookup.test.ts`(選項文字、只列往來中、共用)
 - api(農會):`farm-associations.test.ts`(CRUD、稽核、同名、清單、甲類綁定(乙類 `NOT_FOR_TYPE`、停用不能新選)、被綁定不能刪(含看不到的甲類)、守門文件版本號、刪除與綁定同時發生、索引、權限、共用)
 - domain:`packages/domain/src/project/lottery/wholesale-customer.test.ts`
-- db-migrator:`apps/db-migrator/seeds/project/dealers.test.ts`(模組宣告、開通時建立的角色)、`src/project/farm-association-role-grants-migration.test.ts`(既有租戶補授權)
+- db-migrator:`apps/db-migrator/seeds/project/dealers.test.ts`(模組宣告、開通時建立的角色)、`seeds/project/dealer-import/dealer-import.test.ts`(匯入資料檔的格式、試跑只讀、冪等重跑、試跑列出全部欄位、身分證衝突不印值、租戶短碼與個資權限檢查;假 api)、`dealer-share.test.ts`(共用給加上 / 拿掉的計算、share 再 unshare 回原狀、共用進來跳過、失敗繼續)、`src/project/farm-association-role-grants-migration.test.ts`(既有租戶補授權)
 - admin:`apps/admin/src/pages/project/lottery/dealers/**/*.test.tsx`(按鈕依權限、欄位級權限的顯示 / 唯讀、確認框、見簽登記);假 api `apps/admin/src/test/msw/project/dealers-handlers.ts`、`wholesale-customers-handlers.ts`、`farm-associations-handlers.ts`
 
 ## 使用者說明(help.md)

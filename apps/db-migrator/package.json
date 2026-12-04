@@ -12,6 +12,9 @@
     "reset": "tsx src/reset/run.ts",
     "demo": "tsx src/demo/run.ts",
     "onboard": "tsx seeds/project/onboarding/run.ts",
+    "import-dealers": "tsx seeds/project/dealer-import/run.ts",
+    "share-dealers": "tsx seeds/project/dealer-import/share-run.ts",
+    "unshare-dealers": "tsx seeds/project/dealer-import/unshare-run.ts",
     "lint": "eslint src/ seeds/ test/ --max-warnings 0",
     "check-types": "tsc --noEmit",
     "test": "jest --runInBand"

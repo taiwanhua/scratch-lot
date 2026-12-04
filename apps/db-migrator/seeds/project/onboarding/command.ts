@@ -73,7 +73,7 @@ export function parseOnboardArgs(argv: readonly string[]): OnboardArgs {
 }
 
 /** 任何一層出現名稱含 password 的欄位 → 拒絕(開通資料不放密碼)。 */
-function assertNoPasswordKeys(value: unknown, at = ""): void {
+export function assertNoPasswordKeys(value: unknown, at = ""): void {
   if (Array.isArray(value)) {
     for (const [index, item] of value.entries()) {
       assertNoPasswordKeys(item, `${at}[${String(index)}]`);
