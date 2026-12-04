@@ -506,10 +506,11 @@ export type CreateRoleInput = {
 };
 
 export type CreateUploadUrlInput = {
-  /** 允許的檔型依 purpose:ORG_LOGO / DEMO_COVER image/png / image/jpeg / image/webp;DEMO_ATTACHMENT / FORM_ATTACHMENT image/png / image/jpeg / image/webp / application/pdf / application/msword / application/vnd.openxmlformats-officedocument.wordprocessingml.document / application/vnd.ms-excel / application/vnd.openxmlformats-officedocument.spreadsheetml.sheet / application/zip / application/x-zip-compressed */
+  /** 允許的檔型依 purpose:ORG_LOGO / DEMO_COVER / PUNCH_PHOTO / UNREDEEMED_PRIZE_PHOTO image/png / image/jpeg / image/webp;DEMO_ATTACHMENT / FORM_ATTACHMENT image/png / image/jpeg / image/webp / application/pdf / application/msword / application/vnd.openxmlformats-officedocument.wordprocessingml.document / application/vnd.ms-excel / application/vnd.openxmlformats-officedocument.spreadsheetml.sheet / application/zip / application/x-zip-compressed */
   contentType: Scalars['String']['input'];
-  purpose: UploadPurpose;
-  /** 檔案大小(bytes),上限依 purpose:ORG_LOGO / DEMO_COVER 2097152;DEMO_ATTACHMENT / FORM_ATTACHMENT 20971520 */
+  /** 上傳用途(ADR-0010;已登記:ORG_LOGO / DEMO_COVER / DEMO_ATTACHMENT / FORM_ATTACHMENT / PUNCH_PHOTO / UNREDEEMED_PRIZE_PHOTO):決定 bucket、路徑前綴、檔型、大小上限、效期與所需權限 */
+  purpose: Scalars['String']['input'];
+  /** 檔案大小(bytes),上限依 purpose:ORG_LOGO / DEMO_COVER / PUNCH_PHOTO / UNREDEEMED_PRIZE_PHOTO 2097152;DEMO_ATTACHMENT / FORM_ATTACHMENT 20971520 */
   size: Scalars['Int']['input'];
 };
 
@@ -9818,14 +9819,6 @@ export type UpgradeFormSubmissionsInput = {
   formKey: Scalars['ID']['input'];
   targetVersion: Scalars['Int']['input'];
 };
-
-/** 上傳用途:決定物件路徑前綴與所需權限(ADR-0010) */
-export enum UploadPurpose {
-  DemoAttachment = 'DEMO_ATTACHMENT',
-  DemoCover = 'DEMO_COVER',
-  FormAttachment = 'FORM_ATTACHMENT',
-  OrgLogo = 'ORG_LOGO'
-}
 
 export type UploadUrlPayload = {
   __typename?: 'UploadUrlPayload';
