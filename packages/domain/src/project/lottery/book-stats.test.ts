@@ -118,6 +118,21 @@ describe("本上的張數與顯示狀態(使用者 10/27 定案 B)", () => {
     expect(totalOfCounts(counts({ stock: 90, sold: 10 }), 0)).toBe(100);
   });
 
+  it("總張數:未對號已算在已售、待查內,不重複加(Bug 1)", () => {
+    expect(
+      totalOfCounts(
+        counts({
+          stock: 90,
+          sold: 8,
+          investigating: 2,
+          unmatchedSold: 2,
+          unmatchedInvestigating: 1,
+        }),
+        0,
+      ),
+    ).toBe(100);
+  });
+
   it("十種顯示狀態依序判斷(實測表 C01–C16)", () => {
     const state = (
       partial: Partial<BookTicketCounts>,

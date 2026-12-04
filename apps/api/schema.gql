@@ -1824,11 +1824,22 @@ enum LotteryContactStatus {
   DISABLED
 }
 
+type LotteryCountModeBusySession {
+  byName: String!
+  cashPointName: String
+  minutesLeft: Int!
+  sessionId: String!
+  startedAt: DateTime!
+  type: String!
+  wholeStore: Boolean!
+}
+
 type LotteryCountModeBusyStore {
   orgId: ID!
   orgName: String!
   renumber: Boolean!
   rescan: Boolean!
+  sessions: [LotteryCountModeBusySession!]!
   stocktake: Boolean!
 }
 

@@ -53,6 +53,7 @@ export const renderLotterySettings = ({
   });
   server.use(
     ...fake.handlers,
+    fake.endSessionHandler,
     ...opening.handlers,
     api.query("TenantOrgTree", () =>
       HttpResponse.json({
