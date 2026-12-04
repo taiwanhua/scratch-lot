@@ -8,6 +8,7 @@ import type { ClientSession, Types } from "mongoose";
 import {
   PURCHASE_FIELD_KEYS,
   PURCHASE_FORM_KEY,
+  PURCHASE_MODE,
   PURCHASE_MODULE_KEY,
   PURCHASE_PERMISSIONS,
   PURCHASE_SETTLEMENT_SIDE,
@@ -188,7 +189,7 @@ export class PurchaseRegistrations implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  /** 這家店已建立還沒點收完成的進貨單:每個遊戲還沒點收的本數。 */
+  /** 這家店已建立還沒點收完成的進貨單:每個遊戲還沒點收的本數(零散列不是一本,不算)。 */
   private async inTransitOf(
     tenantId: Types.ObjectId,
     orgId: Types.ObjectId,
@@ -218,7 +219,10 @@ export class PurchaseRegistrations implements OnModuleInit, OnModuleDestroy {
     const books = new Map<string, number>();
     for (const submission of open) {
       for (const line of purchaseLinesOf(submission.values)) {
-        if (!done.has(`${String(submission._id)}:${line.rowId}`)) {
+        if (
+          line.mode === PURCHASE_MODE.whole &&
+          !done.has(`${String(submission._id)}:${line.rowId}`)
+        ) {
           books.set(line.gameId, (books.get(line.gameId) ?? 0) + 1);
         }
       }

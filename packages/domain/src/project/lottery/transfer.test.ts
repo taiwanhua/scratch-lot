@@ -2,13 +2,12 @@ import { describe, expect, it } from "@jest/globals";
 
 import type { SettlementSideTotals } from "../lottery-accounts/settlement";
 import { purchaseAmountOf } from "./purchase";
+import { parseTicketNos, ticketNosText } from "./ticket-code";
 import {
   TRANSFER_FIELD_KEYS as K,
   matchTransferScan,
-  parseTicketNos,
   receivedLineAmountOf,
   receivedTransferAmountOf,
-  ticketNosText,
   transferHeaderOf,
   transferLineAmountOf,
   transferLinesOf,

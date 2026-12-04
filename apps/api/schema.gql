@@ -2100,6 +2100,7 @@ type LotteryDealerPurchase {
   purchaseDate: DateTime
   purchaseId: ID!
   purchaseTotal: Int!
+  scatteredTickets: Int!
   selfPurchase: Boolean!
   serialNo: String
   status: String!
@@ -2327,6 +2328,7 @@ type LotteryInventoryBook {
   holdings: [LotteryInventoryHolding!]!
   id: ID!
   lastTicketNo: String!
+  notPurchasedCount: Int!
   openedBy: LotteryInventoryRef
   openingAt: DateTime
   org: LotteryInventoryRef!
@@ -2354,6 +2356,7 @@ type LotteryInventoryBookAbilities {
   canRecover: Boolean!
   canScrap: Boolean!
   canShowCost: Boolean!
+  canSkipNotPurchased: Boolean!
 }
 
 type LotteryInventoryBookDetail {
@@ -2394,9 +2397,18 @@ type LotteryInventoryBooksPayload {
 }
 
 type LotteryInventoryCost {
+  batches: [LotteryInventoryCostBatch!]!
   cost: Int!
   rate: Int!
   unitCost: Float!
+}
+
+type LotteryInventoryCostBatch {
+  cost: Int!
+  rate: Int!
+  refId: ID!
+  refSerialNo: String
+  ticketNos: [String!]!
 }
 
 type LotteryInventoryEvent {
@@ -3035,6 +3047,7 @@ type LotteryPurchaseOptions {
   dealers: [LotteryPurchaseOption!]!
   games: [LotteryPurchaseGame!]!
   requisitions: [LotteryPurchaseRequisition!]!
+  scatteredAllowed: Boolean!
   trustees: [LotteryPurchaseTrustee!]!
 }
 
@@ -3052,8 +3065,12 @@ type LotteryPurchaseReceiving {
   canReceive: Boolean!
   groups: [LotteryPurchaseReceivingGroup!]!
   receivedCount: Int!
+  scatteredReceivedTickets: Int!
+  scatteredTotalTickets: Int!
   submissionId: ID!
   totalCount: Int!
+  wholeReceivedCount: Int!
+  wholeTotalCount: Int!
 }
 
 type LotteryPurchaseReceivingBatch {
@@ -3080,10 +3097,12 @@ type LotteryPurchaseReceivingRow {
   bookNo: String!
   bookPrice: Int!
   lastTicketNo: Int!
+  mode: String!
   rate: Int!
   received: Boolean!
   receivedAt: DateTime
   rowId: String!
+  ticketNos: String
   tickets: Int!
 }
 
@@ -3100,6 +3119,29 @@ type LotteryPurchaseRequisition {
 type LotteryPurchaseRequisitionLine {
   books: Int!
   gameId: ID!
+}
+
+input LotteryPurchaseScatteredChecksInput {
+  dealerId: ID
+  lines: [LotteryPurchaseScatteredLineInput!]!
+  orgId: ID!
+  submissionId: ID
+}
+
+input LotteryPurchaseScatteredLineInput {
+  bookNo: String!
+  gameId: ID!
+  rowId: String!
+  ticketNos: [String!]!
+}
+
+type LotteryPurchaseScatteredProblem {
+  dealerName: String
+  kind: String!
+  rowId: String!
+  serialNos: [String!]!
+  storeName: String
+  ticketNos: [String!]!
 }
 
 type LotteryPurchaseTrustee {
@@ -4923,6 +4965,7 @@ type Mutation {
   setTenantFormEnabled(input: SetTenantFormEnabledInput!): FormPayload!
   setUserEnabled(input: SetUserEnabledInput!): UserPayload!
   setUserOrgs(input: SetUserOrgsInput!): SetUserOrgsPayload!
+  skipLotteryNotPurchasedTickets(input: SkipLotteryNotPurchasedTicketsInput!): LotteryInventoryActionPayload!
   splitLotteryBook(input: SplitLotteryBookInput!): LotteryStoreCounterPayload!
   startLotteryRescan(input: StartLotteryRescanInput!): LotteryRescan!
   startLotteryStocktakeSession(input: StartLotteryStocktakeSessionInput!): LotteryStocktakeSession!
@@ -5689,6 +5732,7 @@ type Query {
   lotteryPurchaseReceiving(submissionId: ID!): LotteryPurchaseReceiving!
   lotteryPurchaseRedemptionRecords(submissionId: ID!): [LotteryRedemption!]!
   lotteryPurchaseRedemptions(orgId: ID!, submissionId: ID): LotteryPurchaseRedemptionsPayload!
+  lotteryPurchaseScatteredChecks(input: LotteryPurchaseScatteredChecksInput!): [LotteryPurchaseScatteredProblem!]!
   lotteryReceiptLinks: LotteryReceiptLinks!
   lotteryRecentRedemptions(shiftId: ID!): [LotteryRedemption!]!
   lotteryRedemption(id: ID!): LotteryRedemptionPayload!
@@ -5861,6 +5905,7 @@ input RecallLotteryTicketsInput {
 input ReceiveLotteryPurchaseBookInput {
   code: String!
   gameId: ID
+  pairCode: String
   submissionId: ID!
 }
 
@@ -7230,6 +7275,13 @@ type SidebarBadgeSettingPayload {
 type SidebarBadgeSettingsPayload {
   items: [SidebarBadgeSetting!]!
   totalCount: Int!
+}
+
+input SkipLotteryNotPurchasedTicketsInput {
+  bookId: ID!
+  reasonKey: String!
+  reasonNote: String
+  tickets: [LotteryTicketVersionInput!]!
 }
 
 input SplitLotteryBookInput {

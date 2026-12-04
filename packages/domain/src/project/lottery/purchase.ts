@@ -1,17 +1,24 @@
 import { matchBookScan } from "./book-scan";
-import { bookKeyOf, normalizeBookNo, parseTicketInput } from "./ticket-code";
+import {
+  bookKeyOf,
+  formatTicketNo,
+  normalizeBookNo,
+  parseTicketInput,
+  parseTicketNos,
+} from "./ticket-code";
 
 /**
  * 進貨單(專案規格 8.2、8.3;正本 `docs/modules/project/purchasing.md`「進貨單」):api 的掛接點 / 點收 /
  * 收付登記與 admin 的新增頁、檢視頁共用的常數與純函式 —— 表單代號 / 欄位 key、明細存值 → 明細列、
- * 批購金額、應付、依遊戲分組、同單本號重複、點收刷條碼的比對、點收進度與「這一次」。
+ * 批購金額、應付、依遊戲分組、同單本號重複、點收刷條碼的比對、點收進度與「這一次」;整本 / 零散兩種列
+ * (零散進貨:一列 = 一本裡連號的一段張號,金額 = 面額 × 張數 × 批購金額率)。
  */
 
 /** 進貨單綁定的模組與表單代號(規格 2.1)。 */
 export const PURCHASE_MODULE_KEY = "purchasing.purchase";
 export const PURCHASE_FORM_KEY = "purchase";
 
-/** 受管表單 `purchase` 的欄位 key(`seeds/project/revisions/purchase.r5.seed.ts`)。 */
+/** 受管表單 `purchase` 的欄位 key(`seeds/project/revisions/purchase.r6.seed.ts`)。 */
 export const PURCHASE_FIELD_KEYS = {
   /** 進貨分店(組織引用) */
   branch: "branch",
@@ -33,13 +40,17 @@ export const PURCHASE_FIELD_KEYS = {
   lines: "lines",
   /** 明細子欄:遊戲(引用 `lottery_game`,販售中) */
   game: "game",
+  /** 明細子欄:進貨方式 `whole` 整本 / `scattered` 零散(r6 起;舊版次的列沒有 = 整本) */
+  mode: "mode",
   /** 明細子欄:本號(7 位存;輸入 6 位補 0) */
   bookNo: "book_no",
-  /** 明細子欄:最後張號 */
+  /** 明細子欄:最後張號(整本 = 迄號;零散 = 這段最大的張號) */
   lastTicketNo: "last_ticket_no",
-  /** 明細子欄:張數(遊戲的整本張數,帶入) */
+  /** 明細子欄:張號區段(零散列,例 `061-100`;整本列空白;r6 起) */
+  ticketNos: "ticket_nos",
+  /** 明細子欄:張數(整本 = 遊戲的整本張數,帶入;零散 = 這段的張數) */
   tickets: "tickets",
-  /** 明細子欄:整本金額(帶入) */
+  /** 明細子欄:金額(整本 = 整本金額,帶入;零散 = 面額 × 張數) */
   bookPrice: "book_price",
   /** 明細子欄:批購金額率(整數 %;預設遊戲的值,可逐本改) */
   rate: "rate",
@@ -82,13 +93,24 @@ export const PURCHASE_PERMISSIONS = {
 /** 收付機制登記的那一邊:總部(規格 9 表)。 */
 export const PURCHASE_SETTLEMENT_SIDE = "hq";
 
+/** 明細一列的進貨方式:整本 / 零散(只進一本裡的一段張號;r6 起)。 */
+export const PURCHASE_MODE = {
+  whole: "whole",
+  scattered: "scattered",
+} as const;
+export type PurchaseMode = (typeof PURCHASE_MODE)[keyof typeof PURCHASE_MODE];
+
 /** 明細的一列(存值正規化後)。 */
 export interface PurchaseLineValue {
   rowId: string;
   gameId: string;
+  /** 進貨方式;舊版次的列(沒有這個子欄)= 整本。 */
+  mode: PurchaseMode;
   /** 7 位本號;格式不對 → null(送出時擋)。 */
   bookNo: string | null;
   lastTicketNo: number;
+  /** 零散列的張號(3 位、排序去重);整本列 = 空陣列;零散列看不懂的區段 = 空陣列(送出時擋)。 */
+  ticketNos: string[];
   tickets: number;
   bookPrice: number;
   rate: number;
@@ -165,13 +187,23 @@ export function purchaseLinesOf(
       return [];
     }
     const rawBookNo = row[PURCHASE_FIELD_KEYS.bookNo];
+    const mode =
+      row[PURCHASE_FIELD_KEYS.mode] === PURCHASE_MODE.scattered
+        ? PURCHASE_MODE.scattered
+        : PURCHASE_MODE.whole;
+    const rawTicketNos = row[PURCHASE_FIELD_KEYS.ticketNos];
     return [
       {
         rowId: row.rowId,
         gameId,
+        mode,
         bookNo:
           typeof rawBookNo === "string" ? normalizeBookNo(rawBookNo) : null,
         lastTicketNo: numberOf(row[PURCHASE_FIELD_KEYS.lastTicketNo]),
+        ticketNos:
+          mode === PURCHASE_MODE.scattered && typeof rawTicketNos === "string"
+            ? (parseTicketNos(rawTicketNos) ?? [])
+            : [],
         tickets: numberOf(row[PURCHASE_FIELD_KEYS.tickets]),
         bookPrice: numberOf(row[PURCHASE_FIELD_KEYS.bookPrice]),
         rate: numberOf(row[PURCHASE_FIELD_KEYS.rate]),
@@ -243,12 +275,15 @@ export function groupPurchaseLines<T extends PurchaseLineValue>(
   return [...groups.values()];
 }
 
-/** 同一張單裡重複的本編號(遊戲代號 + 本號);`gameCodeOf` 找不到代號的列不比。 */
+/**
+ * 同一張單裡重複的本編號(遊戲代號 + 本號);`gameCodeOf` 找不到代號的列不比。同一本可以有好幾列零散
+ * (不同段張號,例:中間有跳號分段刷),張號重疊才算重複;整本列和同一本的任何一列都算重複。
+ */
 export function duplicateBookKeysOf(
   lines: readonly PurchaseLineValue[],
   gameCodeOf: (gameId: string) => string | undefined,
 ): string[] {
-  const seen = new Set<string>();
+  const seen = new Map<string, { whole: boolean; ticketNos: Set<string> }>();
   const duplicates = new Set<string>();
   for (const line of lines) {
     const gameCode = gameCodeOf(line.gameId);
@@ -256,12 +291,84 @@ export function duplicateBookKeysOf(
       continue;
     }
     const key = bookKeyOf(gameCode, line.bookNo);
-    if (seen.has(key)) {
+    const before = seen.get(key);
+    const whole = line.mode === PURCHASE_MODE.whole;
+    if (
+      before !== undefined &&
+      (whole ||
+        before.whole ||
+        line.ticketNos.some((no) => before.ticketNos.has(no)))
+    ) {
       duplicates.add(key);
     }
-    seen.add(key);
+    const entry = before ?? { whole: false, ticketNos: new Set<string>() };
+    entry.whole ||= whole;
+    for (const no of line.ticketNos) {
+      entry.ticketNos.add(no);
+    }
+    seen.set(key, entry);
   }
   return [...duplicates];
+}
+
+/**
+ * 一段張號是不是連號(零散列一列 = 一段;中間有跳號或不連號請分段刷)。張號要已排序去重(`parseTicketNos`)。
+ */
+export function isContiguousTicketNos(ticketNos: readonly string[]): boolean {
+  return ticketNos.every(
+    (no, index) =>
+      index === 0 || Number(no) === Number(ticketNos[index - 1]) + 1,
+  );
+}
+
+/** 零散列這段的頭尾(張號數字);沒有張號 = null。 */
+export function scatteredEndsOf(
+  line: Pick<PurchaseLineValue, "ticketNos">,
+): { first: number; last: number } | null {
+  const first = line.ticketNos.at(0);
+  const last = line.ticketNos.at(-1);
+  return first === undefined || last === undefined
+    ? null
+    : { first: Number(first), last: Number(last) };
+}
+
+/**
+ * 零散列和遊戲相符(規格 8.2 零散進貨):有張號、連號一段、張號 ≤ 999、張數 = 這段的張數、
+ * 金額 = 面額 × 張數、最後張號 = 這段最大的張號。符合 → null;不符 → 原因(給錯誤訊息)。
+ */
+export type ScatteredLineProblem =
+  | "no_tickets"
+  | "not_contiguous"
+  | "tickets_mismatch"
+  | "amount_mismatch"
+  | "last_ticket_mismatch";
+
+export function scatteredLineProblemOf(
+  line: PurchaseLineValue,
+  game: { unitPrice: number },
+): ScatteredLineProblem | null {
+  const ends = scatteredEndsOf(line);
+  if (ends === null || ends.last > 999) {
+    return "no_tickets";
+  }
+  if (!isContiguousTicketNos(line.ticketNos)) {
+    return "not_contiguous";
+  }
+  if (line.tickets !== line.ticketNos.length) {
+    return "tickets_mismatch";
+  }
+  if (line.bookPrice !== game.unitPrice * line.ticketNos.length) {
+    return "amount_mismatch";
+  }
+  return line.lastTicketNo === ends.last ? null : "last_ticket_mismatch";
+}
+
+/** 零散列的張號區段文字(存值;`061-100`、單張 `071`)。 */
+export function scatteredTicketNosText(first: number, last: number): string {
+  const [low, high] = first <= last ? [first, last] : [last, first];
+  return low === high
+    ? formatTicketNo(low)
+    : `${formatTicketNo(low)}-${formatTicketNo(high)}`;
 }
 
 /** 點收刷條碼的比對結果(規格 8.2「點收一本」)。 */
@@ -269,17 +376,45 @@ export type ReceiveScanResult =
   | { kind: "invalid" }
   | { kind: "match"; row: PurchaseLineValue }
   | { kind: "already_received"; row: PurchaseLineValue }
-  /** 刷到的最後張號和單上不同 → 擋下「請退回更正」 */
+  /**
+   * 刷到的張號和單上不同 → 擋下「請退回更正」:整本 = 刷到的不是單上的最後張號;零散 = 刷到的張不在單上
+   * 這本的任何一段(`row` = 這本第一個還沒點收的列)
+   */
   | { kind: "last_ticket_mismatch"; row: PurchaseLineValue }
+  /** 零散列刷了這段的一端:等另一端(先刷哪端都可以;`otherEnd` = 還要刷的那一端) */
+  | {
+      kind: "scattered_end";
+      row: PurchaseLineValue;
+      ticketNo: number;
+      otherEnd: number;
+    }
+  /** 零散列刷到這段中間的張:請刷這段的頭尾兩張 */
+  | { kind: "scattered_not_end"; row: PurchaseLineValue }
   /** 正面的碼對到單上好幾款遊戲同本號 → 擋下,請刷背面編號或選遊戲(`gameIds` = 對到的遊戲) */
   | { kind: "ambiguous_game"; gameIds: string[] }
   /** 單上沒有這本(再查是不是別家店的進貨單:送錯分店) */
   | { kind: "not_on_purchase"; bookNo: string; gameCode: string | null };
 
+/** 零散列:刷到的張落在這本哪一列(列的張號包含它)。 */
+function scatteredRowOf(
+  rows: readonly PurchaseLineValue[],
+  ticketNo: number,
+): PurchaseLineValue | undefined {
+  return rows.find((row) => {
+    const ends = scatteredEndsOf(row);
+    return ends !== null && ticketNo >= ends.first && ticketNo <= ends.last;
+  });
+}
+
 /**
  * 刷到的碼(背面編號 / 正面編號 / 正面條碼)對這張單的明細(`matchBookScan`):背面編號有遊戲代號,遊戲 + 本號都要對;
  * 正面的碼沒有遊戲代號,用本號對 —— 有選遊戲(`pickedGameId`)只看那款遊戲;沒選而單上有好幾款遊戲同本號 →
- * `ambiguous_game`(不自動配第一筆)。刷的是這本的**最後一張**:張號要等於單上的最後張號。
+ * `ambiguous_game`(不自動配第一筆)。
+ *
+ * - 整本列:刷的是這本的**最後一張**,張號要等於單上的最後張號
+ * - 零散列(Figma PU-06-2):刷這段的頭尾兩張,先刷哪張都可以;只有一張的段刷那一張就完成。`pairRaw` = 先刷的
+ *   那一端(畫面記著);兩端都對 → `match`,只刷一端 → `scattered_end`(等另一端),刷到段中間 → `scattered_not_end`,
+ *   不在單上任何一段 → `last_ticket_mismatch`(請退回更正)
  */
 export function matchReceiveScan(
   lines: readonly PurchaseLineValue[],
@@ -287,6 +422,7 @@ export function matchReceiveScan(
   raw: string,
   gameCodeOf: (gameId: string) => string | undefined,
   pickedGameId: string | null = null,
+  pairRaw: string | null = null,
 ): ReceiveScanResult {
   const parsed = parseTicketInput(raw);
   if (parsed === null) {
@@ -306,24 +442,110 @@ export function matchReceiveScan(
   if (matched.kind === "ambiguous_game") {
     return matched;
   }
-  const row = matched.kind === "matched" ? matched.items[0] : undefined;
+  const rows = matched.kind === "matched" ? matched.items : [];
+  const whole = rows.find((line) => line.mode === PURCHASE_MODE.whole);
+  const ticketNo = Number(parsed.ticketNo);
+  const scanned = { bookNo: parsed.bookNo, gameCode };
+  if (whole !== undefined || rows.length === 0) {
+    return matchWholeScan(whole ?? rows[0], receivedRowIds, ticketNo, scanned);
+  }
+  const row = scatteredRowOf(rows, ticketNo);
   if (row === undefined) {
-    return { kind: "not_on_purchase", bookNo: parsed.bookNo, gameCode };
+    return outsideScatteredScan(rows, receivedRowIds, scanned);
   }
   if (receivedRowIds.has(row.rowId)) {
     return { kind: "already_received", row };
   }
-  return Number(parsed.ticketNo) === row.lastTicketNo
+  return matchScatteredEnds(row, ticketNo, {
+    ...scanned,
+    pair: pairRaw === null ? null : parseTicketInput(pairRaw),
+  });
+}
+
+interface ScannedBook {
+  bookNo: string;
+  gameCode: string | null;
+}
+
+function matchWholeScan(
+  row: PurchaseLineValue | undefined,
+  receivedRowIds: ReadonlySet<string>,
+  ticketNo: number,
+  scanned: ScannedBook,
+): ReceiveScanResult {
+  if (row === undefined) {
+    return { kind: "not_on_purchase", ...scanned };
+  }
+  if (receivedRowIds.has(row.rowId)) {
+    return { kind: "already_received", row };
+  }
+  return ticketNo === row.lastTicketNo
     ? { kind: "match", row }
     : { kind: "last_ticket_mismatch", row };
 }
 
-/** 點收進度與「這一次」:這一次 = 上次按 [完成這次點收](或開始點收)之後點收的本。 */
+/** 刷到的張不在這本任何一段零散裡:還有沒點收的段 → 張號不對(請退回更正),全點收了 → 已點收 */
+function outsideScatteredScan(
+  rows: readonly PurchaseLineValue[],
+  receivedRowIds: ReadonlySet<string>,
+  scanned: ScannedBook,
+): ReceiveScanResult {
+  const open = rows.find((line) => !receivedRowIds.has(line.rowId));
+  if (open !== undefined) {
+    return { kind: "last_ticket_mismatch", row: open };
+  }
+  const first = rows[0];
+  return first === undefined
+    ? { kind: "not_on_purchase", ...scanned }
+    : { kind: "already_received", row: first };
+}
+
+function matchScatteredEnds(
+  row: PurchaseLineValue,
+  ticketNo: number,
+  scanned: ScannedBook & { pair: ReturnType<typeof parseTicketInput> },
+): ReceiveScanResult {
+  const ends = scatteredEndsOf(row);
+  if (ends === null) {
+    return { kind: "last_ticket_mismatch", row };
+  }
+  if (ends.first === ends.last) {
+    return { kind: "match", row };
+  }
+  if (ticketNo !== ends.first && ticketNo !== ends.last) {
+    return { kind: "scattered_not_end", row };
+  }
+  const otherEnd = ticketNo === ends.first ? ends.last : ends.first;
+  const { pair } = scanned;
+  if (pair === null) {
+    return { kind: "scattered_end", row, ticketNo, otherEnd };
+  }
+  const pairGame = pair.gameCode ?? null;
+  const sameBook =
+    pair.bookNo === scanned.bookNo &&
+    (pairGame === null ||
+      scanned.gameCode === null ||
+      pairGame === scanned.gameCode);
+  return sameBook && Number(pair.ticketNo) === otherEnd
+    ? { kind: "match", row }
+    : { kind: "scattered_end", row, ticketNo, otherEnd };
+}
+
+/**
+ * 點收進度與「這一次」:這一次 = 上次按 [完成這次點收](或開始點收)之後點收的列。進度以「列」計(整本一列、
+ * 零散一段一列),畫面另分開寫「整本 X / M、零散 Y 張」(P14)。
+ */
 export interface ReceivingSummary<T extends PurchaseLineValue> {
   thisTime: T[];
   notArrived: T[];
   receivedCount: number;
   totalCount: number;
+  /** 整本列:已點收 / 全部。 */
+  wholeReceivedCount: number;
+  wholeTotalCount: number;
+  /** 零散列:已點收的張數 / 全部張數(沒有零散列 = 0 / 0)。 */
+  scatteredReceivedTickets: number;
+  scatteredTotalTickets: number;
 }
 
 export function receivingSummaryOf<T extends PurchaseLineValue>(
@@ -340,6 +562,22 @@ export function receivingSummaryOf<T extends PurchaseLineValue>(
     receivedCount: lines.filter((line) => receivedRowIds.has(line.rowId))
       .length,
     totalCount: lines.length,
+    wholeReceivedCount: lines.filter(
+      (line) =>
+        line.mode === PURCHASE_MODE.whole && receivedRowIds.has(line.rowId),
+    ).length,
+    wholeTotalCount: lines.filter((line) => line.mode === PURCHASE_MODE.whole)
+      .length,
+    scatteredReceivedTickets: lines
+      .filter(
+        (line) =>
+          line.mode === PURCHASE_MODE.scattered &&
+          receivedRowIds.has(line.rowId),
+      )
+      .reduce((sum, line) => sum + line.tickets, 0),
+    scatteredTotalTickets: lines
+      .filter((line) => line.mode === PURCHASE_MODE.scattered)
+      .reduce((sum, line) => sum + line.tickets, 0),
   };
 }
 

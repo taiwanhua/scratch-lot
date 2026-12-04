@@ -12,6 +12,7 @@ import {
   TICKET_STATUS,
   type TicketLocationKind,
   type TicketStatus,
+  isHeldInStore,
 } from "./ticket-events";
 
 /**
@@ -121,7 +122,7 @@ function fixedOutcomeOf(
   place: CountPlace,
   opened: boolean,
 ): RescanOutcome | null {
-  if (!ticket.inThisStore) {
+  if (!isHeldInStore(ticket.inThisStore, ticket.status)) {
     return "not_this_store";
   }
   if (ticket.gameId !== gameId) {

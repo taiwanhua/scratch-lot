@@ -1,7 +1,7 @@
 import type { BoxProps } from "@repo/ui/box";
 
 /**
- * 張數格子的十五種狀態(專案規格 7.5 的樣式表;Figma `Draft/TicketCell` 64:132 的變體)。
+ * 張數格子的十六種狀態(專案規格 7.5 的樣式表;Figma `Draft/TicketCell` 64:132 的變體)。
  * **顏色和狀態一對一固定**,每種狀態的文字、可不可以選、圖例要顯示哪幾項由使用處決定。
  *
  * | 狀態             | 規格名稱          | 樣式                                         |
@@ -21,6 +21,7 @@ import type { BoxProps } from "@repo/ui/box";
  * | `unmatchedLost`  | 待查·遺失·未對號  | 停用底 + 警告色虛線框(張數店)                |
  * | `wholesaling`    | 批售中            | 停用底 + 成功色虛線框(被批售單鎖住的未售)     |
  * | `wholesaled`     | 已批售            | 停用底 + 成功色框                            |
+ * | `notPurchased`   | 未進貨            | 預設底、次要文字色虛線框、停用字色(零散本還沒進的張) |
  */
 export const TICKET_CELL_STATES = [
   "unsold",
@@ -38,6 +39,7 @@ export const TICKET_CELL_STATES = [
   "unmatchedLost",
   "wholesaling",
   "wholesaled",
+  "notPurchased",
 ] as const;
 
 export type TicketCellState = (typeof TICKET_CELL_STATES)[number];
@@ -127,4 +129,11 @@ export const TICKET_CELL_SX: Record<TicketCellState, TicketCellSx> = {
     borderColor: "success.main",
   },
   wholesaled: { ...DISABLED, border: 2, borderColor: "success.main" },
+  notPurchased: {
+    bgcolor: "background.default",
+    color: "text.disabled",
+    border: 1,
+    borderStyle: "dashed",
+    borderColor: "text.secondary",
+  },
 };

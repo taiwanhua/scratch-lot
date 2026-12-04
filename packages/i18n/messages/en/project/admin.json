@@ -550,7 +550,8 @@
         "unmatchedSold": "Sold · unmatched",
         "unmatchedLost": "Investigating / lost · unmatched",
         "wholesaling": "In wholesale",
-        "wholesaled": "Wholesaled"
+        "wholesaled": "Wholesaled",
+        "notPurchased": "Not purchased"
       },
       "quickSelect": {
         "label": "Select a run",
@@ -609,7 +610,8 @@
       "scrapped": "Scrapped",
       "investigating": "Investigating",
       "lost": "Lost",
-      "wholesaled": "Wholesaled"
+      "wholesaled": "Wholesaled",
+      "not_purchased": "Not purchased"
     },
     "bookStates": {
       "revoked": "Revoked",
@@ -657,7 +659,8 @@
       "scrap_undo": "Scrap undone",
       "opening": "Opening entry",
       "opening_fix": "Opening correction",
-      "opening_void": "Opening entry voided"
+      "opening_void": "Opening entry voided",
+      "not_purchased_skip": "Changed to skipped"
     },
     "sources": {
       "purchase": "Purchase order",
@@ -706,6 +709,7 @@
       },
       "preExisting": "Before adoption",
       "openingEntry": "Opening entry",
+      "scatteredTag": "Partial {purchased} / {standard}",
       "stockedDays": "{days} days"
     },
     "lookup": {
@@ -799,6 +803,10 @@
       "wholesaleShippedTo": "{serial} (shipped {date} · {customer})",
       "wholesaledLocation": "{customer} (wholesaled)",
       "remainingWholesaling": " · {remaining} left (in wholesale, not for sale)",
+      "costBatch": "{serial} #{ticketNos}",
+      "costBatchValue": "{tickets} tickets · {rate}% · {cost}",
+      "costTotalLabel": "Total / average unit cost",
+      "skipNotPurchased": "Change to skipped",
       "purchasedAt": "Purchase date"
     },
     "timeline": {
@@ -1031,6 +1039,14 @@
         "submit": "Mark sold before adoption",
         "success": "Marked {count} tickets sold before adoption"
       }
+    },
+    "skipNotPurchased": {
+      "title": "Change to skipped",
+      "selected": "{count} not-purchased tickets selected: {ranges}",
+      "hint": "Use this when the book does not actually have these numbers. The book's last ticket number then grows by {count} (#{from}–{to}, not purchased).",
+      "reason": "Reason",
+      "submit": "Change to skipped",
+      "success": "{count} tickets changed to skipped"
     },
     "saleEligibility": {
       "qualified": "Eligible",
@@ -3065,7 +3081,8 @@
           "invalid": "Unknown code; scan the back number or front barcode of the last ticket",
           "no_game": "Front barcodes have no game code; pick the game first",
           "unknown_game": "Game code {gameCode} is not on sale",
-          "duplicate": "Book {bookNo} is already on this purchase"
+          "duplicate": "Book {bookNo} is already on this purchase",
+          "overlap": "This ticket of book {bookNo} overlaps another segment on this purchase"
         },
         "pickBranch": "Pick the receiving store first",
         "empty": "No books yet: scan the last ticket of a book",
@@ -3075,7 +3092,9 @@
           "tickets": "Tickets",
           "bookPrice": "Book price",
           "rate": "Purchase rate",
-          "amount": "Purchase amount"
+          "amount": "Purchase amount",
+          "ticketOrSegment": "Last ticket / tickets",
+          "faceAmount": "Face amount"
         },
         "rateOf": "Purchase rate of book {bookNo}",
         "groupTitle": "{code} {name} · {price} ({books} books) subtotal {subtotal}",
@@ -3089,7 +3108,26 @@
         "saveDraft": "Save draft",
         "submit": "Submit",
         "draftSaved": "Draft saved",
-        "submitted": "Purchase submitted"
+        "submitted": "Purchase submitted",
+        "groupTitleScattered": "{code} {name} · {price} ({books} books + {tickets} scattered tickets) subtotal {subtotal}",
+        "scattered": {
+          "mode": "Purchase type",
+          "modes": {
+            "whole": "Whole book",
+            "scattered": "Scattered (not a whole book)"
+          },
+          "detail": "Scattered",
+          "waiting": "Waiting for the other end: {bookNo} #{ticketNo} scanned. Scan the other end of the segment, or press [Just this ticket]",
+          "keepSingle": "Just this ticket",
+          "waitingRow": "#{ticketNo} scanned · waiting for the other end",
+          "waitingFooter": "{count} rows are waiting for the other end: scan the other end of the segment, or press [Just this ticket]",
+          "problems": {
+            "whole_exists": "Book {bookNo} is already in the system as a whole book ({store}) and cannot be purchased again",
+            "overlap": "#{ticketNos} were already purchased{documents}; scan other tickets",
+            "dealer_mismatch": "This book was purchased from {dealer} before; a book must be purchased from the same class A dealer"
+          },
+          "problemsFooter": "{count} scattered rows cannot be purchased; remove or rescan them before submitting"
+        }
       },
       "view": {
         "title": "Purchase",
@@ -3107,7 +3145,8 @@
         "purchaseTotal": "Purchase total",
         "status": "Status",
         "aria": "Purchase records",
-        "empty": "No purchase records yet"
+        "empty": "No purchase records yet",
+        "booksWithScattered": "{books} books + {tickets} tickets"
       },
       "redemption": {
         "title": "Redemptions (tick the winning tickets taken to redeem this time)",
@@ -3175,7 +3214,11 @@
         "PURCHASE_SCAN_AMBIGUOUS_GAME": "Several games share this book number; scan the back code or pick a game",
         "TRANSFER_SCAN_AMBIGUOUS_GAME": "Several games share this book number; scan the back code or pick a game",
         "ticketAlreadyReceived": "{count, plural, =1 {This ticket is already received} other {{tickets} are already received}}",
-        "TRANSFER_WHOLE_ROW_TICKETS": "Scan one ticket of a whole-book line to receive the whole book"
+        "TRANSFER_WHOLE_ROW_TICKETS": "Scan one ticket of a whole-book line to receive the whole book",
+        "PURCHASE_SCATTERED_END": "Waiting for the other end",
+        "PURCHASE_SCATTERED_NOT_END": "This ticket is in the middle of the segment; scan the first or last ticket",
+        "PURCHASE_SCATTERED_WHOLE_EXISTS": "This book is already in the system as a whole book; return the purchase for correction",
+        "PURCHASE_SCATTERED_OVERLAP": "Some tickets in this segment were already purchased; return the purchase for correction"
       },
       "wrongStore": {
         "title": "This book was not sent to this store",
@@ -3195,7 +3238,18 @@
         "received": "received {received} / {total}",
         "separator": ", "
       },
-      "partial": "Partly received"
+      "partial": "Partly received",
+      "scattered": {
+        "waiting": "Waiting for the other end: {bookNo} #{ticketNo} scanned; scan the other end #{otherEnd}",
+        "detail": "Scattered",
+        "ticketColumn": "Last ticket / tickets",
+        "amountColumn": "Amount",
+        "progress": "Whole books {wholeReceived} / {wholeTotal}, scattered {scatteredReceived} / {scatteredTotal} tickets",
+        "completeAmount": "Finish this receiving ({amount})",
+        "completedAmount": "Received {amount} this time",
+        "amountSegments": "{segments} segments",
+        "amountBooksAndSegments": "{books} books + {segments} segments"
+      }
     },
     "transfer": {
       "badgeDescription": "Transfers waiting for your receiving (second step)",
@@ -3301,7 +3355,8 @@
           "wholesaled": "#{ticketNo} has been wholesaled; cannot transfer",
           "inTransit": "#{ticketNo} is in transit; cannot transfer",
           "skipped": "#{ticketNo} is recorded as skipped; cannot transfer",
-          "elsewhere": "#{ticketNo} is in another store; cannot transfer"
+          "elsewhere": "#{ticketNo} is in another store; cannot transfer",
+          "notPurchased": "#{ticketNo} has not been purchased and cannot be transferred"
         },
         "cellStates": {
           "counter": "on a counter",
@@ -3314,7 +3369,8 @@
           "wholesaled": "Wholesaled",
           "inTransit": "in transit",
           "skipped": "skipped",
-          "elsewhere": "in another store"
+          "elsewhere": "in another store",
+          "notPurchased": "Not purchased"
         },
         "blockedHandling": {
           "counter": "Recall them to stock, ",
@@ -3327,7 +3383,8 @@
           "wholesaled": "",
           "inTransit": "",
           "skipped": "",
-          "elsewhere": ""
+          "elsewhere": "",
+          "notPurchased": ""
         },
         "blockedRow": "{game} · {bookNo}: {ranges} are now {state} and cannot be transferred. {handling}or remove them from this line and submit again."
       },
@@ -3442,9 +3499,9 @@
         },
         "branch": "Receiving store",
         "dealer": "Class A dealer",
-        "thisTime": "Receiving #{no} ({count} books)",
-        "receivedSoFar": "Received ({count} books)",
-        "missing": "Not yet arrived ({count} books)",
+        "thisTime": "Receiving #{no} ({amount})",
+        "receivedSoFar": "Received ({amount})",
+        "missing": "Not yet arrived ({amount})",
         "noneMissing": "Not yet arrived: none",
         "columns": {
           "game": "Game",
@@ -3454,7 +3511,10 @@
         "progress": "{received} / {total}",
         "bookNos": "Books: ",
         "receiverSign": "Received by",
-        "courierSign": "Courier"
+        "courierSign": "Courier",
+        "bookCount": "{books} books",
+        "booksAndTickets": "{books} books + {tickets} tickets",
+        "scatteredLine": "{bookNo} {segment} ({tickets} tickets)"
       },
       "transferShipment": {
         "title": "Transfer shipping slip",
@@ -3638,7 +3698,8 @@
           "transferring": "{bookNo} is being transferred ({serialNo}) and cannot be wholesaled",
           "wholesaling": "{bookNo} is being wholesaled ({serialNo})",
           "locked": "{bookNo} is locked by another document",
-          "not_in_stock": "{bookNo} is not whole and unsold in stock"
+          "not_in_stock": "{bookNo} is not whole and unsold in stock",
+          "scattered": "{bookNo} is a partial book (some tickets not purchased) and cannot be wholesaled"
         },
         "columns": {
           "book": "Game / book",

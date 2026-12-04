@@ -98,7 +98,7 @@ const purchaseLinesOf = (
 };
 
 /**
- * 本的詳情的三張小卡(Figma IN-03、IN-03-5、IN-04-6):來源(進貨單 / 調貨單、批購甲類;期初建檔的本寫建檔人與時間、
+ * 本的詳情的三張小卡(Figma IN-03、IN-03-5、IN-04-6、零散本 IN-03-7):來源(進貨單 / 調貨單、批購甲類;期初建檔的本寫建檔人與時間、
  * 批購甲類與批購日(沒填 = 導入前既有),有 `inventory.opening` 時多 [編輯批購資料])、所在(未售的張依分店與收銀點分組)、
  * 成本(要 `inventory.show-cost`;沒有時 api 不回、卡片不顯示)。
  */
@@ -241,9 +241,28 @@ export const BookInfoCards = ({
                 rate: detail.cost.rate,
               }),
             },
+            // 零散本分兩批以上:逐批列張號、張數、率、成本,再列合計與平均單張成本(Figma IN-03-7)
+            ...(detail.cost.batches.length > 1
+              ? detail.cost.batches.map((batch, index) => ({
+                  key: `batch-${String(index)}`,
+                  label: t("book.costBatch", {
+                    serial: batch.refSerialNo ?? t("stock.none"),
+                    ticketNos: formatTicketRanges(batch.ticketNos),
+                  }),
+                  value: t("book.costBatchValue", {
+                    tickets: batch.ticketNos.length,
+                    rate: batch.rate,
+                    cost: moneyText(batch.cost),
+                  }),
+                }))
+              : []),
             {
               key: "cost",
-              label: t("book.costValueLabel"),
+              label: t(
+                detail.cost.batches.length > 1
+                  ? "book.costTotalLabel"
+                  : "book.costValueLabel",
+              ),
               value: `${moneyText(detail.cost.cost)} / ${moneyText(Math.round(detail.cost.unitCost))}`,
             },
           ]}

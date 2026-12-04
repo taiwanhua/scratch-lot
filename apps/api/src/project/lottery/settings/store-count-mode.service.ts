@@ -18,7 +18,6 @@ import {
   isWholeStoreSession,
   liveMovePausesOf,
   movePauseBlockOf,
-  pendingSkipCountOf,
   renumberApprovalOf,
   renumberStoreDueAtOf,
   sessionMinutesLeftOf,
@@ -64,6 +63,7 @@ import { LotteryStocktakesRepository } from "../../database/lottery-stocktakes/l
 import { tenantOfOperator } from "../../tenant-scope/operator-tenant";
 import { bookStateConditionsOf } from "../inventory/book-state-filter";
 import { type TenantOrg, isStoreOrg } from "../inventory/store-orgs";
+import { pendingSkipCountOfBook } from "../tickets/books.service";
 
 type CountModeRecord = Persisted<LotteryStoreCountModeDocument>;
 
@@ -1303,11 +1303,7 @@ export class StoreCountModeService {
             gameCode: book.gameCode,
             gameName: gameName.get(String(book.gameId)) ?? "",
             bookNo: displayBookNo(book.bookNo),
-            pendingCount: pendingSkipCountOf(
-              Number(book.lastTicketNo),
-              book.standardTickets,
-              book.skippedTicketNos.length,
-            ),
+            pendingCount: pendingSkipCountOfBook(book),
           },
         ];
       })

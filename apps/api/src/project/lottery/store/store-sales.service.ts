@@ -18,12 +18,13 @@ import {
   type TicketSoldSource,
   changedAfterSaleOf,
   displayTicketKey,
+  isAbsentTicketStatus,
+  isHeldInStore,
   isMatchingCountMode,
   isOpeningSold,
   isSealedInStore,
   normalizeBookNo,
   parseTicketInput,
-  pendingSkipCountOf,
   pickForReversal,
   saleUndoBlockOf,
   storeScanDecisionOf,
@@ -47,7 +48,7 @@ import {
 } from "../../database/lottery-inventory/lottery-inventory.repository";
 import { LotteryShiftsRepository } from "../../database/lottery-store/lottery-shifts.repository";
 import { LOTTERY_FIELD_CATEGORIES } from "../field-options/lottery-field-options";
-import { countsOfBook } from "../tickets/books.service";
+import { countsOfBook, pendingSkipCountOfBook } from "../tickets/books.service";
 import { TicketLedgerService } from "../tickets/ticket-ledger.service";
 import type { TicketEventInput } from "../tickets/ticket-ledger.types";
 import { TicketLockDocuments } from "../tickets/ticket-lock-documents";
@@ -122,11 +123,7 @@ const isMissing = (ticket: TicketRecord): boolean =>
   ticket.status === TICKET_STATUS.lost;
 
 const pendingSkipOf = (book: BookRecord): number =>
-  pendingSkipCountOf(
-    Number(book.lastTicketNo),
-    book.standardTickets,
-    book.skippedTicketNos.length,
-  );
+  pendingSkipCountOfBook(book);
 
 const isShiftMine = (
   operator: OperatorContext,
@@ -573,7 +570,7 @@ export class StoreSalesService {
     // 這家店原封不動:整本都在這家店、從沒拆過、張全是未售在庫存
     return isSealedInStore(
       { counts: countsOfBook(book), firstOpenedAt: book.firstOpenedAt ?? null },
-      tickets.filter((item) => item.status !== TICKET_STATUS.skipped).length,
+      tickets.filter((item) => !isAbsentTicketStatus(item.status)).length,
     );
   }
 
@@ -988,7 +985,8 @@ export class StoreSalesService {
       return null;
     }
     const id = String(scanned._id);
-    if (!scanned.orgId.equals(store.orgId)) {
+    // 未進貨的張實體不在本租戶:當不是本店的張
+    if (!isHeldInStore(scanned.orgId.equals(store.orgId), scanned.status)) {
       throw notSellableError(id, "not_this_store");
     }
     if (scanned.lockedBy !== null) {
@@ -1251,9 +1249,7 @@ export class StoreSalesService {
       { bookId: book._id, orgId: store.orgId },
       { sort: { ticketNo: 1 } },
     );
-    const usable = all.filter(
-      (ticket) => ticket.status !== TICKET_STATUS.skipped,
-    );
+    const usable = all.filter((ticket) => !isAbsentTicketStatus(ticket.status));
     const [points, games, soldShifts] = await Promise.all([
       this.support.cashPointsOf(operator, store.orgId),
       this.support.gamesOf(operator, [book.gameId]),

@@ -12,6 +12,7 @@ import {
   WHOLESALE_SETTLEMENT_SIDE,
   type WholesaleHeader,
   type WholesaleLineValue,
+  isAbsentTicketStatus,
   wholesaleAmountOf,
   wholesaleHeaderOf,
   wholesaleLinesOf,
@@ -321,7 +322,7 @@ export class WholesaleRules {
     const wanted = new Map(
       [...ticketsOf.values()]
         .flat()
-        .filter((ticket) => ticket.status !== TICKET_STATUS.skipped)
+        .filter((ticket) => !isAbsentTicketStatus(ticket.status))
         .map((ticket) => [String(ticket._id), ticket._id] as const),
     );
     const locked = await this.lockedTicketsOf(
@@ -503,7 +504,7 @@ export class WholesaleRules {
     ]);
     const usable = [...ticketsOf.values()]
       .flat()
-      .filter((ticket) => ticket.status !== TICKET_STATUS.skipped);
+      .filter((ticket) => !isAbsentTicketStatus(ticket.status));
     return (
       ticketsOf.size === bookIds.length &&
       usable.length === locked.length &&

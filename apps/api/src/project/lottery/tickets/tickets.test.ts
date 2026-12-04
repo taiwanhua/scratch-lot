@@ -468,6 +468,79 @@ describe("張數核心(帳本 + 本 + 預計要給本數)", () => {
       expect(await isGameInUse(tenant, gameId)).toBe(true);
     });
 
+    it("零散進貨:只有進的張是未售、寫進貨事件;其他張未進貨、不算總張數 / 剩餘 / 持有,之後點收改未售可在別店", async () => {
+      const operator = storeOperator(storeA);
+      const purchased = Array.from({ length: 40 }, (_, index) =>
+        String(61 + index).padStart(3, "0"),
+      );
+      const result = await transactions.withTransaction((session) =>
+        booksService.createBook(session, operator, {
+          orgId: storeA,
+          gameId,
+          bookNo: "056600",
+          lastTicketNo: 100,
+          rate: 92,
+          cost: 7360,
+          unitCost: 184,
+          purchasedTicketNos: purchased,
+        }),
+      );
+      expect(result.pendingSkipCount).toBe(0);
+      expect(result.book.ticketCounts).toMatchObject({
+        stock: 40,
+        notPurchased: 60,
+      });
+      const tickets = await ticketsOf(result.book._id);
+      expect(tickets).toHaveLength(100);
+      expect(
+        tickets.filter((ticket) => ticket.status === "not_purchased"),
+      ).toHaveLength(60);
+      expect(tickets[60]).toMatchObject({ status: "unsold", unitCost: 184 });
+      const purchases = await api.connection
+        .collection("lottery_ticket_events")
+        .countDocuments({ bookId: result.book._id });
+      expect(purchases).toBe(40);
+      await expect(
+        booksService.statsOf(operator, result.book._id),
+      ).resolves.toMatchObject({
+        pendingSkipCount: 0,
+        remainingCount: 40,
+        totalCount: 40,
+        state: "unopened",
+        holdings: [{ orgId: String(storeA), count: 40 }],
+      });
+      // 第二批由甲二店點收 #001–010:未進貨 → 未售、換到甲二店,持有分店兩家
+      const second = tickets.slice(0, 10);
+      await transactions.withTransaction((session) =>
+        ledger.applyTicketEvents(
+          session,
+          { operator: storeOperator(storeB), crossStoreTenantId: tenant },
+          second.map((ticket) => ({
+            ticketId: ticket._id,
+            expectedVersion: ticket.version,
+            expectedStatuses: ["not_purchased"],
+            type: TICKET_EVENT_TYPE.purchase,
+            patch: {
+              status: "unsold",
+              orgId: storeB,
+              location: { kind: TICKET_LOCATION_KIND.stock, cashPointId: null },
+              unitCost: 180,
+            },
+          })),
+        ),
+      );
+      const book = await api.connection
+        .collection<{
+          holderOrgIds: Types.ObjectId[];
+          ticketCounts: Record<string, number>;
+        }>("lottery_books")
+        .findOne({ _id: result.book._id });
+      expect(book?.ticketCounts).toMatchObject({ stock: 50, notPurchased: 50 });
+      expect(book?.holderOrgIds.map(String).toSorted(byText)).toEqual(
+        [String(storeA), String(storeB)].toSorted(byText),
+      );
+    });
+
     it("點收分店不在點收人的可見範圍 → 寫不進去", async () => {
       await expect(
         transactions.withTransaction((session) =>

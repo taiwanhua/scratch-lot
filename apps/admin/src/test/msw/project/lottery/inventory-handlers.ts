@@ -36,6 +36,10 @@ import {
   sampleReasonOptions,
   sampleStockOverview,
 } from "./inventory-stock-fixtures";
+import {
+  type SkipNotPurchasedInput,
+  skipNotPurchasedHandler,
+} from "./skip-not-purchased-handler";
 import { type UndoScrapInput, undoScrapHandler } from "./undo-scrap-handler";
 
 /**
@@ -61,6 +65,7 @@ export interface InventoryWorld {
     recover: RecoverLotteryTicketsMutationVariables["input"][];
     scrap: ScrapLotteryTicketsMutationVariables["input"][];
     undoScrap: UndoScrapInput[];
+    skipNotPurchased: SkipNotPurchasedInput[];
     allocation: SetLotteryAllocationMutationVariables["input"][];
   };
 }
@@ -118,6 +123,7 @@ export const inventoryWorld = ({
     recover: [],
     scrap: [],
     undoScrap: [],
+    skipNotPurchased: [],
     allocation: [],
   };
   const forbidden = (permission: string) =>
@@ -406,6 +412,7 @@ export const inventoryWorld = ({
       });
     }),
     undoScrapHandler({ inputs, forbidden, has, updateTickets }),
+    skipNotPurchasedHandler({ inputs, forbidden, updateTickets }),
   ];
   return { handlers, inputs };
 };

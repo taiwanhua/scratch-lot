@@ -3,6 +3,7 @@ import type { ClientSession, Types } from "mongoose";
 
 import { COLLATION_LOCALE } from "@repo/domain/collation";
 import {
+  ABSENT_TICKET_STATUSES,
   type CountMode,
   type CountPickBook,
   type CounterScanContext,
@@ -172,7 +173,10 @@ export class StoreCounterService {
     const store = await this.support.mustStore(operator, orgIdText);
     const rows = await this.tickets.aggregate(operator, [
       {
-        $match: { orgId: store.orgId, status: { $ne: TICKET_STATUS.skipped } },
+        $match: {
+          orgId: store.orgId,
+          status: { $nin: [...ABSENT_TICKET_STATUSES] },
+        },
       },
       {
         $group: {
@@ -286,7 +290,7 @@ export class StoreCounterService {
         {
           bookId: book._id,
           orgId: store.orgId,
-          status: { $ne: TICKET_STATUS.skipped },
+          status: { $nin: [...ABSENT_TICKET_STATUSES] },
         },
         { session },
       );

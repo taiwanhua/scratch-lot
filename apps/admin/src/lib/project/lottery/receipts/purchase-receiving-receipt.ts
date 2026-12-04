@@ -1,5 +1,7 @@
 import {
   PURCHASE_FIELD_KEYS,
+  PURCHASE_MODE,
+  displayBookNo,
   purchaseHeaderOf,
 } from "@repo/domain/project/lottery";
 import type {
@@ -34,7 +36,13 @@ export interface PurchaseReceivingReceiptInput {
   groups: readonly {
     gameCode: string;
     gameName: string;
-    rows: readonly { rowId: string; bookNo: string; received: boolean }[];
+    rows: readonly {
+      rowId: string;
+      bookNo: string;
+      received: boolean;
+      /** 零散列(2026-12 客戶回饋 P8):張號區段文字(`061-100`)與張數;整本列不給 */
+      scattered?: { ticketNos: string; tickets: number };
+    }[];
   }[];
   /**
    * 印哪一次點收([完成這次點收] 時給的點收批次;補印照它重排版,和原單一致)。
@@ -50,7 +58,57 @@ type Row = Group["rows"][number];
 
 const gameText = (group: Group) => `${group.gameCode} ${group.gameName}`;
 
-/** 每個遊戲一列 + 一行本號區段;沒有本的遊戲不列(調貨點收單另有自己的一份:號碼要分整本 / 選張)。 */
+/** 零散列的張號區段顯示(`061-100` → `#061–100`;單張 `#071`)。 */
+export const segmentDisplayOf = (ticketNos: string): string =>
+  ticketNos === "" ? "" : `#${ticketNos.replaceAll("-", "–")}`;
+
+/** 整本列的本數與零散列的張數。 */
+const amountsOf = (rows: readonly Row[]) => ({
+  books: rows.filter((row) => row.scattered === undefined).length,
+  tickets: rows.reduce((sum, row) => sum + (row.scattered?.tickets ?? 0), 0),
+  hasScattered: rows.some((row) => row.scattered !== undefined),
+});
+
+/** 一組的本數欄:沒有零散列 = 本數;有 = 「X 本 + Y 張」。 */
+const countTextOf = (t: ReceiptTranslator, rows: readonly Row[]): string => {
+  const { books, tickets, hasScattered } = amountsOf(rows);
+  return hasScattered
+    ? t("purchaseReceiving.booksAndTickets", { books, tickets })
+    : String(books);
+};
+
+/** 標題列的數量:「3 本」;有零散列 →「2 本 + 40 張」。 */
+const amountTextOf = (t: ReceiptTranslator, rows: readonly Row[]): string => {
+  const { books, tickets, hasScattered } = amountsOf(rows);
+  return hasScattered
+    ? t("purchaseReceiving.booksAndTickets", { books, tickets })
+    : t("purchaseReceiving.bookCount", { books });
+};
+
+/** 零散列一行一段:「本號 #061–100(40 張)」。 */
+const scatteredLinesOf = (
+  t: ReceiptTranslator,
+  rows: readonly Row[],
+): ReceiptBlock[] =>
+  rows.flatMap((row) =>
+    row.scattered === undefined
+      ? []
+      : [
+          {
+            type: "text" as const,
+            text: t("purchaseReceiving.scatteredLine", {
+              bookNo: displayBookNo(row.bookNo),
+              segment: segmentDisplayOf(row.scattered.ticketNos),
+              tickets: row.scattered.tickets,
+            }),
+          },
+        ],
+  );
+
+/**
+ * 每個遊戲一列 + 一行本號區段(整本)與零散列一行一段;沒有本的遊戲不列
+ * (調貨點收單另有自己的一份:號碼要分整本 / 選張)。
+ */
 const bookSectionOf = (
   t: ReceiptTranslator,
   picked: readonly { group: Group; rows: readonly Row[] }[],
@@ -58,7 +116,8 @@ const bookSectionOf = (
 ): ReceiptBlock[] =>
   picked.flatMap(({ group, rows }) => {
     const received = group.rows.filter((row) => row.received).length;
-    const { numbers, digits } = bookNumbersOf(rows.map((row) => row.bookNo));
+    const whole = rows.filter((row) => row.scattered === undefined);
+    const { numbers, digits } = bookNumbersOf(whole.map((row) => row.bookNo));
     return [
       {
         type: "table" as const,
@@ -66,21 +125,26 @@ const bookSectionOf = (
           progress
             ? ([
                 gameText(group),
-                String(rows.length),
+                countTextOf(t, rows),
                 t("purchaseReceiving.progress", {
                   received,
                   total: group.rows.length,
                 }),
               ] as const)
-            : ([gameText(group), String(rows.length)] as const),
+            : ([gameText(group), countTextOf(t, rows)] as const),
         ],
       },
-      {
-        type: "range" as const,
-        label: t("purchaseReceiving.bookNos"),
-        numbers,
-        digits,
-      },
+      ...(whole.length === 0
+        ? []
+        : [
+            {
+              type: "range" as const,
+              label: t("purchaseReceiving.bookNos"),
+              numbers,
+              digits,
+            },
+          ]),
+      ...scatteredLinesOf(t, rows),
     ];
   });
 
@@ -104,8 +168,12 @@ export const purchaseReceivingReceiptOf = (
       .filter(({ rows }) => rows.length > 0);
   const received = pick(isPicked);
   const missing = pick((row) => !row.received);
+  // 「3 本」;有零散列 →「2 本 + 40 張」
   const count = (items: typeof received) =>
-    items.reduce((sum, item) => sum + item.rows.length, 0);
+    amountTextOf(
+      t,
+      items.flatMap((item) => item.rows),
+    );
 
   const missingBlocks: ReceiptBlock[] =
     missing.length === 0
@@ -113,7 +181,7 @@ export const purchaseReceivingReceiptOf = (
       : [
           {
             type: "text",
-            text: t("purchaseReceiving.missing", { count: count(missing) }),
+            text: t("purchaseReceiving.missing", { amount: count(missing) }),
             bold: true,
           },
           ...bookSectionOf(t, missing, false),
@@ -144,10 +212,10 @@ export const purchaseReceivingReceiptOf = (
         type: "text",
         text:
           batch === null
-            ? t("purchaseReceiving.receivedSoFar", { count: count(received) })
+            ? t("purchaseReceiving.receivedSoFar", { amount: count(received) })
             : t("purchaseReceiving.thisTime", {
                 no: batch.no,
-                count: count(received),
+                amount: count(received),
               }),
         bold: true,
       },
@@ -216,6 +284,9 @@ export const purchaseReceivingInputOf = (
         rowId: row.rowId,
         bookNo: row.bookNo,
         received: row.received,
+        ...(row.mode === PURCHASE_MODE.scattered && {
+          scattered: { ticketNos: row.ticketNos ?? "", tickets: row.tickets },
+        }),
       })),
     })),
     batch,
