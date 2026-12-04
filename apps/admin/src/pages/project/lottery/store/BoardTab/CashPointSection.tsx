@@ -177,9 +177,27 @@ export const CashPointSection = ({
             const open = books.find((book) => book.bookId === expandedBookId);
             return (
               <Fragment key={total.gameId}>
+                {/*
+                  同一遊戲的本包在一個分組框(框線 + 淡底色),本數多時框內換行,
+                  一眼看得出框內是同一遊戲的不同本(客戶回饋 2026-12:同遊戲本數多時卡片被切掉)
+                */}
                 <Stack
                   spacing={1}
-                  sx={{ width: { xs: "100%", sm: "auto" }, minWidth: 0 }}
+                  role="group"
+                  aria-label={t("card.title", {
+                    code: total.gameCode,
+                    name: total.gameName,
+                  })}
+                  sx={{
+                    width: { xs: "100%", sm: "auto" },
+                    maxWidth: "100%",
+                    minWidth: 0,
+                    p: 1.5,
+                    border: 1,
+                    borderColor: "divider",
+                    borderRadius: 2,
+                    bgcolor: "action.hover",
+                  }}
                 >
                   <Stack
                     direction="row"
@@ -199,17 +217,16 @@ export const CashPointSection = ({
                       })}
                     </Typography>
                   </Stack>
-                  <Box
-                    sx={{
-                      display: "grid",
-                      gap: 1.5,
-                      gridTemplateColumns: {
-                        xs: "1fr",
-                        sm: `repeat(${String(books.length)}, 240px)`,
-                      },
-                    }}
-                  >
-                    {books.map((book) => renderCard(book))}
+                  {/* 卡片寬 240px(與編號店格線的最小欄寬一致);放不下就換行,不再固定一列 */}
+                  <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
+                    {books.map((book) => (
+                      <Box
+                        key={book.bookId}
+                        sx={{ width: { xs: "100%", sm: 240 }, minWidth: 0 }}
+                      >
+                        {renderCard(book)}
+                      </Box>
+                    ))}
                   </Box>
                 </Stack>
                 {/* 展開的區塊占滿整列,接在這個遊戲的後面 */}

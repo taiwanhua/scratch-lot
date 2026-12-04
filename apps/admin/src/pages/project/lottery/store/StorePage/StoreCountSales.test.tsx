@@ -61,6 +61,14 @@ describe("店面管理:張數店的銷售", () => {
         .some((node) => node.tagName === "H4"),
     ).toBe(true);
     expect(within(counter).getByText("剩 18 張 · 1 本")).toBeInTheDocument();
+    // 同遊戲的本包在一個分組框裡(本數多時框內換行,不會被切掉)
+    const group = within(counter)
+      .getByText("剩 18 張 · 1 本")
+      .closest<HTMLElement>('[role="group"]');
+    expect(group).not.toBeNull();
+    expect(within(group ?? counter).getAllByText("約").length).toBeGreaterThan(
+      0,
+    );
     expect(within(counter).getAllByText("約")).toHaveLength(4);
     expect(
       within(counter).getByRole("button", { name: "依張數標記售出" }),
