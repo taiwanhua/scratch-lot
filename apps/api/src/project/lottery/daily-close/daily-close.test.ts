@@ -20,6 +20,7 @@ import {
   STORE_PERMISSIONS as S,
   serializeDailyCloseDraft,
 } from "@repo/domain/project/lottery";
+import { CHECKOUT_HANDOVER_REF_TYPE } from "@repo/domain/project/lottery-accounts";
 import { LOTTERY_FIELD_CATEGORY_KEYS } from "@repo/domain/project/lottery-fields";
 import type { StepDef } from "@repo/domain/workflow";
 
@@ -1447,5 +1448,65 @@ describe("日結與存銀行(GraphQL 端點 + 真 MongoDB)", () => {
       since: "2026-10-24",
     });
     expect(await runAt("25", "15:30")).toEqual([]);
+  });
+
+  it("交班投庫(規格 6.9;第 17 章 #14):日結第 ③ 步「投庫」含各班的交班投庫,清點相符差額 0;核准後小金庫從清點金額起算", async () => {
+    const store = await newStore("交班投庫店");
+    await pastDaily(store.orgId, taipei("19", "23:00"), 10_000);
+    now("20", "08:00");
+    const handover = async (
+      cashPointId: Types.ObjectId,
+      closedAt: Date,
+      amount: number,
+    ) => {
+      const shiftId = await closedShift(store.orgId, cashPointId, closedAt);
+      // 交班結帳送出時寫的那一筆(欄位同 `CheckoutService.writeHandoverDeposit`)
+      await connection.collection(LOTTERY_CASH_MOVEMENTS_COLLECTION).insertOne({
+        orgId: store.orgId,
+        tenantId: tenant,
+        occurredAt: closedAt,
+        type: "deposit",
+        from: "drawer",
+        to: "vault",
+        reason: null,
+        cashPointId,
+        shiftId,
+        attributedShiftId: null,
+        postCloseOf: null,
+        amount,
+        refType: CHECKOUT_HANDOVER_REF_TYPE,
+        refId: new Types.ObjectId(),
+        refRevision: null,
+        settlementSide: null,
+        payee: null,
+        note: "交班結帳",
+        reversalOf: null,
+        bankTransactionId: null,
+        moduleKey: "accounts",
+        ...base(),
+      });
+    };
+    await handover(store.counter, taipei("20", "18:00"), 8500);
+    await handover(store.stall, taipei("20", "22:00"), 6000);
+    now("20", "22:30");
+    const view = await wizard(store.orgId);
+    expect(view.vaultExpected).toBe(24_500);
+    expect(
+      view.vaultItems
+        .filter((item) => item.amount !== 0)
+        .map((item) => [item.kind, item.count, item.amount]),
+    ).toEqual([
+      ["opening", 0, 10_000],
+      ["deposits", 2, 14_500],
+    ]);
+    const id = await submitOk(lead, dailyDraftOf(store.orgId, 24_500));
+    expect(await checkoutOf(id)).toMatchObject({
+      expected: 24_500,
+      counted: 24_500,
+      difference: 0,
+    });
+    now("21", "09:00");
+    await decideOn(world, manager, id, "APPROVE");
+    expect(await vaultOf(store.orgId)).toBe(24_500);
   });
 });

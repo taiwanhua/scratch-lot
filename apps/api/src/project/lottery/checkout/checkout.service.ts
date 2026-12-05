@@ -24,7 +24,10 @@ import {
   requiresRedemptionTotal,
   withDeclaredCashItems,
 } from "@repo/domain/project/lottery";
-import { CUSTOMER_ADVANCE_SOURCE } from "@repo/domain/project/lottery-accounts";
+import {
+  CHECKOUT_HANDOVER_REF_TYPE,
+  CUSTOMER_ADVANCE_SOURCE,
+} from "@repo/domain/project/lottery-accounts";
 import { LOTTERY_FIELD_CATEGORY_KEYS } from "@repo/domain/project/lottery-fields";
 
 import {
@@ -48,6 +51,7 @@ import {
   type CustomerAdvanceAccountRecord,
   CustomerAdvanceLedger,
 } from "../accounts/customer-advance-ledger";
+import { CashLedgerService } from "../cash/cash-ledger.service";
 import { LOTTERY_FIELD_CATEGORIES } from "../field-options/lottery-field-options";
 import { StoreCountModeService } from "../settings/store-count-mode.service";
 import { StocktakeSessions } from "../stocktake/stocktake-sessions";
@@ -114,6 +118,7 @@ export class CheckoutService {
     private readonly countModes: StoreCountModeService,
     private readonly stocktakeSessions: StocktakeSessions,
     private readonly customerAdvances: CustomerAdvanceLedger,
+    private readonly cashLedger: CashLedgerService,
   ) {}
 
   // ---- 守門 ----
@@ -785,7 +790,70 @@ export class CheckoutService {
       { $set: { openingFloat: draft.leftForNext } },
       { session },
     );
+    await this.writeHandoverDeposit(session, reader, shift, submission, {
+      amount: counted - draft.leftForNext,
+      occurredAt: now,
+    });
     await this.support.publish({ orgId: shift.orgId, tenantId });
+  }
+
+  /**
+   * **交班投庫**(規格 6.9,使用者 2026-12-06 定案):送出時把「實點 − 留給下一班」記成投庫(抽屜 → 小金庫),
+   * 現場交班後把營收裝袋放進小金庫。不檢查抽屜應有(照實點);金額 0 不寫。退回後再送出:這張申請目前有效的那一筆
+   * 金額沒變 → 保留;變了 → 沖正再依新金額寫。這一班的應有不算它(`CHECKOUT_HANDOVER_REF_TYPE`)。
+   */
+  private async writeHandoverDeposit(
+    session: ClientSession,
+    reader: OperatorContext,
+    shift: ShiftRecord,
+    submission: { _id: Types.ObjectId; serialNo?: string | null },
+    next: { amount: number; occurredAt: Date },
+  ): Promise<void> {
+    const writer = { ...reader, currentOrgId: shift.orgId };
+    const rows = await this.cashLedger.movementsOfRef(
+      writer,
+      CHECKOUT_HANDOVER_REF_TYPE,
+      submission._id,
+      session,
+    );
+    const reversed = new Set(
+      rows.flatMap((row) =>
+        row.reversalOf === null ? [] : [String(row.reversalOf)],
+      ),
+    );
+    const active = rows.find(
+      (row) => row.reversalOf === null && !reversed.has(String(row._id)),
+    );
+    if (active !== undefined && active.amount === next.amount) {
+      return;
+    }
+    if (active !== undefined) {
+      await this.cashLedger.reverseCashMovement(session, active._id, {
+        operator: writer,
+        note: "交班結帳退回後改金額",
+        occurredAt: next.occurredAt,
+      });
+    }
+    if (next.amount <= 0) {
+      return;
+    }
+    await this.cashLedger.recordCashMovement(session, {
+      operator: writer,
+      orgId: shift.orgId,
+      type: "deposit",
+      from: "drawer",
+      to: "vault",
+      amount: next.amount,
+      occurredAt: next.occurredAt,
+      cashPointId: shift.cashPointId,
+      shiftId: shift._id,
+      refType: CHECKOUT_HANDOVER_REF_TYPE,
+      refId: submission._id,
+      note:
+        submission.serialNo == null
+          ? "交班結帳"
+          : `交班結帳 ${submission.serialNo}`,
+    });
   }
 
   /**

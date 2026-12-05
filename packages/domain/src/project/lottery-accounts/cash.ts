@@ -45,6 +45,13 @@ export const CASH_MOVEMENT_TYPE = {
   customerPayout: "customer_payout",
 } as const;
 
+/**
+ * **交班投庫**的 `refType`(專案規格 6.9,使用者 2026-12-06 定案):交班結帳送出時寫的「投庫」(抽屜 → 小金庫,
+ * 金額 = 實點 − 留給下一班;`refId` = 結帳確認申請)。清點之後才發生,**不算進那一班的抽屜應有**
+ * (抽屜應有與交班的應有現金逐項都跳過它);小金庫應有、日結、報表照一般投庫算。
+ */
+export const CHECKOUT_HANDOVER_REF_TYPE = "checkout";
+
 export type CashMovementType =
   (typeof CASH_MOVEMENT_TYPE)[keyof typeof CASH_MOVEMENT_TYPE];
 
