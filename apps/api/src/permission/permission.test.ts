@@ -471,6 +471,46 @@ describe("登入線2:me.modules(PermissionResolver,ADR-0011 七步)+ @RequirePer
         "system.org-manager.set-timezone",
       );
     });
+
+    it("資料庫裡 route 存成 null(migration 建的權限容器)視同沒有 route:自己回 null、子頁不多出空段", async () => {
+      const modules = api.connection.collection("modules");
+      const container = await modules.findOne({ key: "demo.sub" });
+      const tenantOps = await modules.findOne({
+        key: "system.org-manager.tenant-ops",
+      });
+      try {
+        await modules.updateOne({ key: "demo.sub" }, { $set: { route: null } });
+        await modules.updateOne(
+          { key: "system.org-manager.tenant-ops" },
+          { $set: { route: null } },
+        );
+        const login = await api.graphql<LoginData>(LOGIN, {
+          input: {
+            account: ROOT_ADMIN.account,
+            password: ROOT_ADMIN.password,
+          },
+        });
+        const result = await fetchModules(login.data?.login.accessToken ?? "");
+
+        expect(byKey(result, "demo.sub").route).toBeNull();
+        expect(byKey(result, SAMPLE_ONE).route).toBe("/demo/sample-one");
+        expect(byKey(result, `${SAMPLE_ONE}.view-page`).route).toBe(
+          "/demo/sample-one/view-page",
+        );
+        expect(byKey(result, "system.org-manager.tenant-ops").route).toBeNull();
+      } finally {
+        await modules.updateOne(
+          { key: "demo.sub" },
+          { $set: { route: container?.route } },
+        );
+        await modules.updateOne(
+          { key: "system.org-manager.tenant-ops" },
+          tenantOps !== null && "route" in tenantOps
+            ? { $set: { route: tenantOps.route } }
+            : { $unset: { route: "" } },
+        );
+      }
+    });
   });
 
   describe("me.modules:icon 為側欄圖示 key", () => {
