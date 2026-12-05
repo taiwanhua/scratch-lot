@@ -1313,8 +1313,8 @@ async function shiftDeclaredOf(
     result.checkoutCount += 1;
     result.computerSales += declared.computerSales;
     result.computerRedemptions += declared.computerRedemptions;
-    // 加欄位前(2026-12-06)送出的快照沒有贈送 = 0
-    result.giftTotal += declared.giftTotal ?? 0;
+    // 加欄位前(2026-12-06)送出的快照沒有贈送:schema 預設 0(讀出時補上)
+    result.giftTotal += declared.giftTotal;
     result.sportsBalance += declared.sportsBalance;
     result.advanceCount += declared.advanceCount;
     result.advanceAmount += declared.advanceAmount;

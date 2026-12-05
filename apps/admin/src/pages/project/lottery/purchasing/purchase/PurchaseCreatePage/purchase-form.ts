@@ -2,7 +2,9 @@ import type { StoredValues } from "@repo/domain/form";
 import {
   PURCHASE_FIELD_KEYS as K,
   PURCHASE_MODE,
+  PURCHASE_PAYMENT_SOURCE,
   type PurchaseMode,
+  type PurchasePaymentSource,
   displayBookNo,
   parseTicketInput,
   purchaseAmountOf,
@@ -273,6 +275,8 @@ export interface PurchaseHeaderState {
   trusteeId: string | null;
   /** 批購日期(時點 ISO,當地 00:00) */
   purchaseDate: string | null;
+  /** 扣款來源(r7;規格 8.2):銀行帳戶 / 進貨分店的小金庫 */
+  paymentSource: PurchasePaymentSource;
   accountId: string | null;
   note: string;
 }
@@ -312,7 +316,12 @@ export const purchaseValuesOf = (
   [K.selfPurchase]: header.selfPurchase,
   [K.trustee]: header.selfPurchase ? null : header.trusteeId,
   [K.purchaseDate]: header.purchaseDate,
-  [K.account]: header.accountId,
+  // r7:扣款來源(r6 以前的版次沒有這欄,存了也會被引擎丟掉 = 銀行帳戶);小金庫不用帳戶
+  [K.paymentSource]: header.paymentSource,
+  [K.account]:
+    header.paymentSource === PURCHASE_PAYMENT_SOURCE.vault
+      ? null
+      : header.accountId,
   [K.note]: header.note.trim() === "" ? null : header.note.trim(),
   [K.lines]: [
     ...groups.flatMap((group) =>
@@ -358,6 +367,7 @@ export interface PurchaseFormState {
     trusteeId: string | null;
     /** 批購日期(時點 ISO);沒有 = null */
     purchaseDate: string | null;
+    paymentSource: PurchasePaymentSource;
     accountId: string | null;
     note: string;
   };
@@ -418,6 +428,7 @@ export const purchaseFormStateOf = (
       selfPurchase: header.selfPurchase,
       trusteeId: header.trusteeId,
       purchaseDate: header.purchaseDate?.toISOString() ?? null,
+      paymentSource: header.paymentSource,
       accountId: header.accountId,
       note: typeof note === "string" ? note : "",
     },

@@ -1232,6 +1232,9 @@
         "transfer_in": "Transfer income (cash)",
         "wholesale_in": "Wholesale income (cash)",
         "wholesale_out": "Wholesale expense (cash)",
+        "purchase_out": "Purchase expense (cash)",
+        "purchase_in": "Purchase income (cash)",
+        "redemption_income": "Redemption income (cash)",
         "correction": "Cash correction",
         "customer_advance_collect": "Customer advance collected",
         "customer_payout": "Payout to customer"
@@ -2699,6 +2702,9 @@
       "transfer_in": "Transfer income",
       "wholesale_out": "Wholesale expense",
       "wholesale_in": "Wholesale income",
+      "purchase_out": "Purchase expense",
+      "purchase_in": "Purchase income",
+      "redemption_income": "Redemption income",
       "refund": "Refund",
       "correction_increase": "Cash correction (+)",
       "correction_decrease": "Cash correction (−)",
@@ -3320,6 +3326,12 @@
           "trustee": "Trustee",
           "trusteeNotNeeded": "— (not needed in person)",
           "purchaseDate": "Purchase date",
+          "paymentSource": "Payment source",
+          "paymentSources": {
+            "bank": "Bank account",
+            "vault": "Vault of the receiving store"
+          },
+          "vaultAvailable": "Vault available {amount}; the debit amount comes out of the vault on submit",
           "account": "Debit account",
           "note": "Note"
         },
@@ -5256,6 +5268,8 @@
         "corrections": "Cash corrections",
         "transfers": "Transfers (cash)",
         "wholesales": "Wholesale (cash)",
+        "purchases": "Purchases (cash)",
+        "redemption_incomes": "Redemption income (cash)",
         "bank_deposits": "Bank deposits",
         "bank_withdrawals": "Bank withdrawals",
         "unregistered_redemptions": "Redemptions not registered one by one",
@@ -5443,6 +5457,8 @@
           "withdrawals": "Withdrawals",
           "transfers": "Transfers (cash)",
           "wholesales": "Wholesale (cash)",
+          "purchases": "Purchases (cash)",
+          "redemption_incomes": "Redemption income (cash)",
           "corrections": "Cash corrections",
           "bank_deposits": "Bank deposits",
           "bank_withdrawals": "Bank withdrawals"

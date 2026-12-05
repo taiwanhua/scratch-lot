@@ -1667,7 +1667,9 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
       ]);
       // 第 17 章 #15:張數店同樣寫交班投庫 = 實點 8,000 − 留給下一班 0
       const handover = await connection
-        .collection(LOTTERY_CASH_MOVEMENTS_COLLECTION)
+        .collection<{ type: string; from: string; to: string; amount: number }>(
+          LOTTERY_CASH_MOVEMENTS_COLLECTION,
+        )
         .find({ refId: new Types.ObjectId(submission.id) })
         .toArray();
       expect(
@@ -1912,6 +1914,59 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
     expect(await legacyView()).toBeNull();
   });
 
+  function handoverRowsOf(submissionId: string) {
+    return connection
+      .collection<{
+        _id: Types.ObjectId;
+        type: string;
+        from: string;
+        to: string;
+        amount: number;
+        shiftId: Types.ObjectId | null;
+        cashPointId: Types.ObjectId | null;
+        refType: string | null;
+        reversalOf: Types.ObjectId | null;
+        note: string | null;
+      }>(LOTTERY_CASH_MOVEMENTS_COLLECTION)
+      .find({ refId: new Types.ObjectId(submissionId) })
+      .sort({ _id: 1 })
+      .toArray();
+  }
+
+  async function newPoint(order: number): Promise<Types.ObjectId> {
+    const { insertedId } = await connection
+      .collection(LOTTERY_CASH_POINTS_COLLECTION)
+      .insertOne({
+        orgId: xinyi,
+        tenantId: tenant,
+        positionKey: `position-handover-${String(order)}`,
+        name: `交班投庫櫃台 ${String(order)}`,
+        order,
+        enabled: true,
+        printerId: null,
+        note: null,
+        moduleKey: "master-data",
+        ...base(),
+      });
+    return insertedId;
+  }
+
+  /** 期初 5,000、售出 10 張(2,000)、電腦型 8,000 − 1,500 → 應有 13,500。 */
+  async function shiftWithSales(point: Types.ObjectId, at: string) {
+    now(at);
+    const shiftId = await openShift(point, clerkA.userId, 5000);
+    const book = await counterBook(point);
+    await sell(
+      clerkA,
+      point,
+      book.bookId,
+      Array.from({ length: 10 }, (_, index) =>
+        String(index + 1).padStart(3, "0"),
+      ),
+    );
+    return shiftId;
+  }
+
   describe("交班投庫(規格 6.9;第 17 章 #8–#13)", () => {
     const VAULT = /* GraphQL */ `
       query Vault($orgId: ID!) {
@@ -1935,59 +1990,6 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
         lotteryStoreBoard: { item: { vaultExpected: number } };
       }>(manager, VAULT, { orgId: String(xinyi) });
       return data.lotteryStoreBoard.item.vaultExpected;
-    }
-
-    function handoverRowsOf(submissionId: string) {
-      return connection
-        .collection<{
-          _id: Types.ObjectId;
-          type: string;
-          from: string;
-          to: string;
-          amount: number;
-          shiftId: Types.ObjectId | null;
-          cashPointId: Types.ObjectId | null;
-          refType: string | null;
-          reversalOf: Types.ObjectId | null;
-          note: string | null;
-        }>(LOTTERY_CASH_MOVEMENTS_COLLECTION)
-        .find({ refId: new Types.ObjectId(submissionId) })
-        .sort({ _id: 1 })
-        .toArray();
-    }
-
-    async function newPoint(order: number): Promise<Types.ObjectId> {
-      const { insertedId } = await connection
-        .collection(LOTTERY_CASH_POINTS_COLLECTION)
-        .insertOne({
-          orgId: xinyi,
-          tenantId: tenant,
-          positionKey: `position-handover-${String(order)}`,
-          name: `交班投庫櫃台 ${String(order)}`,
-          order,
-          enabled: true,
-          printerId: null,
-          note: null,
-          moduleKey: "master-data",
-          ...base(),
-        });
-      return insertedId;
-    }
-
-    /** 期初 5,000、售出 10 張(2,000)、電腦型 8,000 − 1,500 → 應有 13,500。 */
-    async function shiftWithSales(point: Types.ObjectId, at: string) {
-      now(at);
-      const shiftId = await openShift(point, clerkA.userId, 5000);
-      const book = await counterBook(point);
-      await sell(
-        clerkA,
-        point,
-        book.bookId,
-        Array.from({ length: 10 }, (_, index) =>
-          String(index + 1).padStart(3, "0"),
-        ),
-      );
-      return shiftId;
     }
 
     it("#8 #12 #13 有接班人:送出寫投庫 = 實點 − 留給下一班(不算進這一班的應有);核准不再寫;退回金額沒變保留、改金額沖正重寫;下一班期初跟著", async () => {
@@ -2055,9 +2057,8 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
         expected: 13_500,
         difference: 0,
       });
-      expect(
-        (await handoverRowsOf(submitted.id)).map((row) => row.amount),
-      ).toEqual([8500]);
+      const written = await handoverRowsOf(submitted.id);
+      expect(written.map((row) => row.amount)).toEqual([8500]);
       expect(await vaultNow()).toBe(vaultBefore + 8500);
 
       // #13 再退回、留給下一班改 4,000 → 原本那一筆沖正 + 新的 9,500;B 的期初 4,000
@@ -2134,9 +2135,8 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
         ["computer_lottery", 6500],
         ["gifts", -150],
       ]);
-      expect(
-        (await handoverRowsOf(submitted.id)).map((row) => row.amount),
-      ).toEqual([8350]);
+      const written = await handoverRowsOf(submitted.id);
+      expect(written.map((row) => row.amount)).toEqual([8350]);
     });
 
     it("#9 #10 #11 沒有接班人 → 實點全部投庫,實點比應有多照實點(不受抽屜應有限制);實點 = 留給下一班 → 不寫", async () => {
@@ -2157,9 +2157,8 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
         difference: 100,
         leftForNext: 0,
       });
-      expect(
-        (await handoverRowsOf(submitted.id)).map((row) => row.amount),
-      ).toEqual([13_600]);
+      const written = await handoverRowsOf(submitted.id);
+      expect(written.map((row) => row.amount)).toEqual([13_600]);
       expect(await vaultNow()).toBe(vaultBefore + 13_600);
 
       // #11 這一班沒有銷售、實點 5,000 全部留給下一班 → 不寫投庫

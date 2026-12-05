@@ -1232,6 +1232,9 @@
         "transfer_in": "調貨收入(現金)",
         "wholesale_in": "批售收入(現金)",
         "wholesale_out": "批售支出(現金)",
+        "purchase_out": "進貨支出(現金)",
+        "purchase_in": "進貨收入(現金)",
+        "redemption_income": "兌獎入帳(現金)",
         "correction": "現金更正",
         "customer_advance_collect": "客戶代墊款收回",
         "customer_payout": "支付客戶運動彩金"
@@ -2699,6 +2702,9 @@
       "transfer_in": "調貨收入",
       "wholesale_out": "批售支出",
       "wholesale_in": "批售收入",
+      "purchase_out": "進貨支出",
+      "purchase_in": "進貨收入",
+      "redemption_income": "兌獎入帳",
       "refund": "退貨退款",
       "correction_increase": "現金更正(增加)",
       "correction_decrease": "現金更正(減少)",
@@ -3320,6 +3326,12 @@
           "trustee": "批購受託人",
           "trusteeNotNeeded": "—(本人批購不用填)",
           "purchaseDate": "批購日期",
+          "paymentSource": "扣款來源",
+          "paymentSources": {
+            "bank": "銀行帳戶",
+            "vault": "進貨分店的小金庫"
+          },
+          "vaultAvailable": "小金庫可用 {amount};送出時從小金庫扣款金額",
           "account": "扣款帳戶",
           "note": "備註"
         },
@@ -5256,6 +5268,8 @@
         "corrections": "現金更正",
         "transfers": "調貨(現金)",
         "wholesales": "批售(現金)",
+        "purchases": "進貨(現金)",
+        "redemption_incomes": "兌獎入帳(現金)",
         "bank_deposits": "存銀行",
         "bank_withdrawals": "銀行提領",
         "unregistered_redemptions": "未逐張登記的兌獎",
@@ -5443,6 +5457,8 @@
           "withdrawals": "出庫",
           "transfers": "調貨(現金)",
           "wholesales": "批售(現金)",
+          "purchases": "進貨(現金)",
+          "redemption_incomes": "兌獎入帳(現金)",
           "corrections": "現金更正",
           "bank_deposits": "存銀行",
           "bank_withdrawals": "銀行提領"

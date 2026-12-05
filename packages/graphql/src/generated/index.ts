@@ -3510,6 +3510,8 @@ export type LotteryPurchaseOptions = {
   requisitions: Array<LotteryPurchaseRequisition>;
   scatteredAllowed: Scalars['Boolean']['output'];
   trustees: Array<LotteryPurchaseTrustee>;
+  vaultAvailable: Scalars['Int']['output'];
+  vaultPaymentAllowed: Scalars['Boolean']['output'];
 };
 
 export type LotteryPurchaseProgress = {
@@ -13179,7 +13181,7 @@ export type LotteryPurchaseOptionsQueryVariables = Exact<{
 }>;
 
 
-export type LotteryPurchaseOptionsQuery = { __typename?: 'Query', lotteryPurchaseOptions: { __typename?: 'LotteryPurchaseOptions', scatteredAllowed: boolean, dealers: Array<{ __typename?: 'LotteryPurchaseOption', id: string, label: string }>, trustees: Array<{ __typename?: 'LotteryPurchaseTrustee', dealerId: string, id: string, label: string }>, accounts: Array<{ __typename?: 'LotteryPurchaseOption', id: string, label: string }>, requisitions: Array<{ __typename?: 'LotteryPurchaseRequisition', id: string, serialNo?: string | null, lines: Array<{ __typename?: 'LotteryPurchaseRequisitionLine', gameId: string, books: number }> }>, games: Array<{ __typename?: 'LotteryPurchaseGame', id: string, gameCode: string, name: string, unitPrice: number, ticketsPerBook: number, bookPrice: number, defaultRate: number }>, allocations: Array<{ __typename?: 'LotteryPurchaseAllocation', gameId: string, plannedBooks?: number | null, givenBooks: number, inTransitBooks: number }> } };
+export type LotteryPurchaseOptionsQuery = { __typename?: 'Query', lotteryPurchaseOptions: { __typename?: 'LotteryPurchaseOptions', scatteredAllowed: boolean, vaultPaymentAllowed: boolean, vaultAvailable: number, dealers: Array<{ __typename?: 'LotteryPurchaseOption', id: string, label: string }>, trustees: Array<{ __typename?: 'LotteryPurchaseTrustee', dealerId: string, id: string, label: string }>, accounts: Array<{ __typename?: 'LotteryPurchaseOption', id: string, label: string }>, requisitions: Array<{ __typename?: 'LotteryPurchaseRequisition', id: string, serialNo?: string | null, lines: Array<{ __typename?: 'LotteryPurchaseRequisitionLine', gameId: string, books: number }> }>, games: Array<{ __typename?: 'LotteryPurchaseGame', id: string, gameCode: string, name: string, unitPrice: number, ticketsPerBook: number, bookPrice: number, defaultRate: number }>, allocations: Array<{ __typename?: 'LotteryPurchaseAllocation', gameId: string, plannedBooks?: number | null, givenBooks: number, inTransitBooks: number }> } };
 
 export type LotteryPurchaseScatteredChecksQueryVariables = Exact<{
   input: LotteryPurchaseScatteredChecksInput;
@@ -27057,6 +27059,8 @@ export const LotteryPurchaseOptionsDocument = `
       inTransitBooks
     }
     scatteredAllowed
+    vaultPaymentAllowed
+    vaultAvailable
   }
 }
     `;

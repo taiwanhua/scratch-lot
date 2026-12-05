@@ -368,14 +368,11 @@ export class SettlementService {
       if (cashType === null) {
         throw validationError("cash is not allowed", ["method"]);
       }
-      const places: readonly string[] = side.cashPlaces ?? CASH_SOURCE_PLACES;
-      if (!places.includes(input.cashSource ?? "")) {
-        throw validationError("cash source is not allowed", ["cashSource"]);
-      }
       const source = await this.cashSourceOf(
         input,
         snapshot.submission.tenantId,
         branchOrgId,
+        side.cashPlaces ?? CASH_SOURCE_PLACES,
       );
       const row = await this.writeCash(operator, {
         source,
@@ -578,10 +575,14 @@ export class SettlementService {
       refId: input.submission._id,
       refRevision: input.submission.revision,
       settlementSide: income ? null : side.side,
-      note:
-        [income ? `兌獎入帳 ${payable.docNo}` : summaryOf(registration, payable, "out"), input.note]
-          .filter((part) => part != null && part !== "")
-          .join(" · "),
+      note: [
+        income
+          ? `兌獎入帳 ${payable.docNo}`
+          : summaryOf(registration, payable, "out"),
+        input.note,
+      ]
+        .filter((part) => part != null && part !== "")
+        .join(" · "),
     });
     return created._id;
   }
@@ -851,16 +852,23 @@ export class SettlementService {
       );
   }
 
-  /** 現金來源:小金庫,或這一邊分店裡有開著班的收銀點抽屜(別家店的抽屜 → 擋下)。 */
+  /**
+   * 現金來源:小金庫,或這一邊分店裡有開著班的收銀點抽屜(別家店的抽屜 → 擋下);
+   * 不在這一邊登記的來源裡(`places`;進貨單只有小金庫)→ 擋下。
+   */
   private async cashSourceOf(
     input: RecordLotterySettlementInput,
     tenantId: Types.ObjectId | null,
     branchOrgId: Types.ObjectId,
+    places: readonly ("drawer" | "vault")[],
   ): Promise<{
     place: "vault" | "drawer";
     cashPointId: Types.ObjectId | null;
     shiftId: Types.ObjectId | null;
   }> {
+    if (!(places as readonly string[]).includes(input.cashSource ?? "")) {
+      throw validationError("cash source is not allowed", ["cashSource"]);
+    }
     if (input.cashSource === "vault") {
       return { place: "vault", cashPointId: null, shiftId: null };
     }

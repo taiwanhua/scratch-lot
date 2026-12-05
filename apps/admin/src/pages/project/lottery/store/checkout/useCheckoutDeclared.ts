@@ -17,10 +17,7 @@ export interface CheckoutAdvanceInput {
 }
 
 export type DeclaredMoneyField =
-  | "computerSales"
-  | "computerRedemptions"
-  | "giftTotal"
-  | "sportsBalance";
+  "computerSales" | "computerRedemptions" | "giftTotal" | "sportsBalance";
 
 /** 輸入框文字 → 數字:空白 = 0;不是整數照原樣交給檢查(`checkoutDeclaredProblemsOf`)。 */
 const moneyOf = (text: string): number => {

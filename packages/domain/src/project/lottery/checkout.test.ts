@@ -295,7 +295,8 @@ describe("交班第 ③ 步申報:電腦型、運彩、客戶代墊款(客戶回
     expect(checkoutDeclaredProblemsOf({ ...declared, giftTotal: 1.5 })).toEqual(
       ["giftTotal"],
     );
-    const { giftTotal: _omitted, ...legacy } = declared;
+    const legacy: Record<string, unknown> = { ...declared };
+    delete legacy.giftTotal;
     expect(parseCheckoutDeclared(legacy)).toEqual({
       ...declared,
       giftTotal: 0,

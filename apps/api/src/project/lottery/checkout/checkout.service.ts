@@ -830,7 +830,7 @@ export class CheckoutService {
     const active = rows.find(
       (row) => row.reversalOf === null && !reversed.has(String(row._id)),
     );
-    if (active !== undefined && active.amount === next.amount) {
+    if (active?.amount === next.amount) {
       return;
     }
     if (active !== undefined) {

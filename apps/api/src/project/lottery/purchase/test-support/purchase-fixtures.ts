@@ -147,7 +147,12 @@ export function purchaseDefinition(): FormDefinition {
         kind: "static",
         items: [
           { value: "bank", label: "銀行帳戶", order: 1, enabled: true },
-          { value: "vault", label: "進貨分店的小金庫", order: 2, enabled: true },
+          {
+            value: "vault",
+            label: "進貨分店的小金庫",
+            order: 2,
+            enabled: true,
+          },
         ],
       },
       // 不設必填:沒有值 = 銀行帳戶(`purchaseHeaderOf`)

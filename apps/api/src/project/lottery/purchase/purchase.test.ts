@@ -1326,64 +1326,64 @@ describe("進貨單(規格 8.2、8.3)", () => {
     });
   });
 
+  /** 進貨分店 A 小金庫此刻能拿的錢(新增頁選項的 `vaultAvailable`)。 */
+  async function vaultOf(): Promise<number> {
+    const data = await ok<{
+      lotteryPurchaseOptions: { vaultAvailable: number };
+    }>(api, hq.token, OPTIONS, { orgId: String(branchA) });
+    return data.lotteryPurchaseOptions.vaultAvailable;
+  }
+
+  /** 用一筆現金更正把分店 A 的小金庫調成 `target`。 */
+  async function setVault(target: number): Promise<void> {
+    const delta = target - (await vaultOf());
+    if (delta === 0) {
+      return;
+    }
+    const now = new Date();
+    await db()
+      .collection(LOTTERY_CASH_MOVEMENTS_COLLECTION)
+      .insertOne({
+        orgId: branchA,
+        tenantId: tenant,
+        occurredAt: now,
+        type: delta > 0 ? "correction_increase" : "correction_decrease",
+        from: delta > 0 ? "external" : "vault",
+        to: delta > 0 ? "vault" : "external",
+        reason: null,
+        cashPointId: null,
+        shiftId: null,
+        attributedShiftId: null,
+        postCloseOf: null,
+        amount: Math.abs(delta),
+        refType: null,
+        refId: null,
+        refRevision: null,
+        settlementSide: null,
+        payee: null,
+        note: "測試調整小金庫",
+        reversalOf: null,
+        bankTransactionId: null,
+        moduleKey: "accounts",
+        createdAt: now,
+        updatedAt: now,
+        createdBy: null,
+        updatedBy: null,
+        deletedAt: null,
+      });
+    expect(await vaultOf()).toBe(target);
+  }
+
+  async function cashRowsOf(submissionId: string) {
+    return db()
+      .collection(LOTTERY_CASH_MOVEMENTS_COLLECTION)
+      .find({ refId: new Types.ObjectId(submissionId) })
+      .sort({ _id: 1 })
+      .toArray();
+  }
+
   describe("扣款來源 = 進貨分店的小金庫(規格 8.2、9;第 17 章 #18–#25)", () => {
     const VAULT = { payment_source: "vault" };
-
-    /** 進貨分店 A 小金庫此刻能拿的錢(新增頁選項的 `vaultAvailable`)。 */
-    async function vaultOf(): Promise<number> {
-      const data = await ok<{
-        lotteryPurchaseOptions: { vaultAvailable: number };
-      }>(api, hq.token, OPTIONS, { orgId: String(branchA) });
-      return data.lotteryPurchaseOptions.vaultAvailable;
-    }
-
-    /** 用一筆現金更正把分店 A 的小金庫調成 `target`。 */
-    async function setVault(target: number): Promise<void> {
-      const delta = target - (await vaultOf());
-      if (delta === 0) {
-        return;
-      }
-      const now = new Date();
-      await db()
-        .collection(LOTTERY_CASH_MOVEMENTS_COLLECTION)
-        .insertOne({
-          orgId: branchA,
-          tenantId: tenant,
-          occurredAt: now,
-          type: delta > 0 ? "correction_increase" : "correction_decrease",
-          from: delta > 0 ? "external" : "vault",
-          to: delta > 0 ? "vault" : "external",
-          reason: null,
-          cashPointId: null,
-          shiftId: null,
-          attributedShiftId: null,
-          postCloseOf: null,
-          amount: Math.abs(delta),
-          refType: null,
-          refId: null,
-          refRevision: null,
-          settlementSide: null,
-          payee: null,
-          note: "測試調整小金庫",
-          reversalOf: null,
-          bankTransactionId: null,
-          moduleKey: "accounts",
-          createdAt: now,
-          updatedAt: now,
-          createdBy: null,
-          updatedBy: null,
-          deletedAt: null,
-        });
-      expect(await vaultOf()).toBe(target);
-    }
-
-    async function cashRowsOf(submissionId: string) {
-      return db()
-        .collection(LOTTERY_CASH_MOVEMENTS_COLLECTION)
-        .find({ refId: new Types.ObjectId(submissionId) })
-        .sort({ _id: 1 })
-        .toArray();
-    }
 
     it("#18 送出時從小金庫記「進貨支出」= 扣款金額(總部這一邊、小金庫 → 外部);銀行不記;已結清", async () => {
       await setVault(20_000);
@@ -1415,7 +1415,8 @@ describe("進貨單(規格 8.2、8.3)", () => {
         input: { id: draft.id, expectedEditVersion: draft.editVersion },
       });
       expect(extensionsOf(result).reason).toBe("AMOUNT_EXCEEDS_VAULT");
-      expect((await current(draft.id)).status).toBe("draft");
+      const blocked = await current(draft.id);
+      expect(blocked.status).toBe("draft");
       expect(await cashRowsOf(draft.id)).toHaveLength(0);
       expect(await vaultOf()).toBe(18_399);
       // 剛好夠就送得出去
@@ -1447,9 +1448,8 @@ describe("進貨單(規格 8.2、8.3)", () => {
         });
       try {
         expect(await vaultOf()).toBe(18_000);
-        expect(
-          (await submitBlocked([book(gameHot)], branchA, VAULT)).reason,
-        ).toBe("AMOUNT_EXCEEDS_VAULT");
+        const blocked = await submitBlocked([book(gameHot)], branchA, VAULT);
+        expect(blocked.reason).toBe("AMOUNT_EXCEEDS_VAULT");
       } finally {
         await db()
           .collection("lottery_checkouts")
@@ -1589,7 +1589,8 @@ describe("進貨單(規格 8.2、8.3)", () => {
         });
       expect(extensionsOf(await reverse()).reason).toBe("AMOUNT_EXCEEDS_VAULT");
       await setVault(9200);
-      expect((await reverse()).errors).toBeUndefined();
+      const reversed = await reverse();
+      expect(reversed.errors).toBeUndefined();
       expect(await vaultOf()).toBe(0);
     });
 

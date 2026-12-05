@@ -135,6 +135,8 @@ export class PurchaseQueryService {
         label: `${dealer.name} · ${dealer.licenseNo}`,
       }))
       .toSorted(byLabel);
+    // 新增頁選小金庫時顯示(同出庫的守門:應有 − 審核中日結要存入銀行的錢)
+    const vault = await this.vault.available(operator, tenantId, orgId);
     const gameIds = games.map((game) => game._id);
     const [inTransit, statuses] = await Promise.all([
       inTransitBooksOf({ tenantId, orgId }),
@@ -158,9 +160,7 @@ export class PurchaseQueryService {
       accounts,
       requisitions,
       ...(await this.versionFlagsOf(operator, editingId)),
-      vaultAvailable: (
-        await this.vault.available(operator, tenantId, orgId)
-      ).available,
+      vaultAvailable: vault.available,
       games: games
         .map((game) => ({
           id: String(game._id),
