@@ -251,6 +251,7 @@ export const totalStoreOf = (
         stores,
         (store) => store.shiftDeclared.computerRedemptions,
       ),
+      giftTotal: sumOf(stores, (store) => store.shiftDeclared.giftTotal),
       sportsBalance: sumOf(
         stores,
         (store) => store.shiftDeclared.sportsBalance,

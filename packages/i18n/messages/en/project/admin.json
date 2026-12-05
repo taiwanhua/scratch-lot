@@ -1405,6 +1405,7 @@
         "computerSales": "Computer lottery sales",
         "computerRedemptions": "Computer lottery redemptions",
         "computerNet": "Computer lottery net",
+        "giftTotal": "Gifts (deducted from expected)",
         "sportsBalance": "Sports lottery cash balance",
         "advance": "Advances (deducted)",
         "payable": "Payable to customers (added back)",
@@ -1429,6 +1430,7 @@
         "status": "Review",
         "redemptions": "Redemptions",
         "computerNet": "Computer lottery net",
+        "giftTotal": "Gifts",
         "sportsBalance": "Sports lottery balance",
         "advanceNet": "Customer advances net"
       },
@@ -5211,14 +5213,17 @@
           "fields": {
             "computerSales": "Computer lottery total sales",
             "computerRedemptions": "Computer lottery total redemptions",
+            "giftTotal": "Gifts this shift",
             "sportsBalance": "Sports lottery cash balance"
           },
           "errors": {
             "computerSales": "Enter 0 or a positive whole number",
             "computerRedemptions": "Enter 0 or a positive whole number",
+            "giftTotal": "Enter 0 or a positive whole number",
             "sportsBalance": "Enter a whole number (can be negative)",
             "amount": "Enter a positive whole number"
           },
+          "giftHint": "Cash given to regular customers for big purchases (already not collected), e.g. 50 per 1,000 for three customers = 150; deducted from expected",
           "sportsHint": "Blank counts as 0. The sports lottery cash balance can be negative (when a big win pays out more than came in).",
           "advancesTitle": "Customer advances",
           "rowAria": "Customer advance row {index}",
@@ -5257,6 +5262,7 @@
         "customer_collects": "Customer advances collected",
         "customer_payouts": "Payouts to customers",
         "computer_lottery": "Computer lottery (sales − redemptions)",
+        "gifts": "Gifts",
         "sports_lottery": "Sports lottery cash balance",
         "customer_advances": "Customer advances"
       },
@@ -5527,6 +5533,7 @@
         "vaultDeposit": "Deposited to vault",
         "redemptionTotal": "Redemptions total (terminal)",
         "computerNet": "Computer lottery (net)",
+        "giftTotal": "Gifts",
         "sportsBalance": "Sports lottery balance",
         "advanceNet": "Customer advances"
       },

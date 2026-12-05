@@ -42,11 +42,13 @@ export interface ShiftCheckoutReceiptInput {
   /** 張數店交班時輸入的兌獎合計(台彩投注機;客戶回饋 2026-12);編號店、舊單 = null / 沒有 */
   redemptionTotal?: number | null;
   /**
-   * 交班第 ③ 步申報(客戶回饋 2026-12):電腦型(銷售 − 兌獎)、運動彩券現金結餘、客戶代墊款(− 代墊 + 應付客戶);
+   * 交班第 ③ 步申報(客戶回饋 2026-12):電腦型(銷售 − 兌獎)、贈送、運動彩券現金結餘、客戶代墊款(− 代墊 + 應付客戶);
    * 舊單、日結 = null / 沒有
    */
   declared?: {
     computerNet: number;
+    /** 這一班贈送總金額(正數;應有扣掉,這裡列成負數) */
+    giftTotal: number;
     sportsBalance: number;
     advanceNet: number;
   } | null;
@@ -131,6 +133,10 @@ export const shiftCheckoutReceiptOf = (
             receiptSignedMoney(input.declared.computerNet),
           ],
           [
+            t("shiftCheckout.giftTotal"),
+            receiptSignedMoney(0 - input.declared.giftTotal),
+          ],
+          [
             t("shiftCheckout.sportsBalance"),
             receiptSignedMoney(input.declared.sportsBalance),
           ],
@@ -213,6 +219,7 @@ export const shiftCheckoutInputOf = (
       : {
           computerNet:
             detail.declared.computerSales - detail.declared.computerRedemptions,
+          giftTotal: detail.declared.giftTotal,
           sportsBalance: detail.declared.sportsBalance,
           // 代墊 −、應付客戶 +(`checkoutAdvanceCashOf`;GraphQL 的方向是字串)
           advanceNet: detail.declared.customerAdvances.reduce(

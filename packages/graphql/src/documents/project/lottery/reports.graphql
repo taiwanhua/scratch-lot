@@ -192,6 +192,7 @@ query LotteryOperationsReport($input: LotteryOperationsReportInput!) {
         checkoutCount
         computerSales
         computerRedemptions
+        giftTotal
         sportsBalance
         advanceCount
         advanceAmount
@@ -299,6 +300,7 @@ query LotteryShiftCheckoutsReport($input: LotteryShiftCheckoutsReportInput!) {
       taskName
       redemptions
       computerNet
+      giftTotal
       sportsBalance
       advanceNet
       expected

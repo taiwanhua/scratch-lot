@@ -1405,6 +1405,7 @@
         "computerSales": "電腦型總銷售",
         "computerRedemptions": "電腦型總兌獎",
         "computerNet": "電腦型淨額",
+        "giftTotal": "贈送(應有扣掉)",
         "sportsBalance": "運動彩券現金結餘",
         "advance": "代墊(應有扣掉)",
         "payable": "應付客戶(應有加回)",
@@ -1429,6 +1430,7 @@
         "status": "審核",
         "redemptions": "兌獎",
         "computerNet": "電腦型淨額",
+        "giftTotal": "贈送",
         "sportsBalance": "運彩結餘",
         "advanceNet": "代墊淨額"
       },
@@ -5211,14 +5213,17 @@
           "fields": {
             "computerSales": "電腦型總銷售金額",
             "computerRedemptions": "電腦型總兌獎金額",
+            "giftTotal": "這一班贈送總金額",
             "sportsBalance": "運動彩券現金結餘"
           },
           "errors": {
             "computerSales": "請填 0 或正整數",
             "computerRedemptions": "請填 0 或正整數",
+            "giftTotal": "請填 0 或正整數",
             "sportsBalance": "請填整數(可以是負數)",
             "amount": "請填正整數"
           },
+          "giftHint": "老客戶買滿額送的現金(已少收的部分),例:滿 1,000 送 50,三位客人填 150;應有會扣掉",
           "sportsHint": "空白當 0。運動彩券現金結餘可以是負數(客人中大獎、付出比收進多時)。",
           "advancesTitle": "客戶代墊款",
           "rowAria": "客戶代墊款第 {index} 筆",
@@ -5257,6 +5262,7 @@
         "customer_collects": "客戶代墊款收回",
         "customer_payouts": "支付客戶運動彩金",
         "computer_lottery": "電腦型(銷售 − 兌獎)",
+        "gifts": "贈送",
         "sports_lottery": "運動彩券現金結餘",
         "customer_advances": "客戶代墊款"
       },
@@ -5527,6 +5533,7 @@
         "vaultDeposit": "投庫小金庫",
         "redemptionTotal": "兌獎合計(台彩投注機)",
         "computerNet": "電腦型(銷售 − 兌獎)",
+        "giftTotal": "贈送",
         "sportsBalance": "運彩現金結餘",
         "advanceNet": "客戶代墊款"
       },

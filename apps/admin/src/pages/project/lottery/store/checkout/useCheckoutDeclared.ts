@@ -17,7 +17,10 @@ export interface CheckoutAdvanceInput {
 }
 
 export type DeclaredMoneyField =
-  "computerSales" | "computerRedemptions" | "sportsBalance";
+  | "computerSales"
+  | "computerRedemptions"
+  | "giftTotal"
+  | "sportsBalance";
 
 /** 輸入框文字 → 數字:空白 = 0;不是整數照原樣交給檢查(`checkoutDeclaredProblemsOf`)。 */
 const moneyOf = (text: string): number => {
@@ -29,7 +32,7 @@ const textOf = (value: number | undefined): string =>
   value === undefined || value === 0 ? "" : String(value);
 
 /**
- * 交班第 ③ 步申報的畫面狀態(客戶回饋 2026-12;Figma ST-18-2):電腦型總銷售 / 總兌獎、運動彩券現金結餘
+ * 交班第 ③ 步申報的畫面狀態(客戶回饋 2026-12;Figma ST-18-2):電腦型總銷售 / 總兌獎、這一班贈送總金額、運動彩券現金結餘
  * (可負數)、客戶代墊款列。空白當 0;`problems` = 欄位 key(和 api 同一套檢查)。
  * `preview` 給應有現金即時試算:不合格的數字當 0、沒選帳戶或金額不對的列不算。
  */
@@ -38,6 +41,7 @@ export const useCheckoutDeclared = (initial: CheckoutDeclared | undefined) => {
     () => ({
       computerSales: textOf(initial?.computerSales),
       computerRedemptions: textOf(initial?.computerRedemptions),
+      giftTotal: textOf(initial?.giftTotal),
       sportsBalance: textOf(initial?.sportsBalance),
     }),
   );
@@ -61,6 +65,7 @@ export const useCheckoutDeclared = (initial: CheckoutDeclared | undefined) => {
   const value: CheckoutDeclared = {
     computerSales: moneyOf(money.computerSales),
     computerRedemptions: moneyOf(money.computerRedemptions),
+    giftTotal: moneyOf(money.giftTotal),
     sportsBalance: moneyOf(money.sportsBalance),
     customerAdvances: advances,
   };
@@ -70,6 +75,7 @@ export const useCheckoutDeclared = (initial: CheckoutDeclared | undefined) => {
   const preview: CheckoutDeclared = {
     computerSales: safe("computerSales"),
     computerRedemptions: safe("computerRedemptions"),
+    giftTotal: safe("giftTotal"),
     sportsBalance: safe("sportsBalance"),
     customerAdvances: advances.filter(
       (_row, index) =>
