@@ -54,6 +54,10 @@ export const CheckoutDeclaredFields = ({
     // 剛新增、還沒填任何東西的列先不標紅(下一步按鈕照樣擋)
     (row.accountId !== "" || row.amount.trim() !== "") &&
     has(`customerAdvances.${String(index)}.${field}`);
+  const helperOf = (field: (typeof MONEY_FIELDS)[number]) => {
+    if (has(field)) return t(`errors.${field}`);
+    return field === "giftTotal" ? t("giftHint") : undefined;
+  };
   return (
     <Stack spacing={2} sx={{ py: 1.5 }}>
       <Stack spacing={1.5}>
@@ -64,13 +68,7 @@ export const CheckoutDeclaredFields = ({
             label={t(`fields.${field}`)}
             value={declared.money[field]}
             error={has(field)}
-            helperText={
-              has(field)
-                ? t(`errors.${field}`)
-                : field === "giftTotal"
-                  ? t("giftHint")
-                  : undefined
-            }
+            helperText={helperOf(field)}
             slotProps={{
               htmlInput: {
                 inputMode: field === "sportsBalance" ? "text" : "numeric",
