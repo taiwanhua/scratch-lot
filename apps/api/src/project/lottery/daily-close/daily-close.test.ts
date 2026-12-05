@@ -484,7 +484,10 @@ describe("日結與存銀行(GraphQL 端點 + 真 MongoDB)", () => {
       | "withdraw"
       | "bank_withdraw"
       | "wholesale_in"
-      | "wholesale_out",
+      | "wholesale_out"
+      | "purchase_out"
+      | "purchase_in"
+      | "redemption_income",
     amount: number,
     occurredAt: Date,
   ): Promise<void> {
@@ -494,6 +497,9 @@ describe("日結與存銀行(GraphQL 端點 + 真 MongoDB)", () => {
       bank_withdraw: { from: "bank", to: "vault" },
       wholesale_in: { from: "external", to: "vault" },
       wholesale_out: { from: "vault", to: "external" },
+      purchase_out: { from: "vault", to: "external" },
+      purchase_in: { from: "external", to: "vault" },
+      redemption_income: { from: "external", to: "vault" },
     }[type];
     const isDrawer = type === "deposit" || type === "withdraw";
     await connection.collection(LOTTERY_CASH_MOVEMENTS_COLLECTION).insertOne({
@@ -1034,6 +1040,8 @@ describe("日結與存銀行(GraphQL 端點 + 真 MongoDB)", () => {
       ["withdrawals", 1, -3000],
       ["transfers", 0, 0],
       ["wholesales", 0, 0],
+      ["purchases", 0, 0],
+      ["redemption_incomes", 0, 0],
       ["corrections", 0, 0],
       ["bank_deposits", 0, 0],
       ["bank_withdrawals", 0, 0],
@@ -1174,6 +1182,46 @@ describe("日結與存銀行(GraphQL 端點 + 真 MongoDB)", () => {
         .filter((item) => item.amount !== 0)
         .map((item) => [item.kind, item.count, item.amount]),
     ).toEqual([["wholesales", 2, 1700]]);
+  });
+
+  it("第 ③ 步小金庫應有算進「進貨(現金)」與「兌獎入帳(現金)」(規格第 17 章 #24)", async () => {
+    const store = await newStore("北投店");
+    await vaultMovement(
+      store.orgId,
+      "bank_withdraw",
+      20_000,
+      taipei("14", "09:00"),
+    );
+    await vaultMovement(
+      store.orgId,
+      "purchase_out",
+      17_000,
+      taipei("14", "10:00"),
+    );
+    await vaultMovement(
+      store.orgId,
+      "purchase_in",
+      2000,
+      taipei("14", "10:30"),
+    );
+    await vaultMovement(
+      store.orgId,
+      "redemption_income",
+      40_000,
+      taipei("14", "11:00"),
+    );
+    now("14", "22:00");
+    const view = await wizard(store.orgId);
+    expect(view.vaultExpected).toBe(45_000);
+    expect(
+      view.vaultItems
+        .filter((item) => item.amount !== 0)
+        .map((item) => [item.kind, item.count, item.amount]),
+    ).toEqual([
+      ["purchases", 2, -15_000],
+      ["redemption_incomes", 1, 40_000],
+      ["bank_withdrawals", 1, 20_000],
+    ]);
   });
 
   it("[存銀行]:金額 > 小金庫應有 → 擋下;成功寫流水 + 銀行存入(歸屬分店 = 這家店);這家店沒有可用帳戶 → ST-26b 錯誤;沒有權限 → 擋下", async () => {

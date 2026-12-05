@@ -121,6 +121,13 @@ const MOVEMENT_ROWS: readonly { type: string; sources: readonly string[] }[] = [
   // 批售收入 / 支出(現金;專案規格 21.7)
   { type: "wholesale_in", sources: [CASH_MOVEMENT_TYPE.wholesaleIn] },
   { type: "wholesale_out", sources: [CASH_MOVEMENT_TYPE.wholesaleOut] },
+  // 進貨單從小金庫扣款 / [付款] [收到退款] 選現金、兌獎剩餘進小金庫(專案規格 8.2、9;2026-12-06)
+  { type: "purchase_out", sources: [CASH_MOVEMENT_TYPE.purchaseOut] },
+  { type: "purchase_in", sources: [CASH_MOVEMENT_TYPE.purchaseIn] },
+  {
+    type: "redemption_income",
+    sources: [CASH_MOVEMENT_TYPE.redemptionIncome],
+  },
   // 看板 [客戶代墊款 ▾](專案規格 10.5;代墊、應付客戶不是現金流水,在「交班申報」與「客戶代墊款」區塊,L-2)
   {
     type: "customer_advance_collect",

@@ -131,6 +131,17 @@ export class LotteryPurchaseOptionsModel {
    */
   @Field(() => Boolean)
   scatteredAllowed!: boolean;
+
+  /**
+   * 能不能選扣款來源 = 進貨分店的小金庫(r7 起才有扣款來源欄;規格 8.2,2026-12-06):編輯中的單綁的版次沒有
+   * 這欄(r6 以前的草稿 / 退回單)→ false,畫面只給銀行帳戶。
+   */
+  @Field(() => Boolean)
+  vaultPaymentAllowed!: boolean;
+
+  /** 進貨分店小金庫此刻能拿的錢(應有 − 審核中日結要存入銀行的錢;同出庫的守門);新增頁選小金庫時顯示。 */
+  @Field(() => Int)
+  vaultAvailable!: number;
 }
 
 /** 零散列的一個問題(新增頁加列時查;Figma PU-05-3)。 */

@@ -3226,6 +3226,8 @@ type LotteryPurchaseOptions {
   requisitions: [LotteryPurchaseRequisition!]!
   scatteredAllowed: Boolean!
   trustees: [LotteryPurchaseTrustee!]!
+  vaultAvailable: Int!
+  vaultPaymentAllowed: Boolean!
 }
 
 type LotteryPurchaseProgress {

@@ -112,7 +112,7 @@ export async function seedInventoryModule(
   });
 }
 
-/** 進貨單的定義(欄位 key 同受管表單 `seeds/project/revisions/purchase.r6.seed.ts`)。 */
+/** 進貨單的定義(欄位 key 同受管表單 `seeds/project/revisions/purchase.r7.seed.ts`)。 */
 export function purchaseDefinition(): FormDefinition {
   return definitionOf([
     field("note", "text"),
@@ -141,12 +141,25 @@ export function purchaseDefinition(): FormDefinition {
       rules: { required: true },
     }),
     field("purchase_date", "date", { rules: { required: true } }),
+    // r7:扣款來源(銀行帳戶 / 進貨分店的小金庫);扣款帳戶只在不是小金庫時顯示、必填
+    field("payment_source", "select", {
+      options: {
+        kind: "static",
+        items: [
+          { value: "bank", label: "銀行帳戶", order: 1, enabled: true },
+          { value: "vault", label: "進貨分店的小金庫", order: 2, enabled: true },
+        ],
+      },
+      // 不設必填:沒有值 = 銀行帳戶(`purchaseHeaderOf`)
+      default: { kind: "constant", value: "bank" },
+    }),
     field("account", "reference", {
       source: {
         provider: "lottery_bank_account",
         labelField: "label",
         filter: { status: "active" },
       },
+      visibleWhen: { "!=": [{ var: "payment_source" }, "vault"] },
       rules: { required: true },
     }),
     field("lines", "array", {

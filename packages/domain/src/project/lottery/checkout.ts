@@ -107,9 +107,11 @@ export const EXPECTED_CASH_ITEM_KINDS = [
   "gifts",
   "sports_lottery",
   "customer_advances",
-  // 小金庫(日結第 ③ 步):調貨、批售(現金,支出 / 收入合計)、存銀行、銀行提領
+  // 小金庫(日結第 ③ 步):調貨、批售、進貨(現金,支出 / 收入合計)、兌獎入帳(現金)、存銀行、銀行提領
   "transfers",
   "wholesales",
+  "purchases",
+  "redemption_incomes",
   "bank_deposits",
   "bank_withdrawals",
 ] as const;

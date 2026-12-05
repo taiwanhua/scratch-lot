@@ -87,6 +87,9 @@ import {
 
 const DAY_MS = 86_400_000;
 
+/** 收付的現金來源;登記沒限制時兩種都可以(`SettlementSideRegistration.cashPlaces`)。 */
+const CASH_SOURCE_PLACES = ["drawer", "vault"] as const;
+
 /** 銀行交易的摘要:`<單據> <單號>`;批售單另寫客戶店名,退款再註明(規格 21.4;Figma AC-02-2)。 */
 function summaryOf(
   registration: SettlementDocumentRegistration,
@@ -365,6 +368,10 @@ export class SettlementService {
       if (cashType === null) {
         throw validationError("cash is not allowed", ["method"]);
       }
+      const places: readonly string[] = side.cashPlaces ?? CASH_SOURCE_PLACES;
+      if (!places.includes(input.cashSource ?? "")) {
+        throw validationError("cash source is not allowed", ["cashSource"]);
+      }
       const source = await this.cashSourceOf(
         input,
         snapshot.submission.tenantId,
@@ -491,6 +498,91 @@ export class SettlementService {
       },
       { session: active },
     );
+    return created._id;
+  }
+
+  /**
+   * **交易內的自動記帳,錢從小金庫**(進貨單扣款來源 = 進貨分店的小金庫,送出時;規格 8.2,2026-12-06):
+   * `button = out` 寫現金流水「進貨支出」小金庫 → 外部(算進這一邊的已付),先在同一個交易守小金庫應有
+   * (`StoreVaultGuard.assertCoversInHook`,不夠 → `AMOUNT_EXCEEDS_VAULT`,整個送出回復);
+   * `redemptionIncome` = 兌獎剩餘「兌獎入帳」外部 → 小金庫(指回單據、不記 `settlementSide`,不算待結清)。
+   * 現金流水金額一律正數:**0 不寫**(回 null;應付 0 已結清)。小金庫 = 這一邊的分店(進貨分店)。
+   */
+  async recordAutomaticVault(
+    session: ClientSession | undefined,
+    input: {
+      operator: OperatorContext;
+      moduleKey: string;
+      submission: SettlementSubmission;
+      side: string;
+      amount: number;
+      note?: string | null;
+      redemptionIncome?: boolean;
+    },
+  ): Promise<Types.ObjectId | null> {
+    const active = session ?? currentSession();
+    if (active?.inTransaction() !== true) {
+      throw new CashLedgerOutsideTransactionError();
+    }
+    if (!Number.isInteger(input.amount) || input.amount <= 0) {
+      return null;
+    }
+    const registration = settlementDocumentOf(input.moduleKey);
+    const side =
+      registration === undefined ? undefined : sideOf(registration, input.side);
+    const payable =
+      registration === undefined ||
+      !isParticipating(registration, input.submission)
+        ? null
+        : await registration.payable(input.submission);
+    const cashType =
+      registration === undefined ? null : cashTypeOf(registration.kind, "out");
+    if (
+      registration === undefined ||
+      side === undefined ||
+      payable === null ||
+      cashType === null ||
+      !(side.cashPlaces ?? CASH_SOURCE_PLACES).includes("vault")
+    ) {
+      throw validationError(
+        `settlement is not registered: ${input.moduleKey}/${input.side}`,
+        ["moduleKey"],
+        ACCOUNTS_REASONS.settlementUnknown,
+      );
+    }
+    const tenantId = input.submission.tenantId;
+    const branchOrgId =
+      side.branchOf?.(input.submission, payable) ?? payable.branchOrgId;
+    // 掛接點是系統身分:以租戶邊界、當前組織 = 這家分店寫(同交班投庫)
+    const reader = await tenantBoundaryContext(this.orgs, null, tenantId);
+    const writer: OperatorContext = { ...reader, currentOrgId: branchOrgId };
+    const income = input.redemptionIncome === true;
+    if (!income) {
+      await this.vault.assertCoversInHook(
+        active,
+        writer,
+        tenantId,
+        branchOrgId,
+        input.amount,
+        "payment_source",
+      );
+    }
+    const created = await this.cashLedger.recordCashMovement(active, {
+      operator: writer,
+      orgId: branchOrgId,
+      type: income ? "redemption_income" : cashType,
+      from: income ? "external" : "vault",
+      to: income ? "vault" : "external",
+      amount: input.amount,
+      refType: registration.moduleKey,
+      refId: input.submission._id,
+      refRevision: input.submission.revision,
+      settlementSide: income ? null : side.side,
+      note:
+        [income ? `兌獎入帳 ${payable.docNo}` : summaryOf(registration, payable, "out"), input.note]
+          .filter((part) => part != null && part !== "")
+          .join(" · "),
+    });
     return created._id;
   }
 
@@ -844,7 +936,9 @@ export class SettlementService {
     const sideDrawers = await Promise.all(
       registration.sides.map((side, index) => {
         const branch = sideBranches[index] ?? payable.branchOrgId;
-        return side.methods.includes("cash") && isOrgVisible(operator, branch)
+        return side.methods.includes("cash") &&
+          (side.cashPlaces ?? CASH_SOURCE_PLACES).includes("drawer") &&
+          isOrgVisible(operator, branch)
           ? openDrawersOf(operator, branch)
           : Promise.resolve([]);
       }),
