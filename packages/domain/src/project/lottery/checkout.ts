@@ -101,8 +101,10 @@ export const EXPECTED_CASH_ITEM_KINDS = [
   "customer_payouts",
   // 交班時輸入(不是從紀錄算的;`withDeclaredCashItems`):張數店的未逐張登記的兌獎
   "unregistered_redemptions",
-  // 交班第 ③ 步申報(客戶回饋 2026-12):電腦型(銷售 − 兌獎)、運動彩券現金結餘、客戶代墊款(− 代墊 + 應付客戶)
+  // 交班第 ③ 步申報(客戶回饋 2026-12):電腦型(銷售 − 兌獎)、這一班贈送總金額(−;2026-12-06)、運動彩券現金結餘、
+  // 客戶代墊款(− 代墊 + 應付客戶)
   "computer_lottery",
+  "gifts",
   "sports_lottery",
   "customer_advances",
   // 小金庫(日結第 ③ 步):調貨、批售(現金,支出 / 收入合計)、存銀行、銀行提領
@@ -207,6 +209,8 @@ export interface CheckoutAdvanceRow {
 export interface CheckoutDeclared {
   computerSales: number;
   computerRedemptions: number;
+  /** 這一班贈送總金額(老客戶買滿額送的現金,已少收;0 或正整數,應有扣掉;規格 6.9,2026-12-06)。 */
+  giftTotal: number;
   sportsBalance: number;
   customerAdvances: CheckoutAdvanceRow[];
 }
@@ -214,6 +218,7 @@ export interface CheckoutDeclared {
 export const EMPTY_CHECKOUT_DECLARED: CheckoutDeclared = {
   computerSales: 0,
   computerRedemptions: 0,
+  giftTotal: 0,
   sportsBalance: 0,
   customerAdvances: [],
 };
@@ -355,7 +360,10 @@ export function parseCheckoutDraft(raw: unknown): ParsedCheckoutDraft {
 const isMoney = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value);
 
-/** 第 ③ 步申報;形狀不對 → undefined(金額格式由 `checkoutDeclaredProblemOf` 檢查)。 */
+/**
+ * 第 ③ 步申報;形狀不對 → undefined(金額格式由 `checkoutDeclaredProblemOf` 檢查)。
+ * 贈送(`giftTotal`)是 2026-12-06 加的:缺席 = 0(加欄位前送出的申請)。
+ */
 export function parseCheckoutDeclared(
   value: unknown,
 ): CheckoutDeclared | undefined {
@@ -363,6 +371,7 @@ export function parseCheckoutDeclared(
     !isRecord(value) ||
     !isMoney(value.computerSales) ||
     !isMoney(value.computerRedemptions) ||
+    (value.giftTotal !== undefined && !isMoney(value.giftTotal)) ||
     !isMoney(value.sportsBalance) ||
     !Array.isArray(value.customerAdvances)
   ) {
@@ -390,6 +399,7 @@ export function parseCheckoutDeclared(
   return {
     computerSales: value.computerSales,
     computerRedemptions: value.computerRedemptions,
+    giftTotal: isMoney(value.giftTotal) ? value.giftTotal : 0,
     sportsBalance: value.sportsBalance,
     customerAdvances: rows,
   };
@@ -405,6 +415,9 @@ export function checkoutDeclaredProblemsOf(
   }
   if (!isCount(declared.computerRedemptions)) {
     problems.push("computerRedemptions");
+  }
+  if (!isCount(declared.giftTotal)) {
+    problems.push("giftTotal");
   }
   if (!Number.isInteger(declared.sportsBalance)) {
     problems.push("sportsBalance");
@@ -424,6 +437,7 @@ export function checkoutDeclaredProblemsOf(
 export interface CheckoutDeclaredTotals {
   computerSales: number;
   computerRedemptions: number;
+  giftTotal: number;
   sportsBalance: number;
   advanceCount: number;
   advanceAmount: number;
@@ -434,12 +448,14 @@ export interface CheckoutDeclaredTotals {
 export function checkoutDeclaredTotalsOf(declared: {
   computerSales: number;
   computerRedemptions: number;
+  giftTotal: number;
   sportsBalance: number;
   customerAdvances: readonly Pick<CheckoutAdvanceRow, "direction" | "amount">[];
 }): CheckoutDeclaredTotals {
   const totals: CheckoutDeclaredTotals = {
     computerSales: declared.computerSales,
     computerRedemptions: declared.computerRedemptions,
+    giftTotal: declared.giftTotal,
     sportsBalance: declared.sportsBalance,
     advanceCount: 0,
     advanceAmount: 0,
@@ -620,6 +636,12 @@ export function withDeclaredCashItems<
         kind: "computer_lottery",
         count: 0,
         amount: step3.computerSales - step3.computerRedemptions,
+        entries: [],
+      },
+      {
+        kind: "gifts",
+        count: 0,
+        amount: 0 - step3.giftTotal,
         entries: [],
       },
       {

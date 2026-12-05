@@ -239,6 +239,7 @@ const DECLARED_DETAIL = /* GraphQL */ `
       declared {
         computerSales
         computerRedemptions
+        giftTotal
         sportsBalance
         customerAdvances {
           accountId
@@ -344,6 +345,7 @@ const declaredOf = (
 ) => ({
   computerSales: 8000,
   computerRedemptions: 1500,
+  giftTotal: 0,
   sportsBalance: 10_000,
   customerAdvances: advances,
 });
@@ -1746,6 +1748,7 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
       declared: {
         computerSales: 8000,
         computerRedemptions: 1500,
+        giftTotal: 0,
         sportsBalance: 10_000,
         customerAdvances: [
           expect.objectContaining({ accountName: "陳先生", amount: 3000 }),
@@ -1758,6 +1761,7 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
           declared: {
             computerSales: 8000,
             computerRedemptions: 1500,
+            giftTotal: 0,
             sportsBalance: 10_000,
             advanceCount: 1,
             advanceAmount: 3000,
@@ -1769,10 +1773,11 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
     });
     expect(
       checkout?.expectedItems
-        .slice(-3)
+        .slice(-4)
         .map((item) => [item.kind, item.count, item.amount]),
     ).toEqual([
       ["computer_lottery", 0, 6500],
+      ["gifts", 0, 0],
       ["sports_lottery", 0, 10_000],
       ["customer_advances", 2, -2500],
     ]);
@@ -1822,6 +1827,7 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
     expect(view.lotteryCheckout.declared).toEqual({
       computerSales: 8000,
       computerRedemptions: 1500,
+      giftTotal: 0,
       sportsBalance: 10_000,
       customerAdvances: [
         {
@@ -1850,6 +1856,7 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
     const zero = {
       computerSales: 0,
       computerRedemptions: 0,
+      giftTotal: 0,
       sportsBalance: 0,
       customerAdvances: [],
     };
@@ -1865,6 +1872,7 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
           declared: {
             computerSales: 0,
             computerRedemptions: 0,
+            giftTotal: 0,
             sportsBalance: 0,
             advanceCount: 0,
             advanceAmount: 0,
@@ -1917,6 +1925,7 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
     const declaredComputer = {
       computerSales: 8000,
       computerRedemptions: 1500,
+      giftTotal: 0,
       sportsBalance: 0,
       customerAdvances: [],
     };
@@ -2088,6 +2097,46 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
       });
       expect(await handoverRowsOf(submitted.id)).toHaveLength(3);
       expect(await vaultNow()).toBe(vaultBefore + 9500);
+    });
+
+    it("#16 這一班贈送總金額:應有扣掉贈送、快照多一項「贈送」、送出快照的申報合計有贈送;交班投庫照實點", async () => {
+      const point = await newPoint(34);
+      const shiftId = await shiftWithSales(point, "22:00");
+      const giftDraft = (giftTotal: number) =>
+        draftOf(shiftId, point, 13_350, {
+          declared: { ...declaredComputer, giftTotal },
+          leftForNext: 5000,
+          successorId: String(clerkB.userId),
+        });
+      expect(await submitBlocked(clerkA, giftDraft(-10))).toMatchObject({
+        reason: CHECKOUT_REASONS.declaredInvalid,
+      });
+      now("22:10");
+      // 13,500 − 贈送 150 = 13,350
+      const submitted = await submitOk(clerkA, giftDraft(150));
+      const checkout = await checkoutOf(submitted.id);
+      expect(checkout).toMatchObject({
+        expected: 13_350,
+        counted: 13_350,
+        difference: 0,
+        declared: { giftTotal: 150 },
+        attempts: [
+          expect.objectContaining({
+            declared: expect.objectContaining({ giftTotal: 150 }),
+          }),
+        ],
+      });
+      expect(
+        checkout?.expectedItems
+          .filter((item) => ["computer_lottery", "gifts"].includes(item.kind))
+          .map((item) => [item.kind, item.amount]),
+      ).toEqual([
+        ["computer_lottery", 6500],
+        ["gifts", -150],
+      ]);
+      expect(
+        (await handoverRowsOf(submitted.id)).map((row) => row.amount),
+      ).toEqual([8350]);
     });
 
     it("#9 #10 #11 沒有接班人 → 實點全部投庫,實點比應有多照實點(不受抽屜應有限制);實點 = 留給下一班 → 不寫", async () => {

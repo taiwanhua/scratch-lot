@@ -1291,6 +1291,7 @@ async function shiftDeclaredOf(
     checkoutCount: 0,
     computerSales: 0,
     computerRedemptions: 0,
+    giftTotal: 0,
     sportsBalance: 0,
     advanceCount: 0,
     advanceAmount: 0,
@@ -1305,6 +1306,8 @@ async function shiftDeclaredOf(
     result.checkoutCount += 1;
     result.computerSales += declared.computerSales;
     result.computerRedemptions += declared.computerRedemptions;
+    // 加欄位前(2026-12-06)送出的快照沒有贈送 = 0
+    result.giftTotal += declared.giftTotal ?? 0;
     result.sportsBalance += declared.sportsBalance;
     result.advanceCount += declared.advanceCount;
     result.advanceAmount += declared.advanceAmount;

@@ -309,6 +309,7 @@ export class CheckoutService {
       declared: {
         computerSales: value.computerSales,
         computerRedemptions: value.computerRedemptions,
+        giftTotal: value.giftTotal,
         sportsBalance: value.sportsBalance,
         customerAdvances: value.customerAdvances.map((row) => {
           const account = accounts.get(row.accountId);
@@ -743,7 +744,12 @@ export class CheckoutService {
           skipReason: stocktake.skip?.reasonLabel ?? null,
           coveredShiftIds: [],
           declared:
-            declared === null ? null : checkoutDeclaredTotalsOf(declared),
+            declared === null
+              ? null
+              : checkoutDeclaredTotalsOf({
+                  ...declared,
+                  giftTotal: declared.giftTotal ?? 0,
+                }),
         },
       ],
       confirmedAt: null,

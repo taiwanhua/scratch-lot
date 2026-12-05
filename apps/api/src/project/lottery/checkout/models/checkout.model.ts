@@ -278,7 +278,7 @@ export class LotteryCheckoutDeclaredAdvanceModel {
   note!: string | null;
 }
 
-/** 交班第 ③ 步申報(客戶回饋 2026-12):電腦型總銷售 / 總兌獎、運動彩券現金結餘(可負數)、客戶代墊款。 */
+/** 交班第 ③ 步申報(客戶回饋 2026-12):電腦型總銷售 / 總兌獎、這一班贈送總金額、運動彩券現金結餘(可負數)、客戶代墊款。 */
 @ObjectType("LotteryCheckoutDeclared")
 export class LotteryCheckoutDeclaredModel {
   @Field(() => Int)
@@ -286,6 +286,10 @@ export class LotteryCheckoutDeclaredModel {
 
   @Field(() => Int)
   computerRedemptions!: number;
+
+  /** 這一班贈送總金額(2026-12-06;加欄位前的資料 = 0)。 */
+  @Field(() => Int)
+  giftTotal!: number;
 
   @Field(() => Int)
   sportsBalance!: number;

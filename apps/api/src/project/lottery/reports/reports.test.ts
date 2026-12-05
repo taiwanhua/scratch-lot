@@ -196,6 +196,7 @@ const OPERATIONS = /* GraphQL */ `
           checkoutCount
           computerSales
           computerRedemptions
+          giftTotal
           sportsBalance
           advanceCount
           advanceAmount
@@ -253,6 +254,7 @@ const SHIFT_CHECKOUTS = /* GraphQL */ `
         taskRole
         redemptions
         computerNet
+        giftTotal
         sportsBalance
         advanceNet
         expected
@@ -4628,6 +4630,8 @@ describe("輸出報表:營運報表、班次結帳歷史報表(GraphQL 端點 + 
     expect(firstOf(report.stores).shiftDeclared).toEqual({
       checkoutCount: 1,
       ...declaredTotals(8000, 3000),
+      // 加贈送欄位(2026-12-06)前送出的快照沒有贈送 = 0(第 17 章 #17)
+      giftTotal: 0,
     });
     const history = await ok<{
       lotteryShiftCheckoutsReport: { rows: Record<string, unknown>[] };
@@ -4637,12 +4641,62 @@ describe("輸出報表:營運報表、班次結帳歷史報表(GraphQL 端點 + 
     expect(
       history.lotteryShiftCheckoutsReport.rows.map((row) => [
         row.computerNet,
+        row.giftTotal,
         row.sportsBalance,
         row.advanceNet,
       ]),
     ).toEqual([
-      [null, null, null],
-      [6500, -2000, -2500],
+      [null, null, null, null],
+      [6500, 0, -2000, -2500],
     ]);
+  });
+
+  it("這一班贈送總金額(2026-12-06;第 17 章 #16):營運報表 6a 加總贈送、歷史報表多一欄贈送", async () => {
+    const day = "2026-12-24";
+    const withGift = { ...declaredTotals(8000, 0), giftTotal: 150 };
+    await shiftOf({
+      orgId: zhongshan,
+      openedAt: taipei(day, "08:00"),
+      closedAt: taipei(day, "16:00"),
+      openedBy: hq.userId,
+      checkout: {
+        submittedAt: taipei(day, "16:00"),
+        firstSubmittedAt: taipei(day, "16:00"),
+        declared: {
+          computerSales: 8000,
+          computerRedemptions: 1500,
+          giftTotal: 150,
+          sportsBalance: -2000,
+          customerAdvances: [],
+        },
+        attempts: [
+          {
+            submittedAt: taipei(day, "16:00"),
+            returnedAt: null,
+            difference: 0,
+            stocktakeMode: "new",
+            skipReason: null,
+            coveredShiftIds: [],
+            declared: withGift,
+          },
+        ],
+      },
+    });
+    const report = await operations(hq, {
+      ...dayOf(day),
+      orgIds: [String(zhongshan)],
+    });
+    expect(firstOf(report.stores).shiftDeclared).toMatchObject({
+      checkoutCount: 1,
+      giftTotal: 150,
+    });
+    const history = await ok<{
+      lotteryShiftCheckoutsReport: { rows: Record<string, unknown>[] };
+    }>(hq, SHIFT_CHECKOUTS, {
+      input: { ...dayOf(day), orgIds: [String(zhongshan)] },
+    });
+    expect(
+      history.lotteryShiftCheckoutsReport.rows.map((row) => row.giftTotal),
+    ).toEqual([150]);
   });
 });
