@@ -97,7 +97,7 @@ export const differenceTextOf = (
 
 /**
  * 交班結帳單(規格第 12 章、6.9;Figma RC-04 `68:1809`):交班結帳送出時自動印,結帳檢視頁可補印。
- * 收銀點、班次、交班人、接班人、盤點、應有現金、實點、差額(與原因)、留給下一班;
+ * 收銀點、班次、交班人、接班人、盤點、應有現金、實點、差額(與原因)、留給下一班、投庫小金庫(交班投庫 = 實點 − 留給下一班);
  * 表頭單號 = 結帳確認申請的單號,時間 = 送出時間;QR 連到結帳確認申請;簽名欄 交班人、接班人。
  */
 export const shiftCheckoutReceiptOf = (
@@ -157,6 +157,12 @@ export const shiftCheckoutReceiptOf = (
         label: t("shiftCheckout.leftForNext"),
         value: receiptMoney(input.leftForNext),
       },
+      ...rowBlocks([
+        [
+          t("shiftCheckout.vaultDeposit"),
+          receiptMoney(input.counted - input.leftForNext),
+        ],
+      ]),
       { type: "divider" },
     ],
     qr: qrOf(input.url, t("qrCaption")),

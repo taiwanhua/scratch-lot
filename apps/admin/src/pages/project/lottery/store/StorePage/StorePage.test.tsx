@@ -181,7 +181,7 @@ describe("店面管理:看板", () => {
     await user.click(within(dialog).getByRole("button", { name: "投庫" }));
     expect(
       await within(dialog).findByText(
-        "投庫金額不能超過抽屜目前的應有現金;電腦型、運彩的錢交班後才算進應有,請交班後再投庫",
+        "投庫金額不能超過抽屜目前的應有現金;電腦型、運彩的錢交班後才算進應有,交班時會自動投庫",
       ),
     ).toBeInTheDocument();
     await user.clear(amount);

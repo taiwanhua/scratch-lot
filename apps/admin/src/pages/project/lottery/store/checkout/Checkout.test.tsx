@@ -132,12 +132,14 @@ describe("店面管理:交班結帳", () => {
       "3000",
     );
     expect(
-      screen.getByText("沒有接班人時必須是 0:請先把錢投庫"),
+      screen.getByText("沒有接班人時必須是 0:實點會全部投庫"),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "送出" })).toBeDisabled();
     await user.click(screen.getByRole("combobox", { name: /接班人/u }));
     await user.click(await screen.findByRole("option", { name: "李小華" }));
-    expect(screen.queryByText("沒有接班人時必須是 0:請先把錢投庫")).toBeNull();
+    expect(
+      screen.queryByText("沒有接班人時必須是 0:實點會全部投庫"),
+    ).toBeNull();
     await user.click(screen.getByRole("button", { name: "送出" }));
     await waitFor(() => {
       expect(runtime.inputs.createAndSubmitFormSubmission).toHaveLength(1);
@@ -230,7 +232,12 @@ describe("店面管理:交班結帳", () => {
       screen.getByText("留給下一班不能超過實點 12,350"),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "送出" })).toBeDisabled();
+    // 留給下一班不合格時不顯示交班投庫
+    expect(screen.queryByText("送出時投庫小金庫")).toBeNull();
     await user.clear(left);
+    // 交班投庫 = 實點 12,350 − 留給下一班 0(規格 6.9)
+    expect(screen.getByText("送出時投庫小金庫")).toBeInTheDocument();
+    expect(screen.getAllByText("12,350")).toHaveLength(3);
     await user.click(screen.getByRole("button", { name: "送出" }));
     await waitFor(() => {
       expect(runtime.inputs.createAndSubmitFormSubmission).toHaveLength(1);
