@@ -383,19 +383,25 @@ function assemble(
   return { modules, permissionKeys };
 }
 
+/**
+ * 路由段:非空字串才算。資料庫裡的 `route` 可能是 `null`(migration 先建的權限容器寫了 `route: null`,
+ * 與 seed 建的「沒有這個欄位」同義);`null` 若當成一段,`join` 會變成空字串,組出 `/a//b` 而對不上網址。
+ */
+function isRouteSegment(segment: unknown): segment is string {
+  return typeof segment === "string" && segment !== "";
+}
+
 /** 完整路徑 = `/` + 祖先(由根到父)的 route 段 + 自己那段;自己沒有 route(非頁面節點)→ null。 */
 function fullRouteOf(
   module: ModuleRecord,
   byId: ReadonlyMap<string, ModuleRecord>,
 ): string | null {
-  if (module.route === undefined || module.route === "") {
+  if (!isRouteSegment(module.route)) {
     return null;
   }
   const segments = module.ancestors
     .map((ancestorId) => byId.get(String(ancestorId))?.route)
-    .filter(
-      (segment): segment is string => segment !== undefined && segment !== "",
-    );
+    .filter(isRouteSegment);
   return `/${[...segments, module.route].join("/")}`;
 }
 
