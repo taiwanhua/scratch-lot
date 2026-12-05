@@ -123,6 +123,7 @@ git branch --set-upstream-to=origin/main main
 - **初始資料**:在明確建立的拋棄式空資料庫,依 [deployment](../deployment.md#設定與資料更新)建置同一 checkout 的 CLI,使用獨立 URI 與測試用 `ROOT_ADMIN_*` 執行 `update` 並原樣重跑一次;再對第二個空庫做同樣的事,確認受管定義內容一致,而組織、帳號、ID 與分派各自獨立。不要求正式密碼來驗拋棄式庫,也不以正式 URI 執行此步。
 - **本機隔離**:`docker compose config` 只核對渲染結果。兩個專案同時啟動、停一邊不影響另一邊,要實際操作過才算驗證。
 - **首次雲端部署**:啟用的每個環境在手動 Deploy 前,從該環境欲部署的完整 commit 跑[發布前核對](../deployment.md#發布前環境與資料核對),讀取 issues 後再部署;新建空環境尚無 Cloud Run 服務及 DB 更新基準時,`CLOUD_STATUS_UNAVAILABLE` / `DATA_BASELINE_MISSING` 是預期觀察,須核實確為首次建立並記入 PR,其他未核對事項仍要處理。Deploy 後再核對 revision、資料更新與 smoke;只填 `cloud.json` 或只跑 preflight 不算已驗證。
+- **寄信(Resend)**:啟用寄信時,寄件網域的 DKIM、SPF、DMARC 三筆紀錄都要查得到,且一封啟用信寄到 Yahoo 信箱進了收件匣,才記「已驗證」;步驟見 [deployment](../deployment.md#寄件網域resend)。只有 Resend 顯示 Verified 不算。
 - **底座服務三項**:排程、即時通道、列印代理程式發布逐環境依第 4 節表格的「驗證」欄實測;資源已建但該環境還沒部署新程式時記「已建立」,不記「已驗證」。
 - **Figma**:啟用時依 toolbox 完成品牌庫與 Screens 的預覽、套用、回讀,重檢待處理與例外均為 0;核對 Button、巢狀側欄及代表畫面的主色、陰影、文字與遠端元件連結。Library 升級另核對實際發布與接受。只將本專案的操作結果列為已驗證,檔案存在或來源專案的結果不能代替。
 - **E2E**:只提建議與理由,不自行觸發。
