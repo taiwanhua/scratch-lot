@@ -789,6 +789,37 @@ gcloud storage buckets add-iam-policy-binding gs://<私有 bucket> \
 
 正本:`.github/workflows/print-agent-release.yml`、`apps/print-agent/README.md`、`apps/api/src/printing/print-agent-release.service.ts`
 
+### 寄件網域(Resend)
+
+專案啟用寄信前,寄件網域(`projectMail.senderEmail` 的網域)要有 **DKIM、SPF、DMARC 三筆 DNS 紀錄**,三環境共用同一個寄件網域就只設一次(DMARC 跟著網域,不跟著環境)。
+
+**為什麼三筆都要**:Resend 網域頁的 Verified 只代表 DKIM 與 SPF 通過、它可以寄,DMARC 在它頁面上只標「Recommended」。Gmail 對缺 DMARC 較寬鬆,Yahoo 則照收(Resend 記 `Delivered`)卻不放進收件匣,收件人看起來就是「收不到信」。
+
+| 紀錄  | 作用                                                                    | 名稱與值                                                                                                                                  |
+| ----- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| DKIM  | 信件帶寄件網域的簽章,收信方用這筆公鑰驗證信沒被竄改                     | `resend._domainkey` TXT,值照 Resend 網域頁                                                                                                |
+| SPF   | 宣告 Resend 的伺服器可代表這個網域寄信,退信也回到 Resend                | `send`(與 Resend 依區域產生的其他名稱),類型與值照 Resend 網域頁(可能是 CNAME,也可能是 MX + TXT);Cloudflare 上設 **DNS only**,不可 Proxied |
+| DMARC | 告訴收信方:DKIM 或 SPF 對得上就是本網域寄的;`p=none` 只宣告、不要求擋信 | `_dmarc` TXT,`v=DMARC1; p=none;`(之後要收報告或收緊政策再改)                                                                              |
+
+**步驟**:
+
+1. Resend 新增網域 → 依網域頁的 DNS Records 在 Cloudflare 逐筆新增 DKIM、SPF;再自行新增 DMARC(Resend 不會要求)。
+2. 對 Cloudflare 自己的名稱伺服器查,不看本機快取(本機解析器可能還是舊結果):
+
+   ```bash
+   NS=$(dig +short NS <寄件網域> | head -1)
+   dig @$NS +short TXT resend._domainkey.<寄件網域>
+   dig @$NS +short TXT send.<寄件網域>
+   dig @$NS +short TXT _dmarc.<寄件網域>
+   ```
+
+   三筆都要有值;`send` 若是 CNAME,`dig` 會先印 CNAME 目標再印 SPF 字串。
+
+3. 從 dev 寄一封啟用信到 **Yahoo 信箱**(Gmail 收得到不算數),確認進收件匣。
+4. 在 Resend 後台 Emails 打開那封信的 **Insights** 分頁,「Needs attention」不應出現 DMARC。
+
+**排查**:收件人說收不到時,先看 Resend 後台該信的狀態。`Bounced` 看退信原因;`Delivered` 代表收信方已收下,問題在對方分類(垃圾郵件匣、缺 DMARC),照上表核對三筆紀錄。部署用的 Resend API key 建議設成只能寄信,讀不到寄信紀錄,所以要從 Resend 網頁後台看。
+
 ### Vercel 補充設定
 
 - **兩個 Vercel 專案**:front 連此 repo 並選 Root Directory `apps/front`,依既有 workspace 建置 Next.js;Storybook 另建專案,Root Directory `apps/storybook`,build 後 Output Directory `storybook-static`。兩者都需要 repo 根的 workspace 套件,若 Vercel 沒自動讀到 Root Directory 外的來源,啟用「Include source files outside of the Root Directory in the Build Step」。首次部署實際核對 monorepo 依賴可安裝、各自 build 成功,不要把 Storybook 當 front 的子路由。

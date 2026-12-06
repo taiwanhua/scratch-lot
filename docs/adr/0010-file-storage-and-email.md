@@ -60,7 +60,7 @@
 
 **決策**:
 
-- 用 Resend,寄件人由 `packages/project-config/src/project/mail.ts` 指定;啟用前在專案寄件網域驗證 SPF + DKIM。
+- 用 Resend,寄件人由 `packages/project-config/src/project/mail.ts` 指定;啟用前在專案寄件網域設好 SPF + DKIM + DMARC(DMARC 至少 `p=none`),步驟見 [deployment](../deployment.md#寄件網域resend)。Resend 顯示 Verified 只代表 DKIM / SPF 通過、可以寄,DMARC 它只列「建議」;但 Yahoo 等信箱對沒有 DMARC 的寄件網域不放進收件匣(Resend 記 Delivered,收件人卻收不到)。
 - API key 依環境存 Secret Manager。
 - `MailService` 支援收件白名單(`MAIL_ALLOWLIST`,有值時只寄名單內信箱),空值表示不限收件人;名單外的信靜默略過、不視為錯誤,留作本機或臨時防誤寄用。
 - api 內做 `MailService` 介面,Resend 只是第一個 adapter。
