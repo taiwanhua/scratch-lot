@@ -83,6 +83,10 @@ export class LotteryShiftCheckoutRowModel {
   @Field(() => Float, { nullable: true })
   computerNet!: number | null;
 
+  /** 這一班贈送總金額(2026-12-06;應有已扣掉;有申報但加欄位前送出的 = 0)。 */
+  @Field(() => Float, { nullable: true })
+  giftTotal!: number | null;
+
   @Field(() => Float, { nullable: true })
   sportsBalance!: number | null;
 

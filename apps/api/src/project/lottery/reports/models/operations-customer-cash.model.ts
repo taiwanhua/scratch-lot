@@ -50,6 +50,10 @@ export class LotteryOperationsShiftDeclaredModel {
   @Field(() => Int)
   computerRedemptions!: number;
 
+  /** 這一班贈送總金額的合計(2026-12-06;應有扣掉;加欄位前的資料 = 0)。 */
+  @Field(() => Int)
+  giftTotal!: number;
+
   /** 運動彩券現金結餘(可負數)。 */
   @Field(() => Int)
   sportsBalance!: number;

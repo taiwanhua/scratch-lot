@@ -42,6 +42,9 @@ export const VAULT_CASH_ITEM_KINDS = [
   "withdrawals",
   "transfers",
   "wholesales",
+  // 進貨單扣款來源 = 小金庫 / [付款] [收到退款] 選現金;兌獎剩餘進小金庫(2026-12-06)
+  "purchases",
+  "redemption_incomes",
   "corrections",
   "bank_deposits",
   "bank_withdrawals",

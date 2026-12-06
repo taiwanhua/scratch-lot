@@ -204,7 +204,7 @@ describe("營運報表的工作表(Excel 與預覽共用的分段表格)", () =>
     ]);
   });
 
-  it("6a 交班申報(X7):電腦型銷售 − 兌獎、運彩結餘、− 代墊 + 應付客戶,合計 = 對應有現金的影響;說明寫張數(L-2 口徑)", () => {
+  it("6a 交班申報(X7):電腦型銷售 − 兌獎、贈送(負數,規格第 17 章 #16)、運彩結餘、− 代墊 + 應付客戶,合計 = 對應有現金的影響;說明寫張數(L-2 口徑)", () => {
     const sheets = buildOperationsSheets(
       dataOf([operationsStore("org-zhongshan", 0, DAY)]),
       context(),
@@ -214,10 +214,11 @@ describe("營運報表的工作表(Excel 與預覽共用的分段表格)", () =>
       [declaredItem("computerSales"), 8000],
       [declaredItem("computerRedemptions"), 0],
       [declaredItem("computerNet"), 8000],
+      [declaredItem("giftTotal"), -200],
       [declaredItem("sportsBalance"), 0],
       [declaredItem("advance"), -3000],
       [declaredItem("payable"), 0],
-      [declaredItem("total"), 5000],
+      [declaredItem("total"), 4800],
     ]);
     expect(declared.description).toBe(
       `lotteryReports.operations.descriptions.shiftDeclared${JSON.stringify({ count: 1 })}`,

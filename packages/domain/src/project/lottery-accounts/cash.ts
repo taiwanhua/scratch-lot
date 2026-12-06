@@ -33,6 +33,12 @@ export const CASH_MOVEMENT_TYPE = {
   wholesaleOut: "wholesale_out",
   /** 批售收入:外部 → 抽屜或小金庫 */
   wholesaleIn: "wholesale_in",
+  /** 進貨支出:小金庫 → 外部(進貨單扣款來源 = 小金庫,或 [付款] 選現金;規格 8.2、9,2026-12-06) */
+  purchaseOut: "purchase_out",
+  /** 進貨收入:外部 → 小金庫(進貨單 [收到退款] 選現金) */
+  purchaseIn: "purchase_in",
+  /** 兌獎入帳:外部 → 小金庫(扣款來源 = 小金庫的進貨單有兌獎剩餘;指回進貨單、不算待結清) */
+  redemptionIncome: "redemption_income",
   /** 退貨退款:抽屜 → 外部 */
   refund: "refund",
   /** 現金更正(增加):外部 → 抽屜或小金庫 */
@@ -44,6 +50,13 @@ export const CASH_MOVEMENT_TYPE = {
   /** 支付客戶運動彩金:抽屜 → 外部(看板;同一個交易記客戶帳戶「支付客戶」) */
   customerPayout: "customer_payout",
 } as const;
+
+/**
+ * **交班投庫**的 `refType`(專案規格 6.9,使用者 2026-12-06 定案):交班結帳送出時寫的「投庫」(抽屜 → 小金庫,
+ * 金額 = 實點 − 留給下一班;`refId` = 結帳確認申請)。清點之後才發生,**不算進那一班的抽屜應有**
+ * (抽屜應有與交班的應有現金逐項都跳過它);小金庫應有、日結、報表照一般投庫算。
+ */
+export const CHECKOUT_HANDOVER_REF_TYPE = "checkout";
 
 export type CashMovementType =
   (typeof CASH_MOVEMENT_TYPE)[keyof typeof CASH_MOVEMENT_TYPE];
@@ -64,6 +77,9 @@ const ROUTES: Record<
   transfer_in: { from: ["external"], to: ["drawer", "vault"] },
   wholesale_out: { from: ["drawer", "vault"], to: ["external"] },
   wholesale_in: { from: ["external"], to: ["drawer", "vault"] },
+  purchase_out: { from: ["vault"], to: ["external"] },
+  purchase_in: { from: ["external"], to: ["vault"] },
+  redemption_income: { from: ["external"], to: ["vault"] },
   refund: { from: ["drawer"], to: ["external"] },
   correction_increase: { from: ["external"], to: ["drawer", "vault"] },
   correction_decrease: { from: ["drawer", "vault"], to: ["external"] },

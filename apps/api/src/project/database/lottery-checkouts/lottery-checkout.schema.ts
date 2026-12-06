@@ -69,12 +69,14 @@ export interface CheckoutDeclaredAdvance {
 
 /**
  * 交班第 ③ 步申報(客戶回饋 2026-12;兩種店都有):台彩投注機的電腦型總銷售 / 總兌獎、運彩機的運動彩券現金結餘
- * (可負數)、客戶代墊款列。應有現金各項已含它們(`computer_lottery` / `sports_lottery` / `customer_advances`);
+ * (可負數)、這一班贈送總金額、客戶代墊款列。應有現金各項已含它們(`computer_lottery` / `gifts` / `sports_lottery` / `customer_advances`);
  * 這裡留原始數字給檢視頁、報表與核准時記客戶代墊款帳戶。日結、舊資料 = null。
  */
 export interface CheckoutDeclared {
   computerSales: number;
   computerRedemptions: number;
+  /** 這一班贈送總金額(2026-12-06;應有 `gifts` 項扣掉);加欄位前的資料讀成 0。 */
+  giftTotal?: number;
   sportsBalance: number;
   customerAdvances: CheckoutDeclaredAdvance[];
 }
@@ -115,6 +117,7 @@ const ATTEMPT_TYPE = {
       _id: false,
       computerSales: { type: Number, required: true },
       computerRedemptions: { type: Number, required: true },
+      giftTotal: { type: Number, default: 0 },
       sportsBalance: { type: Number, required: true },
       advanceCount: { type: Number, required: true },
       advanceAmount: { type: Number, required: true },
@@ -150,6 +153,7 @@ const DECLARED_TYPE = {
   _id: false,
   computerSales: { type: Number, required: true },
   computerRedemptions: { type: Number, required: true },
+  giftTotal: { type: Number, default: 0 },
   sportsBalance: { type: Number, required: true },
   customerAdvances: {
     type: [

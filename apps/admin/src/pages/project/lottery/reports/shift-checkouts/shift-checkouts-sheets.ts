@@ -85,6 +85,11 @@ const columnsOf = (t: T, withStore: boolean): SheetColumn[] => [
     ...money,
   },
   {
+    key: "giftTotal",
+    header: t("admin.lotteryReports.shiftCheckouts.columns.giftTotal"),
+    ...money,
+  },
+  {
     key: "sportsBalance",
     header: t("admin.lotteryReports.shiftCheckouts.columns.sportsBalance"),
     ...money,
@@ -256,6 +261,7 @@ const rowOf = (
     time: `${time(row.openedAt)} / ${time(row.submittedAt)}`,
     redemptions: row.redemptions,
     computerNet: row.computerNet ?? null,
+    giftTotal: row.giftTotal ?? null,
     sportsBalance: row.sportsBalance ?? null,
     advanceNet: row.advanceNet ?? null,
     expected: row.expected,

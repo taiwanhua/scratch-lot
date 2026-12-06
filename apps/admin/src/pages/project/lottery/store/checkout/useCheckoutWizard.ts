@@ -310,6 +310,8 @@ export const useCheckoutWizard = ({
     setDiffReason,
     autoFillPending,
     leftForNext,
+    /** 送出時的交班投庫 = 實點 − 留給下一班(規格 6.9;留給下一班不合格時 null)。 */
+    handoverDeposit: handoverProblem === null ? counted - left : null,
     setLeftForNext,
     left,
     successorId,

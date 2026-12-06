@@ -122,6 +122,29 @@ export class StoreVaultGuard {
   }
 
   /**
+   * 掛接點的交易內從小金庫拿錢(進貨單扣款來源 = 小金庫,送出時自動扣款;規格 8.2):交易外沒辦法先 `prepare`,
+   * 守門文件不存在就在同一個交易裡建(`serialize`),再檢查能拿的錢 ≥ `amount`;不夠 → `AMOUNT_EXCEEDS_VAULT`。
+   */
+  async assertCoversInHook(
+    session: ClientSession,
+    operator: OperatorContext,
+    tenantId: Types.ObjectId | null,
+    orgId: Types.ObjectId,
+    amount: number,
+    field: string,
+  ): Promise<void> {
+    await this.serialize(operator, orgId, session);
+    const vault = await this.available(operator, tenantId, orgId, session);
+    if (amount > vault.available) {
+      throw validationError(
+        "amount exceeds the vault's expected cash",
+        [field],
+        STORE_REASONS.amountExceedsVault,
+      );
+    }
+  }
+
+  /**
    * 交易內只碰守門文件、不檢查應有(現金更正單完成時寫小金庫:增加不用檢查、減少是登記實際短少的錢,
    * 不擋;規格 8.8)。讓同一家店同時動小金庫的動作照同一個守門文件序列化;守門文件不存在就在同一個交易裡先建
    * (`session` = 掛接點的交易)。

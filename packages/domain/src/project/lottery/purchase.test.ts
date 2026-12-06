@@ -108,8 +108,18 @@ describe("單頭", () => {
       selfPurchase: false,
       trusteeId: "c1",
       purchaseDate: new Date("2026-10-12T16:00:00.000Z"),
+      paymentSource: "bank",
       accountId: "a1",
     });
+  });
+
+  it("扣款來源 = 小金庫 → 不讀扣款帳戶(規格 8.2,r7)", () => {
+    const header = purchaseHeaderOf({
+      [K.paymentSource]: "vault",
+      [K.account]: { id: "a1", label: "台銀" },
+    });
+    expect(header.paymentSource).toBe("vault");
+    expect(header.accountId).toBeNull();
   });
 
   it("沒填 → null;本人批購沒填視同否", () => {
@@ -120,6 +130,7 @@ describe("單頭", () => {
       selfPurchase: false,
       trusteeId: null,
       purchaseDate: null,
+      paymentSource: "bank",
       accountId: null,
     });
   });

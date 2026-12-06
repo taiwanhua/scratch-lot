@@ -43,6 +43,7 @@ export interface ExpectedCashListProps {
 /** 交班第 ③ 步申報的項(`withDeclaredCashItems` 放在最後)。 */
 const STEP3_KINDS = new Set([
   "computer_lottery",
+  "gifts",
   "sports_lottery",
   "customer_advances",
 ]);

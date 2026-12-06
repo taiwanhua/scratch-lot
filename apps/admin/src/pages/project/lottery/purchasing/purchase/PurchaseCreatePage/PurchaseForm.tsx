@@ -3,6 +3,7 @@ import { useTranslations } from "use-intl";
 
 import { DEFAULT_TENANT_TIMEZONE, type StoredValues } from "@repo/domain/form";
 import {
+  PURCHASE_PAYMENT_SOURCE,
   displayBookNo,
   purchaseRedemptionTotalsOf,
 } from "@repo/domain/project/lottery";
@@ -222,6 +223,11 @@ export const PurchaseForm = ({
         selfPurchase: header.selfPurchase,
         trusteeId: header.trusteeId,
         purchaseDate: localDayInstantOf(header.purchaseDay, timezone),
+        // 這張單的版次沒有扣款來源欄(r6 以前)→ 一律銀行帳戶
+        paymentSource:
+          data?.vaultPaymentAllowed === true
+            ? header.paymentSource
+            : PURCHASE_PAYMENT_SOURCE.bank,
         accountId,
         note: header.note,
       },

@@ -11,6 +11,7 @@ import {
   type StocktakeDraft,
   serializeCheckoutDraft,
 } from "@repo/domain/project/lottery";
+import { CHECKOUT_HANDOVER_REF_TYPE } from "@repo/domain/project/lottery-accounts";
 import { LOTTERY_FIELD_CATEGORY_KEYS } from "@repo/domain/project/lottery-fields";
 import type { StepDef } from "@repo/domain/workflow";
 
@@ -46,6 +47,7 @@ import {
   reviewStep,
   roleSource,
 } from "../../../workflows/test-support/workflow-fixtures";
+import { LOTTERY_CASH_MOVEMENTS_COLLECTION } from "../../database/lottery-accounts/lottery-cash-movement.schema";
 import { LOTTERY_CUSTOMER_ADVANCE_ACCOUNTS_COLLECTION } from "../../database/lottery-accounts/lottery-customer-advance-account.schema";
 import { LOTTERY_CUSTOMER_ADVANCE_TRANSACTIONS_COLLECTION } from "../../database/lottery-accounts/lottery-customer-advance-transaction.schema";
 import { LOTTERY_CASH_POINTS_COLLECTION } from "../../database/lottery-cash-points/lottery-cash-point.schema";
@@ -237,6 +239,7 @@ const DECLARED_DETAIL = /* GraphQL */ `
       declared {
         computerSales
         computerRedemptions
+        giftTotal
         sportsBalance
         customerAdvances {
           accountId
@@ -342,6 +345,7 @@ const declaredOf = (
 ) => ({
   computerSales: 8000,
   computerRedemptions: 1500,
+  giftTotal: 0,
   sportsBalance: 10_000,
   customerAdvances: advances,
 });
@@ -1661,6 +1665,16 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
         ["redemptions", -1200],
         ["unregistered_redemptions", -10_800],
       ]);
+      // 第 17 章 #15:張數店同樣寫交班投庫 = 實點 8,000 − 留給下一班 0
+      const handover = await connection
+        .collection<{ type: string; from: string; to: string; amount: number }>(
+          LOTTERY_CASH_MOVEMENTS_COLLECTION,
+        )
+        .find({ refId: new Types.ObjectId(submission.id) })
+        .toArray();
+      expect(
+        handover.map((row) => [row.type, row.from, row.to, row.amount]),
+      ).toEqual([["deposit", "drawer", "vault", 8000]]);
     } finally {
       await modes.deleteOne({ orgId: xinyi });
     }
@@ -1736,6 +1750,7 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
       declared: {
         computerSales: 8000,
         computerRedemptions: 1500,
+        giftTotal: 0,
         sportsBalance: 10_000,
         customerAdvances: [
           expect.objectContaining({ accountName: "陳先生", amount: 3000 }),
@@ -1748,6 +1763,7 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
           declared: {
             computerSales: 8000,
             computerRedemptions: 1500,
+            giftTotal: 0,
             sportsBalance: 10_000,
             advanceCount: 1,
             advanceAmount: 3000,
@@ -1759,10 +1775,11 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
     });
     expect(
       checkout?.expectedItems
-        .slice(-3)
+        .slice(-4)
         .map((item) => [item.kind, item.count, item.amount]),
     ).toEqual([
       ["computer_lottery", 0, 6500],
+      ["gifts", 0, 0],
       ["sports_lottery", 0, 10_000],
       ["customer_advances", 2, -2500],
     ]);
@@ -1812,6 +1829,7 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
     expect(view.lotteryCheckout.declared).toEqual({
       computerSales: 8000,
       computerRedemptions: 1500,
+      giftTotal: 0,
       sportsBalance: 10_000,
       customerAdvances: [
         {
@@ -1840,6 +1858,7 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
     const zero = {
       computerSales: 0,
       computerRedemptions: 0,
+      giftTotal: 0,
       sportsBalance: 0,
       customerAdvances: [],
     };
@@ -1855,6 +1874,7 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
           declared: {
             computerSales: 0,
             computerRedemptions: 0,
+            giftTotal: 0,
             sportsBalance: 0,
             advanceCount: 0,
             advanceAmount: 0,
@@ -1892,5 +1912,268 @@ describe("交班結帳(GraphQL 端點 + 真 MongoDB)", () => {
         { $unset: { declared: "", "attempts.$[].declared": "" } },
       );
     expect(await legacyView()).toBeNull();
+  });
+
+  function handoverRowsOf(submissionId: string) {
+    return connection
+      .collection<{
+        _id: Types.ObjectId;
+        type: string;
+        from: string;
+        to: string;
+        amount: number;
+        shiftId: Types.ObjectId | null;
+        cashPointId: Types.ObjectId | null;
+        refType: string | null;
+        reversalOf: Types.ObjectId | null;
+        note: string | null;
+      }>(LOTTERY_CASH_MOVEMENTS_COLLECTION)
+      .find({ refId: new Types.ObjectId(submissionId) })
+      .sort({ _id: 1 })
+      .toArray();
+  }
+
+  async function newPoint(order: number): Promise<Types.ObjectId> {
+    const { insertedId } = await connection
+      .collection(LOTTERY_CASH_POINTS_COLLECTION)
+      .insertOne({
+        orgId: xinyi,
+        tenantId: tenant,
+        positionKey: `position-handover-${String(order)}`,
+        name: `交班投庫櫃台 ${String(order)}`,
+        order,
+        enabled: true,
+        printerId: null,
+        note: null,
+        moduleKey: "master-data",
+        ...base(),
+      });
+    return insertedId;
+  }
+
+  /** 期初 5,000、售出 10 張(2,000)、電腦型 8,000 − 1,500 → 應有 13,500。 */
+  async function shiftWithSales(point: Types.ObjectId, at: string) {
+    now(at);
+    const shiftId = await openShift(point, clerkA.userId, 5000);
+    const book = await counterBook(point);
+    await sell(
+      clerkA,
+      point,
+      book.bookId,
+      Array.from({ length: 10 }, (_, index) =>
+        String(index + 1).padStart(3, "0"),
+      ),
+    );
+    return shiftId;
+  }
+
+  describe("交班投庫(規格 6.9;第 17 章 #8–#13)", () => {
+    const VAULT = /* GraphQL */ `
+      query Vault($orgId: ID!) {
+        lotteryStoreBoard(orgId: $orgId) {
+          item {
+            vaultExpected
+          }
+        }
+      }
+    `;
+    const declaredComputer = {
+      computerSales: 8000,
+      computerRedemptions: 1500,
+      giftTotal: 0,
+      sportsBalance: 0,
+      customerAdvances: [],
+    };
+
+    async function vaultNow(): Promise<number> {
+      const data = await ok<{
+        lotteryStoreBoard: { item: { vaultExpected: number } };
+      }>(manager, VAULT, { orgId: String(xinyi) });
+      return data.lotteryStoreBoard.item.vaultExpected;
+    }
+
+    it("#8 #12 #13 有接班人:送出寫投庫 = 實點 − 留給下一班(不算進這一班的應有);核准不再寫;退回金額沒變保留、改金額沖正重寫;下一班期初跟著", async () => {
+      const point = await newPoint(31);
+      const shiftId = await shiftWithSales(point, "20:00");
+      const before = await wizard(clerkA, shiftId);
+      const vaultBefore = await vaultNow();
+      const draft = draftOf(shiftId, point, 13_500, {
+        declared: declaredComputer,
+        leftForNext: 5000,
+        successorId: String(clerkB.userId),
+      });
+
+      now("20:10");
+      const submitted = await submitOk(clerkA, draft);
+      expect(await checkoutOf(submitted.id)).toMatchObject({
+        expected: 13_500,
+        counted: 13_500,
+        difference: 0,
+      });
+      const [deposit, ...others] = await handoverRowsOf(submitted.id);
+      expect(others).toEqual([]);
+      expect(deposit).toMatchObject({
+        type: "deposit",
+        from: "drawer",
+        to: "vault",
+        amount: 8500,
+        shiftId,
+        cashPointId: point,
+        refType: CHECKOUT_HANDOVER_REF_TYPE,
+        reversalOf: null,
+        occurredAt: taipei("20:10"),
+      });
+      expect(deposit?.note).toMatch(/^交班結帳/);
+      expect(await vaultNow()).toBe(vaultBefore + 8500);
+
+      // B 先開班:期初 = 留給下一班 5,000
+      now("20:15");
+      const opened = await ok<{
+        openLotteryShift: { item: { id: string; openingFloat: number } };
+      }>(clerkB, OPEN, {
+        input: { cashPointId: String(point), temporaryCover: true },
+      });
+      const shiftB = new Types.ObjectId(opened.openLotteryShift.item.id);
+      expect(opened.openLotteryShift.item.openingFloat).toBe(5000);
+      expect(await expectedOfBoard(shiftB)).toBe(5000);
+
+      // #12 退回:精靈的應有不扣交班投庫;照原金額再送出 → 保留原本那一筆
+      await decideOn(world, clerkB, submitted.id, "RETURN");
+      const afterReturn = await wizard(clerkA, shiftId);
+      expect(afterReturn.expected).toBe(before.expected);
+      expect(
+        afterReturn.expectedItems.find((item) => item.kind === "deposits"),
+      ).toMatchObject({ count: 0, amount: 0 });
+      now("20:20");
+      const same = await gql(clerkA, SUBMIT_SUBMISSION, {
+        input: {
+          id: submitted.id,
+          expectedEditVersion: await editVersionOf(submitted.id),
+          values: valuesOf(draft),
+        },
+      });
+      expect(same.errors).toBeUndefined();
+      expect(await checkoutOf(submitted.id)).toMatchObject({
+        expected: 13_500,
+        difference: 0,
+      });
+      const written = await handoverRowsOf(submitted.id);
+      expect(written.map((row) => row.amount)).toEqual([8500]);
+      expect(await vaultNow()).toBe(vaultBefore + 8500);
+
+      // #13 再退回、留給下一班改 4,000 → 原本那一筆沖正 + 新的 9,500;B 的期初 4,000
+      await decideOn(world, clerkB, submitted.id, "RETURN");
+      now("20:30");
+      const revised = await gql(clerkA, SUBMIT_SUBMISSION, {
+        input: {
+          id: submitted.id,
+          expectedEditVersion: await editVersionOf(submitted.id),
+          values: valuesOf({ ...draft, leftForNext: 4000 }),
+        },
+      });
+      expect(revised.errors).toBeUndefined();
+      expect(await checkoutOf(submitted.id)).toMatchObject({
+        expected: 13_500,
+        difference: 0,
+        leftForNext: 4000,
+      });
+      const rows = await handoverRowsOf(submitted.id);
+      expect(
+        rows.map((row) => [row.from, row.to, row.amount, row.reversalOf]),
+      ).toEqual([
+        ["drawer", "vault", 8500, null],
+        ["vault", "drawer", 8500, rows[0]?._id],
+        ["drawer", "vault", 9500, null],
+      ]);
+      expect(await vaultNow()).toBe(vaultBefore + 9500);
+      expect(await shiftOf(shiftB)).toMatchObject({ openingFloat: 4000 });
+      // 交班投庫(含沖正)不碰下一班的抽屜
+      expect(await expectedOfBoard(shiftB)).toBe(4000);
+
+      // 核准:不再寫
+      now("20:40");
+      await decideOn(world, clerkB, submitted.id, "APPROVE");
+      expect(await checkoutOf(submitted.id)).toMatchObject({
+        status: "confirmed",
+      });
+      expect(await handoverRowsOf(submitted.id)).toHaveLength(3);
+      expect(await vaultNow()).toBe(vaultBefore + 9500);
+    });
+
+    it("#16 這一班贈送總金額:應有扣掉贈送、快照多一項「贈送」、送出快照的申報合計有贈送;交班投庫照實點", async () => {
+      const point = await newPoint(34);
+      const shiftId = await shiftWithSales(point, "22:00");
+      const giftDraft = (giftTotal: number) =>
+        draftOf(shiftId, point, 13_350, {
+          declared: { ...declaredComputer, giftTotal },
+          leftForNext: 5000,
+          successorId: String(clerkB.userId),
+        });
+      expect(await submitBlocked(clerkA, giftDraft(-10))).toMatchObject({
+        reason: CHECKOUT_REASONS.declaredInvalid,
+      });
+      now("22:10");
+      // 13,500 − 贈送 150 = 13,350
+      const submitted = await submitOk(clerkA, giftDraft(150));
+      const checkout = await checkoutOf(submitted.id);
+      expect(checkout).toMatchObject({
+        expected: 13_350,
+        counted: 13_350,
+        difference: 0,
+        declared: { giftTotal: 150 },
+        attempts: [
+          expect.objectContaining({
+            declared: expect.objectContaining({ giftTotal: 150 }),
+          }),
+        ],
+      });
+      expect(
+        checkout?.expectedItems
+          .filter((item) => ["computer_lottery", "gifts"].includes(item.kind))
+          .map((item) => [item.kind, item.amount]),
+      ).toEqual([
+        ["computer_lottery", 6500],
+        ["gifts", -150],
+      ]);
+      const written = await handoverRowsOf(submitted.id);
+      expect(written.map((row) => row.amount)).toEqual([8350]);
+    });
+
+    it("#9 #10 #11 沒有接班人 → 實點全部投庫,實點比應有多照實點(不受抽屜應有限制);實點 = 留給下一班 → 不寫", async () => {
+      const point = await newPoint(32);
+      const shiftId = await shiftWithSales(point, "21:00");
+      const vaultBefore = await vaultNow();
+      now("21:10");
+      const submitted = await submitOk(
+        clerkA,
+        draftOf(shiftId, point, 13_600, {
+          declared: declaredComputer,
+          diffReasonKey: "wrong-change",
+        }),
+      );
+      expect(await checkoutOf(submitted.id)).toMatchObject({
+        expected: 13_500,
+        counted: 13_600,
+        difference: 100,
+        leftForNext: 0,
+      });
+      const written = await handoverRowsOf(submitted.id);
+      expect(written.map((row) => row.amount)).toEqual([13_600]);
+      expect(await vaultNow()).toBe(vaultBefore + 13_600);
+
+      // #11 這一班沒有銷售、實點 5,000 全部留給下一班 → 不寫投庫
+      const quiet = await newPoint(33);
+      now("21:20");
+      const quietShift = await openShift(quiet, clerkA.userId, 5000);
+      const kept = await submitOk(
+        clerkA,
+        draftOf(quietShift, quiet, 5000, {
+          leftForNext: 5000,
+          successorId: String(clerkB.userId),
+        }),
+      );
+      expect(await handoverRowsOf(kept.id)).toEqual([]);
+      expect(await vaultNow()).toBe(vaultBefore + 13_600);
+    });
   });
 });

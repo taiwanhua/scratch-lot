@@ -81,6 +81,8 @@ query LotteryPurchaseOptions($orgId: ID!, $submissionId: ID) {
       inTransitBooks
     }
     scatteredAllowed
+    vaultPaymentAllowed
+    vaultAvailable
   }
 }
 

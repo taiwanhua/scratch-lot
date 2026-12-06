@@ -48,6 +48,10 @@ export const CheckoutDeclaredSummary = ({
         value={moneyText(declared.computerRedemptions)}
       />
       <Line
+        label={t("fields.giftTotal")}
+        value={moneyText(declared.giftTotal)}
+      />
+      <Line
         label={t("fields.sportsBalance")}
         value={signedMoneyText(declared.sportsBalance)}
       />

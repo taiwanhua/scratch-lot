@@ -80,8 +80,13 @@ export interface SettlementSideRegistration {
   role: "payer" | "payee";
   /** 這一邊按鈕(含沖正)要的權限(例 `purchasing.purchase.settle`)。 */
   permission: string;
-  /** 可用的付款方式(進貨單只能銀行;調貨單收貨店兩種、出貨店一律銀行)。 */
+  /** 可用的付款方式(進貨單:銀行 / 小金庫現金;調貨單收貨店兩種、出貨店一律銀行)。 */
   methods: readonly SettlementMethod[];
+  /**
+   * 現金能用的來源(選填;沒給 = 開著班的收銀點抽屜與小金庫都可以)。進貨單只有進貨分店的小金庫
+   * (規格 9,2026-12-06):付款視窗不列抽屜、api 擋下抽屜。
+   */
+  cashPlaces?: readonly ("drawer" | "vault")[];
   /** 按鈕先填的金額;≤ 0 時那顆按鈕停用。 */
   defaultAmount: (button: SettlementButton, state: SettlementState) => number;
   /** 這一邊記帳的歸屬分店;不給 = 單據的分店。 */

@@ -8,7 +8,10 @@ import {
   SALE_REVERSAL_FORM_KEY,
   TICKET_EVENT_TYPE,
 } from "@repo/domain/project/lottery";
-import { CASH_MOVEMENT_TYPE } from "@repo/domain/project/lottery-accounts";
+import {
+  CASH_MOVEMENT_TYPE,
+  CHECKOUT_HANDOVER_REF_TYPE,
+} from "@repo/domain/project/lottery-accounts";
 
 import { FormSubmissionsRepository } from "../../../database/database.module";
 import type { OperatorContext } from "../../../database/operator-context";
@@ -202,6 +205,8 @@ export class ExpectedCashItems {
       {
         shiftId: shift._id,
         postCloseOf: null,
+        // 交班投庫在清點之後才發生,不算進這一班的應有(規格 6.9;退回後再送出重算時才不會少算)
+        refType: { $ne: CHECKOUT_HANDOVER_REF_TYPE },
         $or: [{ from: "drawer" }, { to: "drawer" }],
       },
       { sort: { occurredAt: 1, _id: 1 }, ...options },

@@ -7,6 +7,7 @@ import {
   groupBooks,
   parseRate,
   pruneGroupRates,
+  purchaseFormStateOf,
   purchaseTotalOf,
   purchaseValuesOf,
   requisitionProgressOf,
@@ -207,6 +208,7 @@ describe("依遊戲分組、批購金額率、叫貨單帶入", () => {
         selfPurchase: true,
         trusteeId: "c1",
         purchaseDate: "2026-10-12T16:00:00.000Z",
+        paymentSource: "bank",
         accountId: "acc-1",
         note: "  ",
       },
@@ -219,6 +221,7 @@ describe("依遊戲分組、批購金額率、叫貨單帶入", () => {
       self_purchase: true,
       trustee: null,
       purchase_date: "2026-10-12T16:00:00.000Z",
+      payment_source: "bank",
       account: "acc-1",
       note: null,
       lines: [
@@ -235,6 +238,33 @@ describe("依遊戲分組、批購金額率、叫貨單帶入", () => {
         },
       ],
       redemptions: [],
+    });
+  });
+
+  it("扣款來源 = 小金庫(r7;規格 8.2):存值帶 payment_source = vault、不送扣款帳戶;編輯頁帶回小金庫", () => {
+    const values = purchaseValuesOf(
+      {
+        branchId: "org-a",
+        requisitionNo: null,
+        dealerId: "d1",
+        selfPurchase: true,
+        trusteeId: null,
+        purchaseDate: null,
+        paymentSource: "vault",
+        accountId: "acc-1",
+        note: "",
+      },
+      [],
+    );
+    expect(values).toMatchObject({ payment_source: "vault", account: null });
+    expect(purchaseFormStateOf(values).header).toMatchObject({
+      paymentSource: "vault",
+      accountId: null,
+    });
+    // 舊版次(r6 以前)的存值沒有扣款來源 = 銀行帳戶
+    expect(purchaseFormStateOf({ account: "acc-1" }).header).toMatchObject({
+      paymentSource: "bank",
+      accountId: "acc-1",
     });
   });
 
@@ -259,6 +289,7 @@ describe("依遊戲分組、批購金額率、叫貨單帶入", () => {
         selfPurchase: true,
         trusteeId: null,
         purchaseDate: null,
+        paymentSource: "bank",
         accountId: "acc-1",
         note: "",
       },

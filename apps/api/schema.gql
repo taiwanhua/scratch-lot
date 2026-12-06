@@ -1743,6 +1743,7 @@ type LotteryCheckoutDeclared {
   computerRedemptions: Int!
   computerSales: Int!
   customerAdvances: [LotteryCheckoutDeclaredAdvance!]!
+  giftTotal: Int!
   sportsBalance: Int!
 }
 
@@ -2945,6 +2946,7 @@ type LotteryOperationsShiftDeclared {
   checkoutCount: Int!
   computerRedemptions: Int!
   computerSales: Int!
+  giftTotal: Int!
   payableAmount: Int!
   payableCount: Int!
   sportsBalance: Int!
@@ -3224,6 +3226,8 @@ type LotteryPurchaseOptions {
   requisitions: [LotteryPurchaseRequisition!]!
   scatteredAllowed: Boolean!
   trustees: [LotteryPurchaseTrustee!]!
+  vaultAvailable: Int!
+  vaultPaymentAllowed: Boolean!
 }
 
 type LotteryPurchaseProgress {
@@ -3682,6 +3686,7 @@ type LotteryShiftCheckoutRow {
   diffReason: String
   difference: Float!
   expected: Float!
+  giftTotal: Float
   helpers: [String!]!
   leader: String!
   openedAt: DateTime!
