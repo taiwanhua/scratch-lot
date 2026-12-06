@@ -98,6 +98,8 @@
 
 正本:`apps/db-migrator/seeds/project/onboarding/role-grants/purchasing.ts`、`purchasing.purchase.ts`、`purchasing.transfer.ts`、`purchasing.wholesale.ts`
 
+已開通的租戶:店長的進貨單建單權限由 `migrations/project/20261206120000_data_store-manager-purchase-grants.js` 補(有綁 `purchasing.purchase` 的「店長」;不含 `settle`)。
+
 ### 表單
 
 | 表單   | formKey       | 綁定模組                 | 受管表單                                                                                                                                                                                   |
