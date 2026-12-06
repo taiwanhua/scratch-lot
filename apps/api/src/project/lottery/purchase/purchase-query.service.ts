@@ -41,6 +41,7 @@ import {
 } from "../settlement/settlement-ledger";
 import { settlementDocumentOf } from "../settlement/settlement-registry";
 import { SettlementService } from "../settlement/settlement.service";
+import { StoreVaultGuard } from "../store/store-vault-guard";
 import { LotteryAllocationsService } from "../tickets/allocations.service";
 import type {
   LotteryDealerPurchaseModel,
@@ -99,6 +100,7 @@ export class PurchaseQueryService {
     private readonly forms: FormsRepository,
     private readonly formVersions: FormVersionsRepository,
     private readonly rules: PurchaseRules,
+    private readonly vault: StoreVaultGuard,
   ) {}
 
   async optionsOf(
@@ -133,6 +135,8 @@ export class PurchaseQueryService {
         label: `${dealer.name} · ${dealer.licenseNo}`,
       }))
       .toSorted(byLabel);
+    // 新增頁選小金庫時顯示(同出庫的守門:應有 − 審核中日結要存入銀行的錢)
+    const vault = await this.vault.available(operator, tenantId, orgId);
     const gameIds = games.map((game) => game._id);
     const [inTransit, statuses] = await Promise.all([
       inTransitBooksOf({ tenantId, orgId }),
@@ -155,7 +159,8 @@ export class PurchaseQueryService {
       ),
       accounts,
       requisitions,
-      scatteredAllowed: await this.scatteredAllowedOf(operator, editingId),
+      ...(await this.versionFlagsOf(operator, editingId)),
+      vaultAvailable: vault.available,
       games: games
         .map((game) => ({
           id: String(game._id),
@@ -173,13 +178,15 @@ export class PurchaseQueryService {
   }
 
   /**
-   * 能不能加零散列:編輯中的單綁的版次(新增 = 表單現在的版次)的明細有「進貨方式」欄(r6 起)。
-   * 有流程的受管表單,草稿與退回單一直綁原本的版次(L-5),r5 以前的單沒有這欄、存了也會被丟掉。
+   * 這張單的版次(編輯中的單綁的版次;新增 = 表單現在的版次)有沒有新欄位。有流程的受管表單,草稿與退回單一直綁
+   * 原本的版次(L-5),舊版次沒有的欄存了也會被丟掉:
+   * - `scatteredAllowed`:明細有「進貨方式」欄(r6 起)= 能加零散列
+   * - `vaultPaymentAllowed`:單頭有「扣款來源」欄(r7 起)= 能選進貨分店的小金庫
    */
-  private async scatteredAllowedOf(
+  private async versionFlagsOf(
     operator: OperatorContext,
     editingId: Types.ObjectId | null,
-  ): Promise<boolean> {
+  ): Promise<{ scatteredAllowed: boolean; vaultPaymentAllowed: boolean }> {
     const editing =
       editingId === null
         ? null
@@ -202,7 +209,7 @@ export class PurchaseQueryService {
         : null;
     const version = editing?.version ?? form?.currentVersion ?? null;
     if (version === null) {
-      return false;
+      return { scatteredAllowed: false, vaultPaymentAllowed: false };
     }
     const definition = await this.formVersions.findOne(
       operator,
@@ -212,11 +219,16 @@ export class PurchaseQueryService {
     const lines = definition?.fields.find(
       (field) => field.key === PURCHASE_FIELD_KEYS.lines,
     );
-    return (
-      lines?.columns?.some(
-        (column) => column.key === PURCHASE_FIELD_KEYS.mode,
-      ) ?? false
-    );
+    return {
+      scatteredAllowed:
+        lines?.columns?.some(
+          (column) => column.key === PURCHASE_FIELD_KEYS.mode,
+        ) ?? false,
+      vaultPaymentAllowed:
+        definition?.fields.some(
+          (field) => field.key === PURCHASE_FIELD_KEYS.paymentSource,
+        ) ?? false,
+    };
   }
 
   /**

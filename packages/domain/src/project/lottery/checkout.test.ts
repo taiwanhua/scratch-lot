@@ -11,6 +11,7 @@ import {
   countedTotalOf,
   expectedCashTotalOf,
   isDiffReasonRequired,
+  parseCheckoutDeclared,
   parseCheckoutDraft,
   redemptionTotalProblemOf,
   registeredRedemptionsOf,
@@ -242,6 +243,7 @@ describe("交班第 ③ 步申報:電腦型、運彩、客戶代墊款(客戶回
   const declared = {
     computerSales: 8000,
     computerRedemptions: 1500,
+    giftTotal: 0,
     sportsBalance: 10_000,
     customerAdvances: [
       {
@@ -253,16 +255,55 @@ describe("交班第 ③ 步申報:電腦型、運彩、客戶代墊款(客戶回
     ],
   };
 
-  it("ST-18-2 驗算:應有 = 12,350 + (8,000 − 1,500) + 10,000 − 3,000 = 25,850;申報三項放最後", () => {
+  it("ST-18-2 驗算:應有 = 12,350 + (8,000 − 1,500) + 10,000 − 3,000 = 25,850;申報四項放最後", () => {
     const all = withDeclaredCashItems(items, { declared });
-    expect(all.slice(-3).map((item) => [item.kind, item.amount])).toEqual([
+    expect(all.slice(-4).map((item) => [item.kind, item.amount])).toEqual([
       ["computer_lottery", 6500],
+      ["gifts", 0],
       ["sports_lottery", 10_000],
       ["customer_advances", -3000],
     ]);
     expect(expectedCashTotalOf(all)).toBe(25_850);
     // 舊的結帳內容(沒有申報)原樣
     expect(withDeclaredCashItems(items, {})).toEqual(items);
+  });
+
+  it("這一班贈送總金額(2026-12-06;第 17 章 #16):滿 1,000 送 50 三位 = 150,應有扣掉;放在電腦型後面", () => {
+    const all = withDeclaredCashItems(items, {
+      declared: { ...declared, giftTotal: 150 },
+    });
+    expect(
+      all
+        .filter((item) => ["computer_lottery", "gifts"].includes(item.kind))
+        .map((item) => [item.kind, item.amount]),
+    ).toEqual([
+      ["computer_lottery", 6500],
+      ["gifts", -150],
+    ]);
+    expect(expectedCashTotalOf(all)).toBe(25_850 - 150);
+    expect(
+      checkoutDeclaredTotalsOf({ ...declared, giftTotal: 150 }),
+    ).toMatchObject({
+      giftTotal: 150,
+    });
+  });
+
+  it("贈送格式(第 17 章 #17):負數、小數擋下;加欄位前的結帳內容沒有贈送 → 讀成 0", () => {
+    expect(checkoutDeclaredProblemsOf({ ...declared, giftTotal: -10 })).toEqual(
+      ["giftTotal"],
+    );
+    expect(checkoutDeclaredProblemsOf({ ...declared, giftTotal: 1.5 })).toEqual(
+      ["giftTotal"],
+    );
+    const legacy: Record<string, unknown> = { ...declared };
+    delete legacy.giftTotal;
+    expect(parseCheckoutDeclared(legacy)).toEqual({
+      ...declared,
+      giftTotal: 0,
+    });
+    expect(
+      parseCheckoutDeclared({ ...declared, giftTotal: "150" }),
+    ).toBeUndefined();
   });
 
   it("代墊 −、應付客戶 +;運彩結餘可以負數", () => {
@@ -282,6 +323,7 @@ describe("交班第 ③ 步申報:電腦型、運彩、客戶代墊款(客戶回
       checkoutDeclaredProblemsOf({
         computerSales: -1,
         computerRedemptions: 0,
+        giftTotal: 0,
         sportsBalance: 1.5,
         customerAdvances: [
           { accountId: "", direction: "payable", amount: 0, note: null },
@@ -324,6 +366,7 @@ describe("交班第 ③ 步申報:電腦型、運彩、客戶代墊款(客戶回
       checkoutDeclaredTotalsOf({
         computerSales: 8000,
         computerRedemptions: 1500,
+        giftTotal: 150,
         sportsBalance: -2000,
         customerAdvances: [
           { direction: "advance", amount: 3000 },
@@ -334,6 +377,7 @@ describe("交班第 ③ 步申報:電腦型、運彩、客戶代墊款(客戶回
     ).toEqual({
       computerSales: 8000,
       computerRedemptions: 1500,
+      giftTotal: 150,
       sportsBalance: -2000,
       advanceCount: 2,
       advanceAmount: 3200,

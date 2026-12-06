@@ -214,6 +214,10 @@ export class ShiftCheckoutsReportService {
                 ? null
                 : record.declared.computerSales -
                   record.declared.computerRedemptions,
+            giftTotal:
+              record.declared === null
+                ? null
+                : (record.declared.giftTotal ?? 0),
             sportsBalance: record.declared?.sportsBalance ?? null,
             advanceNet:
               record.declared === null

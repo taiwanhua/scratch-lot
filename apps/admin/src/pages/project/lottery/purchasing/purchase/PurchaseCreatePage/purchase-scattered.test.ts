@@ -67,6 +67,7 @@ const HEADER = {
   selfPurchase: true,
   trusteeId: null,
   purchaseDate: "2026-12-03T16:00:00.000Z",
+  paymentSource: "bank" as const,
   accountId: "acc-1",
   note: "",
 };

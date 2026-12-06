@@ -83,16 +83,18 @@
 
 **`lottery_cash_movements`**(只新增;寫入唯一入口 `CashLedgerService`):`orgId`(現金所在的分店)、`occurredAt`、`type`、`from` / `to`(`drawer` / `vault` / `bank` / `external`)、`reason`(出庫原因)、`cashPointId`、`shiftId`、`attributedShiftId`、`amount`、`refType` / `refId` / `refRevision`、`settlementSide`、`payee`、`note`、`reversalOf`(唯一)、`bankTransactionId`。
 
-| 類型                                                       | 從 → 到                     |
-| ---------------------------------------------------------- | --------------------------- |
-| `withdraw` 出庫(原因 `opening_float` / `change` / `other`) | 小金庫 → 抽屜               |
-| `deposit` 投庫                                             | 抽屜 → 小金庫               |
-| `bank_deposit` 存銀行                                      | 小金庫 → 銀行(連到銀行存入) |
-| `bank_withdraw` 銀行提領                                   | 銀行 → 小金庫(連到銀行提領) |
-| `transfer_out` / `transfer_in` 調貨支出 / 收入             | 抽屜或小金庫 ↔ 外部         |
-| `wholesale_out` / `wholesale_in` 批售支出 / 收入           | 抽屜或小金庫 ↔ 外部         |
-| `refund` 退貨退款                                          | 抽屜 → 外部                 |
-| `correction_increase` / `correction_decrease` 現金更正     | 外部 ↔ 抽屜或小金庫         |
+| 類型                                                       | 從 → 到                                                                                               |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `withdraw` 出庫(原因 `opening_float` / `change` / `other`) | 小金庫 → 抽屜                                                                                         |
+| `deposit` 投庫                                             | 抽屜 → 小金庫                                                                                         |
+| `bank_deposit` 存銀行                                      | 小金庫 → 銀行(連到銀行存入)                                                                           |
+| `bank_withdraw` 銀行提領                                   | 銀行 → 小金庫(連到銀行提領)                                                                           |
+| `transfer_out` / `transfer_in` 調貨支出 / 收入             | 抽屜或小金庫 ↔ 外部                                                                                   |
+| `wholesale_out` / `wholesale_in` 批售支出 / 收入           | 抽屜或小金庫 ↔ 外部                                                                                   |
+| `purchase_out` / `purchase_in` 進貨支出 / 收入             | 小金庫 ↔ 外部(進貨單扣款來源 = 小金庫、或 [付款] / [收到退款] 選現金;只能進貨分店的小金庫,2026-12-06) |
+| `redemption_income` 兌獎入帳                               | 外部 → 小金庫(扣款來源 = 小金庫的進貨單有兌獎剩餘;不算待結清)                                         |
+| `refund` 退貨退款                                          | 抽屜 → 外部                                                                                           |
+| `correction_increase` / `correction_decrease` 現金更正     | 外部 ↔ 抽屜或小金庫                                                                                   |
 
 **`lottery_settlement_marks`**(已完成單據的結清標記;待結清只掃還沒結清的,見「待結清款項與側欄數字」):`orgId`(= 單據的 `orgId`)、`refType`(單據的模組 key)、`refId`(單據)、`closedAsOf`(從這個時點起沒有待結清;null = 還要算)、`rev`(每次改回 null +1);唯一 `refId`、索引 `(tenantId, refType, closedAsOf)`。寫入只經 `SettlementMarks`,讀寫以單據的租戶為邊界。上線前完成的單據由 migration `20261028130000_data_settlement-marks-completed-documents` 補待確認的標記。
 

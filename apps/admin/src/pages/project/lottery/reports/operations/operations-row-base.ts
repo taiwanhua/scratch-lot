@@ -123,6 +123,10 @@ export const MOVEMENT_KEYS: Readonly<Record<string, string>> = {
   transfer_in: "admin.lotteryReports.operations.movements.transfer_in",
   wholesale_in: "admin.lotteryReports.operations.movements.wholesale_in",
   wholesale_out: "admin.lotteryReports.operations.movements.wholesale_out",
+  purchase_out: "admin.lotteryReports.operations.movements.purchase_out",
+  purchase_in: "admin.lotteryReports.operations.movements.purchase_in",
+  redemption_income:
+    "admin.lotteryReports.operations.movements.redemption_income",
   customer_advance_collect:
     "admin.lotteryReports.operations.movements.customer_advance_collect",
   customer_payout: "admin.lotteryReports.operations.movements.customer_payout",

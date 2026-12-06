@@ -219,14 +219,14 @@ const BANK_TYPES: Readonly<
   wholesale: { out: "wholesale_expense", in: "wholesale_income" },
 };
 
-/** 單據種類 → 現金流水類型;null = 這種單據不收付現金(進貨單)。 */
+/** 單據種類 → 現金流水類型;null = 這種單據不收付現金。進貨單的現金只能進出進貨分店的小金庫(2026-12-06)。 */
 const CASH_TYPES: Readonly<
   Record<
     SettlementKind,
     Readonly<Record<SettlementButton, CashMovementType>> | null
   >
 > = {
-  purchase: null,
+  purchase: { out: "purchase_out", in: "purchase_in" },
   transfer: { out: "transfer_out", in: "transfer_in" },
   wholesale: { out: "wholesale_out", in: "wholesale_in" },
 };

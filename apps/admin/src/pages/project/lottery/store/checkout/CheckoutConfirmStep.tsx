@@ -25,7 +25,7 @@ const NO_SUCCESSOR = "";
 
 /**
  * 交班精靈第 ④ 步 確認(規格 6.9、8.7;Figma ST-19a / 19b):左欄應有現金各項、應有 / 實點 / 差額(含原因)與盤點方式;
- * 右欄交接:留給下一班、接班人(選填)。留給下一班 > 0 時接班人必填;沒有接班人 → 留給下一班必須是 0、改由店長審核。
+ * 右欄交接:留給下一班、接班人(選填)、送出時的交班投庫(實點 − 留給下一班,規格 6.9)。留給下一班 > 0 時接班人必填;沒有接班人 → 留給下一班必須是 0、改由店長審核。
  */
 export const CheckoutConfirmStep = ({
   wizard,
@@ -172,6 +172,24 @@ export const CheckoutConfirmStep = ({
           <Typography variant="caption" color="textSecondary">
             {t("confirm.hint")}
           </Typography>
+          {flow.handoverDeposit === null ? null : (
+            <Stack
+              direction="row"
+              sx={{ justifyContent: "space-between", gap: 2 }}
+            >
+              <Typography variant="body2" color="textSecondary">
+                {t("confirm.handoverDeposit")}
+              </Typography>
+              <Typography variant="subtitle1" sx={{ textAlign: "right" }}>
+                {moneyText(flow.handoverDeposit)}
+              </Typography>
+            </Stack>
+          )}
+          {flow.handoverDeposit === null ? null : (
+            <Typography variant="caption" color="textSecondary">
+              {t("confirm.handoverDepositHint")}
+            </Typography>
+          )}
           {noSuccessor ? (
             <Alert severity="info">{t("confirm.managerReview")}</Alert>
           ) : null}

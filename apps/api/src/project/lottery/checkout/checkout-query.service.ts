@@ -572,6 +572,7 @@ export class CheckoutQueryService {
           : {
               computerSales: record.declared.computerSales,
               computerRedemptions: record.declared.computerRedemptions,
+              giftTotal: record.declared.giftTotal ?? 0,
               sportsBalance: record.declared.sportsBalance,
               customerAdvances: record.declared.customerAdvances.map((row) => ({
                 accountId: String(row.accountId),
@@ -712,6 +713,7 @@ export class CheckoutQueryService {
             declared: {
               computerSales: record.declared.computerSales,
               computerRedemptions: record.declared.computerRedemptions,
+              giftTotal: record.declared.giftTotal ?? 0,
               sportsBalance: record.declared.sportsBalance,
               customerAdvances: record.declared.customerAdvances.map((row) => ({
                 accountId: String(row.accountId),

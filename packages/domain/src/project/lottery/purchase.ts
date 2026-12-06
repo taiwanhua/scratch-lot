@@ -32,7 +32,12 @@ export const PURCHASE_FIELD_KEYS = {
   trustee: "trustee",
   /** 批購日期 */
   purchaseDate: "purchase_date",
-  /** 扣款帳戶(引用 `lottery_bank_account`,使用中) */
+  /**
+   * 扣款來源(r7 起;`bank` 銀行帳戶 / `vault` 進貨分店的小金庫;規格 8.2,使用者 2026-12-06 定)。
+   * 沒有值(r6 以前的單)= 銀行帳戶
+   */
+  paymentSource: "payment_source",
+  /** 扣款帳戶(引用 `lottery_bank_account`,使用中;扣款來源 = 銀行帳戶時才有) */
   account: "account",
   /** 備註 */
   note: "note",
@@ -117,6 +122,15 @@ export interface PurchaseLineValue {
   amount: number;
 }
 
+/** 扣款來源(規格 8.2):銀行帳戶 / 進貨分店的小金庫。 */
+export const PURCHASE_PAYMENT_SOURCE = {
+  bank: "bank",
+  vault: "vault",
+} as const;
+
+export type PurchasePaymentSource =
+  (typeof PURCHASE_PAYMENT_SOURCE)[keyof typeof PURCHASE_PAYMENT_SOURCE];
+
 /** 單頭(引用欄取 id)。 */
 export interface PurchaseHeader {
   branchId: string | null;
@@ -126,6 +140,9 @@ export interface PurchaseHeader {
   selfPurchase: boolean;
   trusteeId: string | null;
   purchaseDate: Date | null;
+  /** 扣款來源;沒有值(r6 以前)或看不懂 = 銀行帳戶。 */
+  paymentSource: PurchasePaymentSource;
+  /** 扣款帳戶;扣款來源 = 小金庫時一律 null(欄位隱藏時留下的舊值不算)。 */
   accountId: string | null;
 }
 
@@ -217,6 +234,10 @@ export function purchaseLinesOf(
 export function purchaseHeaderOf(
   values: Record<string, unknown>,
 ): PurchaseHeader {
+  const paymentSource =
+    values[PURCHASE_FIELD_KEYS.paymentSource] === PURCHASE_PAYMENT_SOURCE.vault
+      ? PURCHASE_PAYMENT_SOURCE.vault
+      : PURCHASE_PAYMENT_SOURCE.bank;
   return {
     branchId: idOf(values[PURCHASE_FIELD_KEYS.branch]),
     requisitionNo: textOf(values[PURCHASE_FIELD_KEYS.requisition]),
@@ -224,7 +245,11 @@ export function purchaseHeaderOf(
     selfPurchase: values[PURCHASE_FIELD_KEYS.selfPurchase] === true,
     trusteeId: idOf(values[PURCHASE_FIELD_KEYS.trustee]),
     purchaseDate: dateOf(values[PURCHASE_FIELD_KEYS.purchaseDate]),
-    accountId: idOf(values[PURCHASE_FIELD_KEYS.account]),
+    paymentSource,
+    accountId:
+      paymentSource === PURCHASE_PAYMENT_SOURCE.vault
+        ? null
+        : idOf(values[PURCHASE_FIELD_KEYS.account]),
   };
 }
 

@@ -4,6 +4,7 @@ import { useTranslations } from "use-intl";
 import { z } from "zod";
 
 import { DEFAULT_TENANT_TIMEZONE } from "@repo/domain/form";
+import { PURCHASE_PAYMENT_SOURCE } from "@repo/domain/project/lottery";
 import { Alert } from "@repo/ui/alert";
 import { CircularProgress } from "@repo/ui/circular-progress";
 
@@ -90,6 +91,7 @@ export const PurchaseCreatePage = () => {
       selfPurchase: true,
       trusteeId: null,
       purchaseDate: localDayInstantOf(today, timezone),
+      paymentSource: PURCHASE_PAYMENT_SOURCE.bank,
       accountId: null,
       note: "",
     },
