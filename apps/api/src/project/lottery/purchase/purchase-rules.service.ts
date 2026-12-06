@@ -7,6 +7,7 @@ import {
   PURCHASE_FORM_KEY,
   PURCHASE_MODE,
   PURCHASE_MODULE_KEY,
+  PURCHASE_PAYMENT_SOURCE,
   PURCHASE_SETTLEMENT_SIDE,
   type PurchaseLineValue,
   TICKET_EVENT_TYPE,
@@ -466,7 +467,12 @@ export class PurchaseRules {
     const submission = await this.submissionOf(context);
     const values = submission.values as Record<string, unknown>;
     const header = purchaseHeaderOf(values);
-    if (context.revision === 1) {
+    if (
+      context.revision === 1 &&
+      header.paymentSource === PURCHASE_PAYMENT_SOURCE.vault
+    ) {
+      await this.recordVaultPayment(context, submission, values, header);
+    } else if (context.revision === 1) {
       const accountId = toObjectId(header.accountId);
       if (accountId !== null) {
         await this.settlement.recordAutomatic(context.session, {
@@ -525,6 +531,51 @@ export class PurchaseRules {
     await this.recomputeDealer(context, header.dealerId);
     await this.referenceRequisition(context, header.requisitionNo);
     this.publishBadgeAfterCommit(context);
+  }
+
+  /**
+   * 扣款來源 = 進貨分店的小金庫(規格 8.2,2026-12-06):第一次送出時從小金庫記「進貨支出」= 扣款金額
+   * (不能超過小金庫能拿的錢,不夠 → `AMOUNT_EXCEEDS_VAULT`、整張單送不出去;0 不寫),
+   * 兌獎剩餘 > 0 → 「兌獎入帳」進小金庫(指回這張單、不算待結清)。
+   */
+  private async recordVaultPayment(
+    context: FormEffectContext,
+    submission: Awaited<ReturnType<PurchaseRules["submissionOf"]>>,
+    values: Record<string, unknown>,
+    header: ReturnType<typeof purchaseHeaderOf>,
+  ): Promise<void> {
+    const document = {
+      _id: submission._id,
+      orgId: submission.orgId,
+      tenantId: submission.tenantId,
+      moduleKey: submission.moduleKey,
+      status: submission.status,
+      revision: submission.revision,
+      values: submission.values,
+      submittedAt: submission.submittedAt ?? null,
+      serialNo: submission.serialNo ?? null,
+    };
+    const note = await this.purchaseDateNoteOf(context, header.purchaseDate);
+    await this.settlement.recordAutomaticVault(context.session, {
+      operator: context.operator,
+      moduleKey: PURCHASE_MODULE_KEY,
+      submission: document,
+      side: PURCHASE_SETTLEMENT_SIDE,
+      amount: purchasePayableOf(values),
+      note,
+    });
+    const remainder = purchaseRedemptionRemainderOf(values);
+    if (remainder > 0) {
+      await this.settlement.recordAutomaticVault(context.session, {
+        operator: context.operator,
+        moduleKey: PURCHASE_MODULE_KEY,
+        submission: document,
+        side: PURCHASE_SETTLEMENT_SIDE,
+        amount: remainder,
+        note,
+        redemptionIncome: true,
+      });
+    }
   }
 
   /** 駁回後:甲類日期重算;叫貨單回到待購買(駁回的單不是有效的進貨單)。 */
@@ -991,6 +1042,10 @@ export class PurchaseRules {
           "Trustee must be an active trustee of the dealer",
         );
       }
+    }
+    // 扣款來源 = 小金庫:不用帳戶;小金庫夠不夠在送出的事後動作同一個交易裡守(`recordVaultPayment`)
+    if (header.paymentSource === PURCHASE_PAYMENT_SOURCE.vault) {
+      return null;
     }
     const accountId = toObjectId(header.accountId);
     const isUsable =

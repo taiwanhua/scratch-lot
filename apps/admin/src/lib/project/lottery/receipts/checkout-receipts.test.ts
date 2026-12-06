@@ -158,6 +158,7 @@ describe("店面的 58mm 單據版面:交班結帳單、日結單(規格第 12 �
       "實點 | 12,050",
       "差額 | -300(找錯錢)",
       "[合計] 留給下一班 | 3,000",
+      "投庫小金庫 | 9,050",
       "----",
       `[QR] ${VIEW}/sub-ck3`,
       "掃描開啟單據",
@@ -201,7 +202,7 @@ describe("店面的 58mm 單據版面:交班結帳單、日結單(規格第 12 �
     expect(lines).toContain("差額 | 0");
   });
 
-  it("交班結帳單:有第 ③ 步申報 → 應有前多印電腦型(銷售 − 兌獎)、運彩現金結餘、客戶代墊款(− 代墊 + 應付客戶)", () => {
+  it("交班結帳單:有第 ③ 步申報 → 應有前多印電腦型(銷售 − 兌獎)、贈送(負數)、運彩現金結餘、客戶代墊款(− 代墊 + 應付客戶)", () => {
     const lines = receiptLinesOf(
       RECEIPT_KINDS["store-shift-checkout"].layoutOf(
         shiftCheckoutInputOf(
@@ -210,6 +211,7 @@ describe("店面的 58mm 單據版面:交班結帳單、日結單(規格第 12 �
             declared: {
               computerSales: 8000,
               computerRedemptions: 1500,
+              giftTotal: 150,
               sportsBalance: -2000,
               customerAdvances: [
                 {
@@ -241,6 +243,7 @@ describe("店面的 58mm 單據版面:交班結帳單、日結單(規格第 12 �
 
     const at = (text: string) => lines.indexOf(text);
     expect(at("電腦型(銷售 − 兌獎) | +6,500")).toBeGreaterThan(-1);
+    expect(at("贈送 | -150")).toBe(at("電腦型(銷售 − 兌獎) | +6,500") + 1);
     expect(at("運彩現金結餘 | -2,000")).toBeGreaterThan(-1);
     expect(at("客戶代墊款 | -2,500")).toBeGreaterThan(-1);
     expect(at("客戶代墊款 | -2,500")).toBeLessThan(

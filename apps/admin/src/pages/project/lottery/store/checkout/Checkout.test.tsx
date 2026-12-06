@@ -132,12 +132,14 @@ describe("店面管理:交班結帳", () => {
       "3000",
     );
     expect(
-      screen.getByText("沒有接班人時必須是 0:請先把錢投庫"),
+      screen.getByText("沒有接班人時必須是 0:實點會全部投庫"),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "送出" })).toBeDisabled();
     await user.click(screen.getByRole("combobox", { name: /接班人/u }));
     await user.click(await screen.findByRole("option", { name: "李小華" }));
-    expect(screen.queryByText("沒有接班人時必須是 0:請先把錢投庫")).toBeNull();
+    expect(
+      screen.queryByText("沒有接班人時必須是 0:實點會全部投庫"),
+    ).toBeNull();
     await user.click(screen.getByRole("button", { name: "送出" }));
     await waitFor(() => {
       expect(runtime.inputs.createAndSubmitFormSubmission).toHaveLength(1);
@@ -230,7 +232,12 @@ describe("店面管理:交班結帳", () => {
       screen.getByText("留給下一班不能超過實點 12,350"),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "送出" })).toBeDisabled();
+    // 留給下一班不合格時不顯示交班投庫
+    expect(screen.queryByText("送出時投庫小金庫")).toBeNull();
     await user.clear(left);
+    // 交班投庫 = 實點 12,350 − 留給下一班 0(規格 6.9)
+    expect(screen.getByText("送出時投庫小金庫")).toBeInTheDocument();
+    expect(screen.getAllByText("12,350")).toHaveLength(3);
     await user.click(screen.getByRole("button", { name: "送出" }));
     await waitFor(() => {
       expect(runtime.inputs.createAndSubmitFormSubmission).toHaveLength(1);
@@ -291,7 +298,7 @@ describe("店面管理:交班結帳", () => {
     });
   });
 
-  it("③ 交班時輸入(客戶回饋 2026-12;Figma ST-18-2):電腦型、運彩(可負數)、客戶代墊款列即時算進應有;代墊款列沒選帳戶不能下一步;送出帶申報", async () => {
+  it("③ 交班時輸入(客戶回饋 2026-12;Figma ST-18-2):電腦型、贈送(規格第 17 章 #16)、運彩(可負數)、客戶代墊款列即時算進應有;代墊款列沒選帳戶不能下一步;送出帶申報", async () => {
     const user = fastUser();
     const { runtime } = renderStore({ path: WIZARD_PATH });
     await toDrawerStep(user);
@@ -303,6 +310,11 @@ describe("店面管理:交班結帳", () => {
       screen.getByRole("textbox", { name: "電腦型總兌獎金額" }),
       "1500",
     );
+    await user.type(
+      screen.getByRole("textbox", { name: "這一班贈送總金額" }),
+      "150",
+    );
+    expect(screen.getAllByText("− 150")).not.toHaveLength(0);
     await user.type(
       screen.getByRole("textbox", { name: "運動彩券現金結餘" }),
       "-2000",
@@ -339,12 +351,11 @@ describe("店面管理:交班結帳", () => {
       within(second).getByRole("textbox", { name: /金額/u }),
       "500",
     );
-    // 客戶代墊款(2 筆)− 3,000 + 500 = − 2,500;應有 12,350 + 6,500 − 2,000 − 2,500 = 14,350
+    // 客戶代墊款(2 筆)− 3,000 + 500 = − 2,500;應有 12,350 + 6,500 − 150 − 2,000 − 2,500 = 14,200
     expect(screen.getByText("− 2,500")).toBeInTheDocument();
     await user.type(countInput(1000), "14");
-    await user.type(countInput(100), "3");
-    await user.type(countInput(50), "1");
-    expect(screen.getAllByText("14,350")).toHaveLength(2);
+    await user.type(countInput(100), "2");
+    expect(screen.getAllByText("14,200")).toHaveLength(2);
     await user.click(screen.getByRole("button", { name: "下一步" }));
     await screen.findByText("交接");
     await user.click(screen.getByRole("button", { name: "送出" }));
@@ -353,13 +364,14 @@ describe("店面管理:交班結帳", () => {
     });
     const sent = runtime.inputs.createAndSubmitFormSubmission.at(0);
     expect(sent).toMatchObject({
-      values: { expected: 14_350, counted: 14_350, difference: 0 },
+      values: { expected: 14_200, counted: 14_200, difference: 0 },
     });
     const parsed = parseCheckoutDraft(sent?.values?.draft);
     expect(parsed.ok && parsed.draft).toMatchObject({
       declared: {
         computerSales: 8000,
         computerRedemptions: 1500,
+        giftTotal: 150,
         sportsBalance: -2000,
         customerAdvances: [
           {

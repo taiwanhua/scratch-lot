@@ -148,7 +148,9 @@ export class PurchaseRegistrations implements OnModuleInit, OnModuleDestroy {
             label: "總部",
             role: "payer",
             permission: PURCHASE_PERMISSIONS.settle,
-            methods: ["bank"],
+            // 現金只能從進貨分店的小金庫(規格 9,2026-12-06)
+            methods: ["bank", "cash"],
+            cashPlaces: ["vault"],
             defaultAmount: (button, state) =>
               payerDefaultAmount(
                 button,

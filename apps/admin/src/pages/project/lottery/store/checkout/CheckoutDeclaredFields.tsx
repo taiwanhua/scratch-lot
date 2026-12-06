@@ -25,11 +25,12 @@ export interface CheckoutDeclaredFieldsProps {
 const MONEY_FIELDS: readonly DeclaredMoneyField[] = [
   "computerSales",
   "computerRedemptions",
+  "giftTotal",
   "sportsBalance",
 ];
 
 /**
- * 交班第 ③ 步左欄的申報(客戶回饋 2026-12;Figma ST-18-2):「交班時輸入(台彩投注機、運彩機)」三個金額,
+ * 交班第 ③ 步左欄的申報(客戶回饋 2026-12;Figma ST-18-2):「交班時輸入(台彩投注機、運彩機)」四個金額(含這一班贈送總金額,2026-12-06),
  * 「客戶代墊款」列(帳戶只列這一班分店使用中的;方向 代墊 / 應付客戶;金額;備註)。空白當 0。
  */
 export const CheckoutDeclaredFields = ({
@@ -53,6 +54,10 @@ export const CheckoutDeclaredFields = ({
     // 剛新增、還沒填任何東西的列先不標紅(下一步按鈕照樣擋)
     (row.accountId !== "" || row.amount.trim() !== "") &&
     has(`customerAdvances.${String(index)}.${field}`);
+  const helperOf = (field: (typeof MONEY_FIELDS)[number]) => {
+    if (has(field)) return t(`errors.${field}`);
+    return field === "giftTotal" ? t("giftHint") : undefined;
+  };
   return (
     <Stack spacing={2} sx={{ py: 1.5 }}>
       <Stack spacing={1.5}>
@@ -63,7 +68,7 @@ export const CheckoutDeclaredFields = ({
             label={t(`fields.${field}`)}
             value={declared.money[field]}
             error={has(field)}
-            helperText={has(field) ? t(`errors.${field}`) : undefined}
+            helperText={helperOf(field)}
             slotProps={{
               htmlInput: {
                 inputMode: field === "sportsBalance" ? "text" : "numeric",

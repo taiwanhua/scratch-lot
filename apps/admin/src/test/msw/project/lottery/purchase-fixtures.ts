@@ -277,6 +277,8 @@ export const purchaseOptions =
   (): LotteryPurchaseOptionsQuery["lotteryPurchaseOptions"] => ({
     __typename: "LotteryPurchaseOptions",
     scatteredAllowed: true,
+    vaultPaymentAllowed: true,
+    vaultAvailable: 25_000,
     dealers: [
       {
         __typename: "LotteryPurchaseOption",

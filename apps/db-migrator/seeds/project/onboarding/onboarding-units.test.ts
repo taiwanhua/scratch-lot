@@ -188,6 +188,30 @@ describe("開通時建立的角色:配方每模組一段", () => {
     }
   });
 
+  it("進貨單:店長可以建單(新增 / 編輯 / 刪除),不含結算(使用者 2026-12-06 定;規格 8.2 扣款來源 = 小金庫)", () => {
+    const grant = roleGrantOf("store-manager", ROLE_GRANT_SECTIONS);
+    expect(grant.moduleKeys).toEqual(
+      expect.arrayContaining([
+        "purchasing.purchase",
+        "purchasing.purchase.view-page",
+        "purchasing.purchase.create-page",
+        "purchasing.purchase.edit-page",
+      ]),
+    );
+    expect(grant.permissionKeys).toEqual(
+      expect.arrayContaining([
+        "purchasing.purchase.view",
+        "purchasing.purchase.create",
+        "purchasing.purchase.edit",
+        "purchasing.purchase.delete",
+        "purchasing.purchase.create-page.*",
+        "purchasing.purchase.edit-page.*",
+      ]),
+    );
+    expect(grant.permissionKeys).not.toContain("purchasing.purchase.settle");
+    expect(grant.permissionKeys).not.toContain("purchasing.purchase.*");
+  });
+
   it("矩陣上沒有的模組(租戶沒開)略過並列出", () => {
     const nodes = [
       { key: "a", permissions: [{ key: "a.view" }], children: [] },

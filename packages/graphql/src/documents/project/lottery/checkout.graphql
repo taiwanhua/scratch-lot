@@ -121,6 +121,7 @@ query LotteryCheckout($submissionId: ID!) {
     declared {
       computerSales
       computerRedemptions
+      giftTotal
       sportsBalance
       customerAdvances {
         accountId

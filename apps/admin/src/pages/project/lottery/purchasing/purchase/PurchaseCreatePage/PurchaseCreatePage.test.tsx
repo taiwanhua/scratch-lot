@@ -68,6 +68,7 @@ describe("進貨單新增頁", () => {
     const values = sent.values ?? {};
     expect(values).toMatchObject({
       branch: "org-store-a",
+      payment_source: "bank",
       account: "acc-1",
       self_purchase: true,
       lines: [
@@ -79,6 +80,38 @@ describe("進貨單新增頁", () => {
           rate: 92,
         }),
       ],
+    });
+  });
+
+  it("扣款來源選「進貨分店的小金庫」(規格 8.2):扣款帳戶隱藏、顯示小金庫可用;存值 payment_source = vault、不送帳戶", async () => {
+    const user = userEvent.setup();
+    const { formsFake } = renderPurchasePage({
+      path: `${CREATE}?branch=org-store-a`,
+    });
+    const source = await screen.findByRole("combobox", { name: "扣款來源" });
+    expect(source).toHaveTextContent("銀行帳戶");
+    expect(
+      screen.getByRole("combobox", { name: /扣款帳戶/ }),
+    ).toBeInTheDocument();
+    await user.click(source);
+    await user.click(
+      await screen.findByRole("option", { name: "進貨分店的小金庫" }),
+    );
+    expect(screen.queryByRole("combobox", { name: /扣款帳戶/ })).toBeNull();
+    expect(
+      screen.getByText("小金庫可用 25,000;送出時從小金庫扣款金額"),
+    ).toBeInTheDocument();
+    const scan = screen.getByRole("textbox", { name: "刷條碼加入" });
+    await user.type(scan, "5164-1-056527-100-0-6{Enter}");
+    await screen.findByRole("table", { name: /5164 發大財/ });
+    await user.click(screen.getByRole("button", { name: "送出" }));
+    await waitFor(() => {
+      expect(formsFake.inputs.createAndSubmitFormSubmission).toHaveLength(1);
+    });
+    const [sent] = formsFake.inputs.createAndSubmitFormSubmission;
+    expect(sent.values).toMatchObject({
+      payment_source: "vault",
+      account: null,
     });
   });
 

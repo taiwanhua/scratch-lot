@@ -118,6 +118,7 @@ export const shiftDeclaredSection = (
         item: item("computerNet"),
         amount: declared.computerSales - declared.computerRedemptions,
       }),
+      line({ item: item("giftTotal"), amount: minus(declared.giftTotal) }),
       line({ item: item("sportsBalance"), amount: declared.sportsBalance }),
       line({
         item: item("advance"),
@@ -133,7 +134,8 @@ export const shiftDeclaredSection = (
         item: item("total"),
         amount:
           declared.computerSales -
-          declared.computerRedemptions +
+          declared.computerRedemptions -
+          declared.giftTotal +
           declared.sportsBalance -
           declared.advanceAmount +
           declared.payableAmount,

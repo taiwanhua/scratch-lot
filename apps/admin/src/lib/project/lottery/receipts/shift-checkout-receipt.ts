@@ -42,11 +42,13 @@ export interface ShiftCheckoutReceiptInput {
   /** 張數店交班時輸入的兌獎合計(台彩投注機;客戶回饋 2026-12);編號店、舊單 = null / 沒有 */
   redemptionTotal?: number | null;
   /**
-   * 交班第 ③ 步申報(客戶回饋 2026-12):電腦型(銷售 − 兌獎)、運動彩券現金結餘、客戶代墊款(− 代墊 + 應付客戶);
+   * 交班第 ③ 步申報(客戶回饋 2026-12):電腦型(銷售 − 兌獎)、贈送、運動彩券現金結餘、客戶代墊款(− 代墊 + 應付客戶);
    * 舊單、日結 = null / 沒有
    */
   declared?: {
     computerNet: number;
+    /** 這一班贈送總金額(正數;應有扣掉,這裡列成負數) */
+    giftTotal: number;
     sportsBalance: number;
     advanceNet: number;
   } | null;
@@ -97,7 +99,7 @@ export const differenceTextOf = (
 
 /**
  * 交班結帳單(規格第 12 章、6.9;Figma RC-04 `68:1809`):交班結帳送出時自動印,結帳檢視頁可補印。
- * 收銀點、班次、交班人、接班人、盤點、應有現金、實點、差額(與原因)、留給下一班;
+ * 收銀點、班次、交班人、接班人、盤點、應有現金、實點、差額(與原因)、留給下一班、投庫小金庫(交班投庫 = 實點 − 留給下一班);
  * 表頭單號 = 結帳確認申請的單號,時間 = 送出時間;QR 連到結帳確認申請;簽名欄 交班人、接班人。
  */
 export const shiftCheckoutReceiptOf = (
@@ -131,6 +133,10 @@ export const shiftCheckoutReceiptOf = (
             receiptSignedMoney(input.declared.computerNet),
           ],
           [
+            t("shiftCheckout.giftTotal"),
+            receiptSignedMoney(0 - input.declared.giftTotal),
+          ],
+          [
             t("shiftCheckout.sportsBalance"),
             receiptSignedMoney(input.declared.sportsBalance),
           ],
@@ -157,6 +163,12 @@ export const shiftCheckoutReceiptOf = (
         label: t("shiftCheckout.leftForNext"),
         value: receiptMoney(input.leftForNext),
       },
+      ...rowBlocks([
+        [
+          t("shiftCheckout.vaultDeposit"),
+          receiptMoney(input.counted - input.leftForNext),
+        ],
+      ]),
       { type: "divider" },
     ],
     qr: qrOf(input.url, t("qrCaption")),
@@ -207,6 +219,7 @@ export const shiftCheckoutInputOf = (
       : {
           computerNet:
             detail.declared.computerSales - detail.declared.computerRedemptions,
+          giftTotal: detail.declared.giftTotal,
           sportsBalance: detail.declared.sportsBalance,
           // 代墊 −、應付客戶 +(`checkoutAdvanceCashOf`;GraphQL 的方向是字串)
           advanceNet: detail.declared.customerAdvances.reduce(

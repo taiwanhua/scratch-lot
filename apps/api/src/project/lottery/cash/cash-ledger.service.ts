@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import type { ClientSession, Types } from "mongoose";
 
 import {
+  CHECKOUT_HANDOVER_REF_TYPE,
   type CashMovementType,
   type CashPlace,
   type WithdrawReason,
@@ -168,6 +169,8 @@ export class CashLedgerService {
       note?: string | null;
       /** 給了 = 沖正記成那一班的事後更正(原流水那一班已送出交班;客戶代墊款沖正 C3)。 */
       postCloseOf?: Types.ObjectId | null;
+      /** 缺席 = 現在(交班投庫的沖正用店面時鐘的送出時間)。 */
+      occurredAt?: Date;
     },
   ): Promise<CashMovementRecord> {
     const active = activeSessionOf(session);
@@ -194,7 +197,7 @@ export class CashLedgerService {
         by.operator,
         {
           orgId: original.orgId,
-          occurredAt: new Date(),
+          occurredAt: by.occurredAt ?? new Date(),
           type: original.type,
           from: original.to,
           to: original.from,
@@ -313,15 +316,37 @@ export class CashLedgerService {
     return result;
   }
 
+  /** 指回某張單據的流水(含沖正),依時間排序;交班投庫找這張申請目前有效的那一筆用。 */
+  movementsOfRef(
+    operator: OperatorContext,
+    refType: string,
+    refId: Types.ObjectId,
+    session?: ClientSession,
+  ): Promise<CashMovementRecord[]> {
+    return this.movements.findMany(
+      operator,
+      { refType, refId },
+      {
+        sort: { occurredAt: 1, _id: 1 },
+        ...(session === undefined ? {} : { session }),
+      },
+    );
+  }
+
   /**
    * 一個班次的抽屜流水淨額(流入抽屜 − 流出抽屜);抽屜應有由店面加上期初與售出。
-   * 不含事後更正(`postCloseOf`,規格 6.12:結帳時的應有不變)。
+   * 不含事後更正(`postCloseOf`,規格 6.12:結帳時的應有不變)與交班投庫(`CHECKOUT_HANDOVER_REF_TYPE`,
+   * 規格 6.9:清點之後才發生)。
    */
   sumShiftMovements(
     operator: OperatorContext,
     shiftId: Types.ObjectId,
   ): Promise<number> {
-    return this.sumPlace(operator, "drawer", { shiftId, postCloseOf: null });
+    return this.sumPlace(operator, "drawer", {
+      shiftId,
+      postCloseOf: null,
+      refType: { $ne: CHECKOUT_HANDOVER_REF_TYPE },
+    });
   }
 
   /**
