@@ -118,7 +118,7 @@
 | 項目     | 現況                                                                   |
 | -------- | ---------------------------------------------------------------------- |
 | 供應商   | Resend(`RESEND_API_KEY`;沒設 → 記錄用 adapter,信印到 stdout)           |
-| 寄件人   | `projectMail.senderEmail`(啟用前驗證專案寄件網域 SPF + DKIM)           |
+| 寄件人   | `projectMail.senderEmail`(啟用前專案寄件網域設好 SPF + DKIM + DMARC)   |
 | 介面     | `MailService`:啟用信、重設密碼信、審核流程的任務通知與結果通知         |
 | 防誤寄   | `MAIL_ALLOWLIST`:有值時只寄名單內信箱;空 = 不限,各環境依自己的需求設定 |
 | 品牌文字 | 登記在 `docs/branding.md`                                              |
